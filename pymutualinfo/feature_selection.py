@@ -4,25 +4,27 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Tuple
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pandas as pd
 
-import multiprocessing
-import multiprocessing.pool
-
-from joblib import Parallel, delayed
-
+from ._kernel import CodeTable, Permutations, dense_codes, joint_stats, xlogx_sum
 from ._polars import as_pandas
 from .mutual_information import (
+    _TABLE_CORRECTIONS,
+    _batch_mi,
+    _corrected_mi,
     _encode_target,
+    _first_best,
     _mi_discrete,
+    _pairwise_codes,
     _prepare_inputs,
     _binning_for,
     _column_indices,
     _column_views,
     _resolve_estimator_options,
     _resolve_n_jobs,
-    _route_pairwise_mi,
 )
 from .utils import discretize_with_missing
 
@@ -41,11 +43,15 @@ def _encode_pair(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return a_idx.reshape(-1).astype(np.int64) * len(uniq_b) + b_idx.reshape(-1)
 
 
-def _cmi_counts(
-    feature: np.ndarray, joint_target_feature: np.ndarray, correction: str = "shuffle"
-) -> float:
-    """Return the unnormalised bias-corrected MI between a feature and (Y, X_s)."""
-    return _mi_discrete(feature, joint_target_feature, correction=correction)
+def _target_with_column(table: CodeTable, target: np.ndarray, column: int) -> tuple[np.ndarray, int]:
+    """Dense codes of the joint variable (Y, X_column) and their number.
+
+    CMIM conditions on this variable and JMI counts against it. *target* holds the
+    codes of Y, permuted or not.
+    """
+    levels = int(table.levels[column])
+    joint = target.astype(np.int64) * levels + table.codes[:, column]
+    return dense_codes(joint, (int(target.max()) + 1) * levels)
 
 
 def select_features_by_cmim(
@@ -124,11 +130,10 @@ def select_features_by_cmim(
     col_binning = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
     )
-    full_matrix = _route_pairwise_mi(
+    full_matrix, table = _pairwise_codes(
         combined,
         n_jobs,
         verbose,
-        backend,
         binning=col_binning,
         correction=correction,
         discrete_columns=[features_array.shape[1]],
@@ -144,18 +149,9 @@ def select_features_by_cmim(
     if min_redundancy is not None:
         keep_mask &= redundancy.max(axis=1) >= min_redundancy
 
-    disc_features = np.empty_like(features_array)
-    for i in range(n_features):
-        disc_features[:, i] = discretize_with_missing(
-            features_array[:, i], **_binning_for(col_binning, i)
-        )
-    disc_target = target_codes
     n_samples = features_array.shape[0]
-
-    combined_target_feature = []
-    for i in range(n_features):
-        enc = _encode_pair(disc_target, disc_features[:, i])
-        combined_target_feature.append(enc)
+    target = table.codes[:, n_features]
+    permutations = Permutations(n_samples)
 
     # CMIM score: I(X;Y) before anything is selected, then
     # min_{s in selected} I(X;Y|X_s) with I(X;Y|X_s) = I(X;(Y,X_s)) - I(X;X_s).
@@ -163,53 +159,90 @@ def select_features_by_cmim(
     # is new, so the running minimum is updated incrementally (O(p*k) MI
     # evaluations instead of O(p*k^2)).
     selected: list[int] = []
-    remaining = set(np.where(keep_mask)[0].tolist())
+    remaining = keep_mask.copy()
     cmim = relevance.astype(np.float64).copy()
 
-    def _update(last: int, candidates: list[int], cmis: list[float]) -> None:
-        for idx, raw in zip(candidates, cmis):
-            value = raw / n_samples - redundancy[idx, last]
-            cmim[idx] = value if len(selected) == 1 else min(cmim[idx], value)
-
-    def _tasks(last: int, candidates: list[int]):
-        return [
-            (disc_features[:, idx], combined_target_feature[last], correction)
-            for idx in candidates
-        ]
-
-    if n_jobs == 1:
-        def run(tasks):
-            return [_cmi_counts(*t) for t in tasks]
-        pool_ctx = None
-    elif backend == "multiprocessing":
-        pool_ctx = multiprocessing.Pool(n_jobs)
-        def run(tasks):
-            return pool_ctx.starmap(_cmi_counts, tasks)
-    elif backend == "joblib":
-        pool_ctx = Parallel(n_jobs=n_jobs)
-        def run(tasks):
-            return pool_ctx(delayed(_cmi_counts)(*t) for t in tasks)
-    else:
-        raise ValueError("backend must be 'multiprocessing' or 'joblib'")
-
+    executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
     try:
-        while remaining:
-            remaining_list = sorted(remaining)  # ties go to the first column
+        while remaining.any():
+            candidates = np.flatnonzero(remaining)
             if selected:
                 last = selected[-1]
-                _update(last, remaining_list, run(_tasks(last, remaining_list)))
-            best_pos = int(np.argmax([cmim[idx] for idx in remaining_list]))
-            best_idx = remaining_list[best_pos]
+                joint, n_joint = _target_with_column(table, target, last)
+                raw = _batch_mi(
+                    table,
+                    candidates,
+                    joint,
+                    n_joint,
+                    correction,
+                    permutations,
+                    executor=executor,
+                    n_jobs=n_jobs,
+                )
+                value = raw / n_samples - redundancy[candidates, last]
+                cmim[candidates] = (
+                    value if len(selected) == 1 else np.minimum(cmim[candidates], value)
+                )
+            best_idx = int(candidates[_first_best(cmim[candidates])])  # ties: first column
             selected.append(best_idx)
-            remaining.remove(best_idx)
+            remaining[best_idx] = False
     finally:
-        if isinstance(pool_ctx, multiprocessing.pool.Pool):
-            pool_ctx.terminate()
+        if executor is not None:
+            executor.shutdown()
 
     ranking = np.array(selected, dtype=np.intp)
     if return_scores:
         return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
     return ranking
+
+
+def _joint_mi_with_target(
+    table: CodeTable,
+    columns: np.ndarray,
+    partner: int,
+    target_column: int,
+    correction: str,
+    permutations: Permutations,
+    executor: ThreadPoolExecutor | None,
+    n_jobs: int,
+) -> np.ndarray:
+    """``n`` times ``I((X_j, X_partner); Y)`` for each ``j`` in *columns*.
+
+    The table of ``(X_j, X_partner, Y)`` is the table of ``X_j`` against the joint
+    variable ``(Y, X_partner)``, the one CMIM conditions on. The margin of the pair
+    is the table of ``X_j`` against ``X_partner``. The permutation corrections permute Y.
+    """
+    target = table.codes[:, target_column]
+    if correction in _TABLE_CORRECTIONS:
+        values = []
+        for j in columns:
+            i, k = sorted((int(j), partner))
+            pair = table.codes[:, i].astype(np.int64) * int(table.levels[k]) + table.codes[:, k]
+            values.append(_mi_discrete(pair, target, correction=correction))
+        return np.array(values, dtype=np.float64)
+
+    partner_codes = table.codes[:, partner]
+    joint, n_joint = _target_with_column(table, target, partner)
+    xlogx, occupied = joint_stats(table, columns, joint, n_joint, executor, n_jobs)
+    pair_xlogx, pair_levels = joint_stats(
+        table, columns, partner_codes, int(table.levels[partner]), executor, n_jobs
+    )
+
+    def permuted(r: int, which: np.ndarray) -> np.ndarray:
+        shuffled, n_shuffled = _target_with_column(table, permutations.apply(target, r), partner)
+        return joint_stats(table, columns[which], shuffled, n_shuffled, executor, n_jobs)[0]
+
+    return _corrected_mi(
+        correction,
+        table.n,
+        xlogx,
+        occupied,
+        pair_xlogx,
+        pair_levels,
+        table.xlogx[target_column],
+        int(table.levels[target_column]),
+        permuted,
+    )
 
 
 def select_features_by_jmi(
@@ -275,11 +308,10 @@ def select_features_by_jmi(
     col_binning = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
     )
-    full_matrix = _route_pairwise_mi(
+    full_matrix, table = _pairwise_codes(
         combined,
         n_jobs,
         verbose,
-        backend,
         binning=col_binning,
         correction=correction,
         discrete_columns=[features_array.shape[1]],
@@ -287,40 +319,32 @@ def select_features_by_jmi(
 
     n_features = features_array.shape[1]
     relevance = full_matrix[:n_features, n_features]
-
-    disc_features = np.empty_like(features_array)
-    for i in range(n_features):
-        disc_features[:, i] = discretize_with_missing(
-            features_array[:, i], **_binning_for(col_binning, i)
-        )
-    disc_target = target_codes
     n_samples = features_array.shape[0]
+    permutations = Permutations(n_samples)
 
-    # Factorise every column once; the joint code of a pair is then a single
-    # multiply-add (identical to _encode_pair, without two np.unique calls).
-    codes = []
-    n_levels = []
-    for i in range(n_features):
-        uniq, idx = np.unique(disc_features[:, i], return_inverse=True)
-        codes.append(idx.reshape(-1).astype(np.int64))
-        n_levels.append(len(uniq))
-
-    joint_matrix = np.zeros((n_features, n_features))
-    for i in range(n_features):
-        for j in range(i + 1, n_features):
-            pair = codes[i] * n_levels[j] + codes[j]
-            mi = _mi_discrete(pair, disc_target, correction=correction)
-            joint_matrix[i, j] = joint_matrix[j, i] = mi / n_samples
-
+    # JMI score of a column: its relevance plus I((X, X_s); Y) for every selected
+    # X_s. Each round adds the term of the newest selected column.
     scores = relevance.copy()
     selected: list[int] = []
-    remaining = set(range(n_features))
-    while remaining:
-        best_idx = max(sorted(remaining), key=lambda idx: scores[idx])
-        selected.append(best_idx)
-        remaining.remove(best_idx)
-        for idx in remaining:
-            scores[idx] += joint_matrix[idx, best_idx]
+    remaining = np.ones(n_features, dtype=bool)
+    executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
+    try:
+        while remaining.any():
+            candidates = np.flatnonzero(remaining)
+            best_idx = int(candidates[_first_best(scores[candidates])])  # ties: first column
+            selected.append(best_idx)
+            remaining[best_idx] = False
+            rest = np.flatnonzero(remaining)
+            if rest.size:
+                scores[rest] += (
+                    _joint_mi_with_target(
+                        table, rest, best_idx, n_features, correction, permutations, executor, n_jobs
+                    )
+                    / n_samples
+                )
+    finally:
+        if executor is not None:
+            executor.shutdown()
 
     ranking = np.array(selected, dtype=np.intp)
     if return_scores:

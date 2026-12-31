@@ -50,12 +50,12 @@ Scores each feature column against a target vector and returns the MI values. St
 | `features` | `pandas.DataFrame`, `polars.DataFrame` or `numpy.ndarray` | Input feature matrix. |
 | `target` | `pandas.Series`, `polars.Series` or `numpy.ndarray` | Target values corresponding to each row of `features`. |
 | `target_type` | `"binary"`, `"classification"`, `"continuous"` or `"regression"` | Indicates the type of `target`. Defaults to `"binary"`. |
-| `n_jobs` | `int` | Number of worker processes. Use `-1` for half of available CPUs. Worth it once a serial run takes more than about a second; at n=1e6, p=40, 4 processes are 2.6x faster. |
+| `n_jobs` | `int` | Number of threads. Use `-1` for half of available CPUs. The scores do not depend on it. |
 | `verbose` | `bool` | Display a progress bar when `True`. |
 | `sample` | `float` | Randomly sample this fraction of rows before computing MI. Must lie in `(0, 1]`. |
 | `random_state` | `int`, `Generator`, `RandomState` or `None` | Seed for the row sampling used when `sample < 1`. `None` uses the global NumPy random state. All functions and selectors accept it. |
 | `encoding` | `str` | Optional encoding strategy for non‑numeric columns (`"label"` or `"frequency"`). |
-| `backend` | `"multiprocessing"` or `"joblib"` | Backend used when computing in parallel. |
+| `backend` | `"multiprocessing"` or `"joblib"` | Unused; kept so that existing calls work. Parallel runs use threads. |
 | `binning` | `str` | Binning rule for numeric columns; see [Estimator options](#estimator-options). |
 | `n_bins` | `int` or `str` | Bin count for the equal-frequency and uniform rules. |
 | `bias_correction` | `str` | Bias correction of the plug-in estimate; see [Estimator options](#estimator-options). |
@@ -240,17 +240,17 @@ Returns the scores in nats, one per column, clipped at 0.
 
 ## Parallel runs
 
-`n_jobs` starts worker processes. On Windows, on macOS and, from Python 3.14 on, on Linux,
-each worker imports your main script again. A script that calls pymutualinfo at the top
-level then starts workers from its workers and can hang. Put the call behind the usual
-guard:
+`n_jobs` sets the number of threads for binning and counting; the scores are the same for
+every value. Threads share the data, so a parallel run needs almost no extra memory and
+has no start-up cost, and a script needs no `if __name__ == "__main__":` guard. NumPy
+releases the interpreter lock only in part, so expect about 1.5 to 3 times the speed
+from 4 threads, most for `select_features_by_mutual_information` on long tables.
 
-```python
-if __name__ == "__main__":
-    scores = select_features_by_mutual_information(X, y, n_jobs=4)
-```
+Up to version 0.3, `n_jobs` started worker processes and `backend` chose between
+`multiprocessing` and `joblib`. `backend` is still accepted and has no effect.
 
-Notebooks do not need this.
+Scores closer than 1e-12 nats count as tied in every ranking (mRMR, CMIM, JMI and
+`FastMISelector`); the first column then comes first.
 
 ## Estimator options
 

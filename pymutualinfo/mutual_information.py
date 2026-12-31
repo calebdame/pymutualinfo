@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import itertools
-import multiprocessing
 from collections import Counter
-from typing import TYPE_CHECKING, Iterable, Tuple, Dict
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING, Callable, Iterable, Tuple, Dict
 
 import numpy as np
 import pandas as pd
-from joblib import cpu_count, Parallel, delayed
+from joblib import cpu_count
 from tqdm import tqdm
 
 from ._inputs import needs_encoding, to_float, to_matrix, warn_user
+from ._kernel import (
+    BLOCK_CODES,
+    CodeTable,
+    Permutations,
+    code_dtype,
+    dense_limit,
+    joint_stats,
+    xlogx_sum,
+)
 from ._polars import as_pandas
 from .encoding import encode_frame
 from .utils import discretize, discretize_with_missing
@@ -213,7 +222,11 @@ def _binning_for(binning: dict | list | None, i: int) -> dict:
 
 
 def _resolve_n_jobs(n_jobs: int | None, backend: str = "multiprocessing") -> int:
-    """Validate the parallel options; ``None`` means 1 job and ``-1`` half the CPUs."""
+    """Validate the parallel options; ``None`` means 1 job and ``-1`` half the CPUs.
+
+    *backend* chose between two kinds of worker processes. Parallel runs now use
+    threads, so it is only checked.
+    """
     if backend not in {"multiprocessing", "joblib"}:
         raise ValueError("backend must be 'multiprocessing' or 'joblib'")
     if n_jobs is None:
@@ -537,17 +550,14 @@ def _mi_discrete_vectorized(
     n = f_idx.size
 
     count_f = np.bincount(f_idx)
-    log_prob_feature = np.log(count_f)
-
     if precomputed_log_prob_target is None:
         count_t = np.bincount(t_idx, minlength=n_t)
-        log_prob_target = np.log(count_t)
     else:
         log_prob_target = np.array([precomputed_log_prob_target[v] for v in uniq_t])
         count_t = np.rint(np.exp(log_prob_target)).astype(np.int64)
 
     f_offset = f_idx.astype(np.int64) * n_t
-    dense = len(uniq_f) * n_t <= max(4 * f_idx.size, 1 << 16)
+    dense = len(uniq_f) * n_t <= dense_limit(n)
 
     def joint_counts(t_codes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         codes = f_offset + t_codes
@@ -560,71 +570,126 @@ def _mi_discrete_vectorized(
         # have many distinct values (e.g. integer IDs).
         return np.unique(codes, return_counts=True)
 
-    def calc_mi(t_codes: np.ndarray) -> float:
-        # sum c * log(c / (c_x c_y)) = n * MI - n * log(n)
-        cells, counts = joint_counts(t_codes)
-        rows, cols = np.divmod(cells, n_t)
-        return np.sum(
-            counts
-            * (
-                np.log(counts)
-                - log_prob_feature[rows]
-                - log_prob_target[cols]
-            )
-        )
+    if correction in _TABLE_CORRECTIONS:
+        cells, counts = joint_counts(t_idx)
+        return _table_mi(correction, n, cells, counts, n_t, count_f, count_t)
 
+    def stats(t_codes: np.ndarray) -> tuple[float, int]:
+        counts = joint_counts(t_codes)[1].astype(np.float64)
+        return float(counts @ np.log(counts)), counts.size
+
+    xlogx, occupied = stats(t_idx)
+    permutations = Permutations(n)
+    value = _corrected_mi(
+        correction,
+        n,
+        np.array([xlogx]),
+        np.array([occupied]),
+        xlogx_sum(count_f),
+        int(np.count_nonzero(count_f)),
+        xlogx_sum(count_t),
+        int(np.count_nonzero(count_t)),
+        lambda r, which: np.array([stats(permutations.apply(t_idx, r))[0]]),
+        n_shuffles,
+    )
+    return float(value[0])
+
+
+#: Corrections that need the whole joint count table. The others need only its sum of
+#: ``c * log(c)`` and its number of occupied cells, which the kernel returns for many
+#: columns at once.
+_TABLE_CORRECTIONS = frozenset({"expected", "grassberger", "chao_shen", "jackknife"})
+
+
+def _corrected_mi(
+    correction: str,
+    n: int,
+    xlogx: np.ndarray,
+    occupied: np.ndarray,
+    xlogx_x: np.ndarray | float,
+    levels_x: np.ndarray | int,
+    xlogx_y: np.ndarray | float,
+    levels_y: np.ndarray | int,
+    permuted: Callable[[int, np.ndarray], np.ndarray],
+    n_shuffles: int = 10,
+) -> np.ndarray:
+    """``n`` times the bias-corrected MI of several joint tables, from their statistics.
+
+    This is the correction step; it does no counting. *xlogx* and *occupied* hold the
+    sum of ``c * log(c)`` and the number of occupied cells of each joint table,
+    ``xlogx_x``/``xlogx_y`` and ``levels_x``/``levels_y`` the same for the two margins.
+    ``permuted(r, which)`` returns *xlogx* of the tables at positions *which* after the
+    ``r``-th fixed permutation of one variable. *correction* is one of the corrections
+    of :func:`_mi_discrete_vectorized` outside :data:`_TABLE_CORRECTIONS`.
+    """
+    xlogx = np.asarray(xlogx, dtype=np.float64)
+    everything = np.arange(xlogx.size)
     if correction == "shuffle":
-        rng = np.random.default_rng(0)
-        shuffled = rng.permutation(t_idx)
-        return calc_mi(t_idx) - calc_mi(shuffled)
-
-    plugin = calc_mi(t_idx) + n * np.log(n)
+        return xlogx - permuted(0, everything)
+    # sum c log c - sum c_x log c_x - sum c_y log c_y + n log n  =  n * plug-in MI
+    plugin = xlogx - xlogx_x - xlogx_y + n * np.log(n)
     if correction == "none":
         return plugin
-    if correction == "auto":
-        kind, *params = AUTO_RULE.split(":")
-        m_xy = len(joint_counts(t_idx)[0])
-        if kind == "blend":
-            lo, hi = (float(v) for v in params)
-            weight = min(1.0, max(0.0, (n / m_xy - lo) / (hi - lo)))
-        else:
-            cells = m_xy if kind == "occupied" else len(uniq_f) * n_t
-            weight = 1.0 if n >= float(params[0]) * cells else 0.0
-        m_x = int(np.count_nonzero(count_f))
-        m_y = int(np.count_nonzero(count_t))
-        mm = plugin - 0.5 * (m_xy - m_x - m_y + 1)
-        if weight >= 1.0:
-            return mm
+    miller_madow = plugin - 0.5 * (occupied - levels_x - levels_y + 1)
+    if correction == "miller_madow":
+        return miller_madow
+    if correction == "shuffle_mean":
+        null = np.zeros(xlogx.size)
+        for r in range(n_shuffles):
+            null += permuted(r, everything)
+        return xlogx - null / n_shuffles
+    if correction != "auto":
+        raise ValueError(f"correction {correction!r} needs the whole count table")
+
+    kind, *params = AUTO_RULE.split(":")
+    if kind == "blend":
+        lo, hi = (float(v) for v in params)
+        weight = np.clip((n / occupied - lo) / (hi - lo), 0.0, 1.0)
+    else:
+        cells = occupied if kind == "occupied" else levels_x * levels_y
+        weight = np.where(n >= float(params[0]) * cells, 1.0, 0.0)
+    weight = np.broadcast_to(weight, xlogx.shape)
+    out = np.array(miller_madow, dtype=np.float64)
+    sparse = np.flatnonzero(weight < 1.0)
+    if sparse.size:
         # The permutation term only carries weight 1 - w, so its noise matters
         # less as the table fills up; scale the number of permutations with it.
-        n_perm = max(1, int(np.ceil(n_shuffles * (1.0 - weight))))
-        rng = np.random.default_rng(0)
-        null = np.mean([calc_mi(rng.permutation(t_idx)) for _ in range(n_perm)])
-        sm = plugin - (null + n * np.log(n))
-        return weight * mm + (1.0 - weight) * sm
-    if correction == "miller_madow":
-        m_xy = len(joint_counts(t_idx)[0])
-        m_x = int(np.count_nonzero(count_f))
-        m_y = int(np.count_nonzero(count_t))
-        return plugin - 0.5 * (m_xy - m_x - m_y + 1)
-    if correction == "shuffle_mean":
-        rng = np.random.default_rng(0)
-        null = np.mean([calc_mi(rng.permutation(t_idx)) for _ in range(n_shuffles)])
-        return plugin - (null + n * np.log(n))
+        n_perm = np.maximum(1, np.ceil(n_shuffles * (1.0 - weight[sparse]))).astype(np.int64)
+        null = np.zeros(sparse.size)
+        for r in range(int(n_perm.max())):
+            use = np.flatnonzero(n_perm > r)
+            null[use] += permuted(r, sparse[use])
+        shuffle_mean = xlogx[sparse] - null / n_perm
+        out[sparse] = weight[sparse] * out[sparse] + (1.0 - weight[sparse]) * shuffle_mean
+    return out
+
+
+def _table_mi(
+    correction: str,
+    n: int,
+    cells: np.ndarray,
+    counts: np.ndarray,
+    n_t: int,
+    count_f: np.ndarray,
+    count_t: np.ndarray,
+) -> float:
+    """``n`` times the MI for the corrections that need the whole joint count table.
+
+    *cells* are the occupied cells as ``row * n_t + column`` and *counts* their counts.
+    """
     if correction == "expected":
         from scipy.sparse import coo_matrix
         from sklearn.metrics.cluster._expected_mutual_info_fast import (
             expected_mutual_information,
         )
 
-        cells, counts = joint_counts(t_idx)
         rows, cols = np.divmod(cells, n_t)
-        contingency = coo_matrix(
-            (counts, (rows, cols)), shape=(len(uniq_f), n_t)
-        ).tocsr()
+        plugin = np.sum(
+            counts * (np.log(counts) - np.log(count_f)[rows] - np.log(count_t)[cols])
+        ) + n * np.log(n)
+        contingency = coo_matrix((counts, (rows, cols)), shape=(len(count_f), n_t)).tocsr()
         return plugin - n * float(expected_mutual_information(contingency, n))
 
-    cells, counts = joint_counts(t_idx)
     entropy = {
         "grassberger": _entropy_grassberger,
         "chao_shen": _entropy_chao_shen,
@@ -634,36 +699,75 @@ def _mi_discrete_vectorized(
         entropy(count_f, n) + entropy(count_t[count_t > 0], n) - entropy(counts, n)
     )
 
+
+def _batch_mi(
+    table: CodeTable,
+    columns: np.ndarray,
+    other: np.ndarray,
+    n_other: int,
+    correction: str,
+    permutations: Permutations,
+    *,
+    permute_columns: bool = False,
+    executor: ThreadPoolExecutor | None = None,
+    n_jobs: int = 1,
+) -> np.ndarray:
+    """``n`` times the corrected MI of each of *columns* of *table* with the codes *other*.
+
+    The values are those of ``_mi_discrete(column, other)``, whose permutation
+    corrections permute *other*. With *permute_columns* they are those of
+    ``_mi_discrete(other, column)``, which permutes the column; permuting one variable
+    gives the same table as the inverse permutation of the other, so the columns stay
+    in place either way.
+    """
+    columns = np.asarray(columns, dtype=np.intp)
+    if correction in _TABLE_CORRECTIONS:
+        return np.array(
+            [
+                _mi_discrete(other, table.codes[:, j], correction=correction)
+                if permute_columns
+                else _mi_discrete(table.codes[:, j], other, correction=correction)
+                for j in columns
+            ],
+            dtype=np.float64,
+        )
+    count_other = np.bincount(other, minlength=n_other)
+    xlogx, occupied = joint_stats(table, columns, other, n_other, executor, n_jobs)
+
+    def permuted(r: int, which: np.ndarray) -> np.ndarray:
+        move = permutations.invert if permute_columns else permutations.apply
+        return joint_stats(table, columns[which], move(other, r), n_other, executor, n_jobs)[0]
+
+    return _corrected_mi(
+        correction,
+        table.n,
+        xlogx,
+        occupied,
+        table.xlogx[columns],
+        table.levels[columns],
+        xlogx_sum(count_other),
+        int(np.count_nonzero(count_other)),
+        permuted,
+    )
+
+
 # Default implementation uses the faster vectorized approach
 _mi_discrete = _mi_discrete_vectorized
 
 
-def _mi_with_mask(
-    feature: np.ndarray,
-    target_codes: np.ndarray,
-    binning: dict | None = None,
-    correction: str = "shuffle",
-) -> float:
-    """MI between a feature, which may hold NaNs, and the encoded target."""
+def _column_codes(column: np.ndarray, binning: dict | None) -> tuple[np.ndarray, int] | None:
+    """Codes and number of levels of a discretised column; ``None`` if it scores 0.
 
-    # A column with a single value (or only missing values) carries no
-    # information. Missing values are a category of their own, so a constant
-    # column with some of them does not count as constant.
-    mask = np.isnan(feature)
-    observed = feature[~mask]
+    A column with a single value (or only missing values) carries no information.
+    Missing values are a category of their own, so a constant column with some of
+    them does not count as constant.
+    """
+    mask = np.isnan(column)
+    observed = column[~mask]
     if observed.size == 0 or (not mask.any() and observed.min() == observed.max()):
-        return 0.0
-
-    # The same labels, in the same row order, as in pairwise MI and the rankers, so a
-    # permutation correction gives the same score everywhere.
-    return _mi_discrete(
-        discretize_with_missing(feature, **(binning or {})), target_codes, correction=correction
-    )
-
-
-def _worker(args: Tuple[np.ndarray, np.ndarray, dict | None, str]) -> float:
-    feature, target_codes, binning, correction = args
-    return _mi_with_mask(feature, target_codes, binning=binning, correction=correction)
+        return None
+    levels, codes = _factorize(discretize_with_missing(column, **(binning or {})))
+    return codes.astype(code_dtype(len(levels))), len(levels)
 
 
 def _route_feature_selection(
@@ -675,95 +779,66 @@ def _route_feature_selection(
     binning: dict | list | None = None,
     correction: str = "shuffle",
 ) -> np.ndarray:
-    # Integer codes take the O(n) path of _factorize.
-    target_codes = target_codes.astype(np.int64)
+    """MI of every column with the target codes.
 
-    if n_jobs != 1:
-        args = [
-            (
-                features[:, i],
-                target_codes,
-                _binning_for(binning, i),
-                correction,
+    The columns are discretised and counted in blocks, so only one block of codes
+    is in memory at a time. *n_jobs* threads share the work; *backend* is unused.
+    """
+    n, n_features = features.shape
+    n_target = int(target_codes.max()) + 1
+    target = target_codes.astype(code_dtype(n_target))
+    permutations = Permutations(n)
+    results = np.zeros(n_features)
+    block = max(8 * n_jobs, BLOCK_CODES // n)
+    progress = tqdm(total=n_features, position=0, leave=True) if verbose else None
+    executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
+    try:
+        for start in range(0, n_features, block):
+            cols = range(start, min(start + block, n_features))
+            coded = list(
+                (executor.map if executor else map)(
+                    lambda i: _column_codes(features[:, i], _binning_for(binning, i)), cols
+                )
             )
-            for i in range(features.shape[1])
-        ]
-        if backend == "multiprocessing":
-            with multiprocessing.Pool(n_jobs) as pool:
-                if verbose:
-                    results = list(
-                        tqdm(
-                            pool.imap(_worker, args),
-                            total=features.shape[1],
-                            position=0,
-                            leave=True,
-                        )
-                    )
-                else:
-                    results = pool.map(_worker, args)
-        elif backend == "joblib":
-            tasks = (delayed(_worker)(arg) for arg in args)
-            with Parallel(n_jobs=n_jobs) as parallel:
-                if verbose:
-                    results = parallel(
-                        tqdm(tasks, total=len(args), position=0, leave=True)
-                    )
-                else:
-                    results = parallel(list(tasks))
-        else:
-            raise ValueError("backend must be 'multiprocessing' or 'joblib'")
-    else:
-        iterator: Iterable[int] = (
-            tqdm(range(features.shape[1]), position=0, leave=True)
-            if verbose
-            else range(features.shape[1])
-        )
-        results = [
-            _mi_with_mask(
-                features[:, i],
-                target_codes,
-                binning=_binning_for(binning, i),
-                correction=correction,
-            )
-            for i in iterator
-        ]
-
-    return np.asarray(results) / features.shape[0]
-
-def _pair_chunk(codes: np.ndarray, pairs, correction: str) -> list:
-    """Unnormalised MI for each ``(i, j)`` pair of columns of *codes*."""
-    return [
-        (i, j, _mi_discrete(codes[:, i], codes[:, j], correction=correction))
-        for i, j in pairs
-    ]
+            kept = [i for i, c in zip(cols, coded) if c is not None]
+            if kept:
+                table = CodeTable(*zip(*[c for c in coded if c is not None]))
+                # The same labels, in the same row order, as in pairwise MI and the
+                # rankers, so a permutation correction gives the same score everywhere.
+                results[kept] = _batch_mi(
+                    table,
+                    np.arange(table.p),
+                    target,
+                    n_target,
+                    correction,
+                    permutations,
+                    executor=executor,
+                    n_jobs=n_jobs,
+                )
+            if progress is not None:
+                progress.update(len(cols))
+    finally:
+        if executor is not None:
+            executor.shutdown()
+        if progress is not None:
+            progress.close()
+    return results / n
 
 
-_PAIR_STATE: dict = {}
-
-
-def _init_pair_worker(codes: np.ndarray, correction: str) -> None:
-    _PAIR_STATE["codes"] = codes
-    _PAIR_STATE["correction"] = correction
-
-
-def _pair_chunk_global(pairs) -> list:
-    return _pair_chunk(_PAIR_STATE["codes"], pairs, _PAIR_STATE["correction"])
-
-def _route_pairwise_mi(
+def _pairwise_codes(
     features: np.ndarray,
     n_jobs: int,
     verbose: bool,
-    backend: str,
     binning: dict | list | None = None,
     correction: str = "shuffle",
     discrete_columns: Iterable[int] = (),
-) -> np.ndarray:
-    """Compute pairwise MI matrix using feature-to-feature tuples, similar to _route_feature_selection style.
+) -> tuple[np.ndarray, CodeTable]:
+    """Pairwise MI matrix (unclipped) and the code table of the discretised columns.
 
     Columns listed in *discrete_columns* (such as encoded class labels) are used
     as categories and never binned.
     """
-    n_features = features.shape[1]
+    n, n_features = features.shape
     discrete_columns = set(discrete_columns)
     col_binning = [
         _CATEGORICAL if i in discrete_columns else _binning_for(binning, i)
@@ -779,62 +854,66 @@ def _route_pairwise_mi(
     for i in alternatives:
         col_binning[i] = col_binning[i]["views"][0]
 
-    # Pre-discretize all features once.
-    disc = np.empty_like(features)
-    for i in range(n_features):
-        disc[:, i] = discretize_with_missing(features[:, i], **col_binning[i])
+    executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
+    try:
+        # Discretise and factorise every column once. Missing values have their own
+        # code; the codes are small integers, column-major.
+        def encode(i: int) -> tuple[np.ndarray, int]:
+            levels, codes = _factorize(discretize_with_missing(features[:, i], **col_binning[i]))
+            return codes.astype(code_dtype(len(levels))), len(levels)
 
-    mi_matrix = np.zeros((n_features, n_features))
-
-    # Integer codes of the discretised columns (missing values have their own
-    # code), column-major so each column is contiguous. Workers get this matrix
-    # once instead of four float columns per pair.
-    codes = np.empty((features.shape[0], n_features), dtype=np.int32, order="F")
-    for i in range(n_features):
-        codes[:, i] = _factorize(disc[:, i])[1]
-    pairs = [(i, j) for i in range(n_features) for j in range(i + 1, n_features)]
-
-    if n_jobs != 1 and pairs:
-        chunks = [list(c) for c in np.array_split(np.array(pairs), min(len(pairs), 4 * n_jobs))]
-        chunks = [[tuple(map(int, ij)) for ij in c] for c in chunks if len(c)]
-        if backend == "multiprocessing":
-            with multiprocessing.Pool(
-                n_jobs, initializer=_init_pair_worker, initargs=(codes, correction)
-            ) as pool:
-                iterator = pool.imap(_pair_chunk_global, chunks)
-                if verbose:
-                    iterator = tqdm(iterator, total=len(chunks), position=0, leave=True)
-                results = [r for part in iterator for r in part]
-        elif backend == "joblib":
-            # joblib memory-maps the code matrix once for all tasks.
-            tasks = [delayed(_pair_chunk)(codes, c, correction) for c in chunks]
-            with Parallel(n_jobs=n_jobs) as parallel:
-                parts = parallel(
-                    tqdm(tasks, total=len(tasks), position=0, leave=True) if verbose else tasks
-                )
-            results = [r for part in parts for r in part]
-        else:
-            raise ValueError("backend must be 'multiprocessing' or 'joblib'")
-    else:
-        results = _pair_chunk(
-            codes, tqdm(pairs, position=0, leave=True) if verbose else pairs, correction
-        )
-    for i, j, val in results:
-        mi_matrix[i, j] = mi_matrix[j, i] = val / features.shape[0]
+        coded = list((executor.map if executor else map)(encode, range(n_features)))
+        table = CodeTable(*zip(*coded)) if coded else CodeTable([], [])
+        permutations = Permutations(n)
+        mi_matrix = np.zeros((n_features, n_features))
+        rows: Iterable[int] = range(n_features - 1)
+        if verbose:
+            rows = tqdm(rows, position=0, leave=True)
+        for i in rows:
+            later = np.arange(i + 1, n_features)
+            # As _mi_discrete(column i, column j) for i < j: column j is permuted.
+            values = _batch_mi(
+                table,
+                later,
+                table.codes[:, i],
+                int(table.levels[i]),
+                correction,
+                permutations,
+                permute_columns=True,
+                executor=executor,
+                n_jobs=n_jobs,
+            )
+            mi_matrix[i, later] = mi_matrix[later, i] = values / n
+    finally:
+        if executor is not None:
+            executor.shutdown()
 
     for i, i_views in alternatives.items():
         for j in range(n_features):
             if j == i or (j in alternatives and j < i):
                 continue
-            j_views = alternatives.get(j, [disc[:, j]])
-            best = binned = mi_matrix[i, j] * features.shape[0]
+            j_views = alternatives.get(j, [table.codes[:, j]])
+            best = binned = mi_matrix[i, j] * n
             for a, b in list(itertools.product(i_views, j_views))[1:]:
                 value = _mi_discrete(a, b, correction=correction)
                 if value > best and _category_view_wins(value - binned, a, b):
                     best = value
-            mi_matrix[i, j] = mi_matrix[j, i] = best / features.shape[0]
+            mi_matrix[i, j] = mi_matrix[j, i] = best / n
 
-    return mi_matrix
+    return mi_matrix, table
+
+
+def _route_pairwise_mi(
+    features: np.ndarray,
+    n_jobs: int,
+    verbose: bool,
+    backend: str,
+    binning: dict | list | None = None,
+    correction: str = "shuffle",
+    discrete_columns: Iterable[int] = (),
+) -> np.ndarray:
+    """Pairwise MI matrix (unclipped); see :func:`_pairwise_codes`. *backend* is unused."""
+    return _pairwise_codes(features, n_jobs, verbose, binning, correction, discrete_columns)[0]
 
 
 def select_features_by_mutual_information(
@@ -864,7 +943,10 @@ def select_features_by_mutual_information(
     target_type : {{"binary", "classification", "continuous", "regression"}}, optional
         Type of *target*; defaults to ``"binary"``.
     n_jobs : int, optional
-        Number of processes. Use ``-1`` for ``cpu_count() // 2``.
+        Number of threads. Use ``-1`` for ``cpu_count() // 2``. The scores do not
+        depend on it.
+    backend : str, optional
+        Unused; kept so that existing calls work. Parallel runs use threads.
     verbose : bool, optional
         Display a progress bar.
     sample : float, optional
@@ -989,7 +1071,10 @@ def pairwise_mutual_information(
     encoding : str, optional
         Encoding strategy for non-numeric columns.
     n_jobs : int, optional
-        Number of processes. Use ``-1`` for ``cpu_count() // 2``.
+        Number of threads. Use ``-1`` for ``cpu_count() // 2``. The scores do not
+        depend on it.
+    backend : str, optional
+        Unused; kept so that existing calls work. Parallel runs use threads.
     verbose : bool, optional
         Display a progress bar.
     binning : str, optional

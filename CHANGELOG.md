@@ -25,6 +25,19 @@
 
 ### Changed
 
+- Pairwise MI, mRMR, CMIM and JMI are 4 to 7 times faster on one core, and
+  `select_features_by_mutual_information` no longer copies the table per worker. Every
+  column is turned into small integer codes once, and many columns are counted against
+  one variable in a single pass. Scores are unchanged (differences below 1e-13 nats) for
+  every binning rule and bias correction.
+- **Behaviour change:** `n_jobs` now sets the number of threads. No worker processes
+  start, so a parallel run needs almost no extra memory, has no start-up cost and needs
+  no `if __name__ == "__main__":` guard. The scores are the same for every `n_jobs`.
+  `backend` is still accepted and has no effect.
+- **Behaviour change:** CMIM, JMI and `FastMISelector` use the same tie rule as mRMR:
+  scores closer than 1e-12 nats are tied and the first column wins.
+- `select_features_by_jmi` computes the joint MI only for the pairs that the ranking
+  needs, and uses `n_jobs`; before, it scored all pairs in one process.
 - `select_features_by_mrmr` and `MRMRSelector` rank much faster with many columns: the
   greedy loop takes 0.02 s instead of 30 s for 2000 columns. Scores do not change.
 - **Behaviour change:** in the mRMR ranking, scores closer than 1e-12 nats count as tied
