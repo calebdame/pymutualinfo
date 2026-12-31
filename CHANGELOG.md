@@ -8,6 +8,14 @@
   tables with thousands of columns. It returns the best pairs with synergy, gain over
   the better column, joint and single MI, and p-values that account for the number of
   pairs searched. `screen="sign"` is a faster variant for very wide tables.
+- `ksg_mutual_information`: the nearest-neighbour (KSG) estimator with the numbers of
+  scikit-learn's `mutual_info_regression` and `mutual_info_classif` (difference about
+  1e-14 nats for the same data, options and seed; checked against scikit-learn 1.2 to
+  1.10). It is about 3 times faster for a continuous target, 8 times for a class target
+  and over 100 times for discrete features with many levels, accepts pandas, polars,
+  dates and encoded string columns, and raises an error for missing values.
+  `FastMISelector(estimator="ksg")` ranks with it. The documentation says when to use
+  which estimator.
 - polars DataFrames and Series are accepted wherever pandas ones are, and give the
   same scores. The selectors read polars column names, and `transform` returns a
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
@@ -17,6 +25,12 @@
 
 ### Changed
 
+- `select_features_by_mrmr` and `MRMRSelector` rank much faster with many columns: the
+  greedy loop takes 0.02 s instead of 30 s for 2000 columns. Scores do not change.
+- **Behaviour change:** in the mRMR ranking, scores closer than 1e-12 nats count as tied
+  and the first column wins, as documented. Before, rounding errors of about 1e-16 could
+  put a later column first. This shows only where columns have the same score: copies
+  of a column, or very few rows (about 30 or fewer).
 - scikit-learn 1.2 or newer is required (1.1 lacks `set_output`), and SciPy is now a
   declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
 - The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
