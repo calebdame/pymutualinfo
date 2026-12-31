@@ -581,17 +581,20 @@ def _mi_with_mask(
     it is only used when *feature* has no missing values.
     """
 
-    std = np.nanstd(feature)
-    if np.isnan(std) or std == 0:
+    # A column with a single value (or only missing values) carries no
+    # information. Missing values are a category of their own, so a constant
+    # column with some of them does not count as constant.
+    mask = np.isnan(feature)
+    observed = feature[~mask]
+    if observed.size == 0 or (not mask.any() and observed.min() == observed.max()):
         return 0.0
 
-    mask = np.isnan(feature)
     if mask.any():
         # Integer codes instead of concatenating a "NaN" string label (which
         # forced a slow string array). Row order is unchanged, so the
         # bias-correction shuffle sees exactly the same target sequence.
         _, observed_codes = np.unique(
-            discretize(feature[~mask], **(binning or {})), return_inverse=True
+            discretize(observed, **(binning or {})), return_inverse=True
         )
         feature_non_missing = observed_codes.reshape(-1)
         missing_code = feature_non_missing.max() + 1 if feature_non_missing.size else 0

@@ -1,6 +1,7 @@
 """Missing-value handling across the MI and feature-selection entry points."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from pymutualinfo import (
@@ -81,3 +82,37 @@ def test_missing_value_path_matches_string_label_reference():
         x.reshape(-1, 1), y, binning="fd", bias_correction="shuffle"
     )[0]
     assert np.isclose(score, max(expected, 0.0))
+
+
+@pytest.mark.parametrize("value", [1.0, 0.0, -3.5])
+def test_constant_column_with_missing_values_keeps_the_missingness_signal(value):
+    y = np.tile([0, 1], 100)
+    x = np.where(y == 1, value, np.nan)[:, None]
+    assert np.isclose(select_features_by_mutual_information(x, y)[0], np.log(2), atol=0.01)
+    assert np.isclose(
+        select_features_by_mutual_information(x, y)[0],
+        select_features_by_mrmr(x, y, return_scores=True)[1][0],
+    )
+
+
+def test_constant_and_all_missing_columns_score_zero():
+    y = np.tile([0, 1], 100)
+    X = np.column_stack([np.full(200, 0.1), np.full(200, np.nan)])
+    assert select_features_by_mutual_information(X, y).tolist() == [0.0, 0.0]
+
+
+def test_column_with_a_tiny_scale_is_not_treated_as_constant():
+    rng = np.random.default_rng(0)
+    x = rng.standard_normal(1_000)
+    y = (x > 0).astype(int)
+    tiny = select_features_by_mutual_information((x * 1e-170)[:, None], y)
+    assert np.allclose(tiny, select_features_by_mutual_information(x[:, None], y))
+    assert tiny[0] > 0.5
+
+
+def test_frequency_encoding_of_one_category_and_missing_values():
+    # Unequal shares: equal frequencies would give both groups the same code.
+    y = (np.arange(200) % 10 < 3).astype(int)
+    X = pd.DataFrame({"flag": np.where(y == 1, "yes", None)})
+    for encoding in ("label", "frequency"):
+        assert select_features_by_mutual_information(X, y, encoding=encoding)[0] > 0.55
