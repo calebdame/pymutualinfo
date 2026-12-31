@@ -79,12 +79,25 @@ def output_frame(frame) -> pd.DataFrame:
     scikit-learn's own conversion for ``set_output(transform="pandas")`` turns every
     column into ``object``.
     """
+    import polars as pl
+
     columns = {}
     for j in range(frame.shape[1]):
         series = frame[:, j]
-        if series.dtype.is_temporal():
-            column = pd.Series(series.to_numpy().copy())
-            zone = getattr(series.dtype, "time_zone", None)
+        dtype = series.dtype
+        if dtype.is_temporal():
+            # From the integers: old polars versions crash in Series.to_numpy for
+            # dates with recent NumPy versions.
+            if dtype == pl.Time:
+                column = pd.Series(series.to_list(), dtype=object)
+            else:
+                kind = "timedelta64" if dtype == pl.Duration else "datetime64"
+                unit = getattr(dtype, "time_unit", "D")
+                values = series.to_physical().fill_null(0).to_numpy().astype("int64")
+                values = values.astype(f"{kind}[{unit}]")
+                values[series.is_null().to_numpy()] = np.array("NaT", dtype=values.dtype)
+                column = pd.Series(values)
+            zone = getattr(dtype, "time_zone", None)
             if zone is not None:
                 column = column.dt.tz_localize("UTC").dt.tz_convert(zone)
         else:
