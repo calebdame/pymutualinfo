@@ -85,6 +85,27 @@ instead of the histogram estimator. It is slower and rejects missing values; `bi
 `n_bins` and `bias_correction` must stay unset. The other three selectors need pairwise
 and conditional MI and always use the histogram estimator.
 
+## Ranking only the best features
+
+`select_features_by_mrmr`, `select_features_by_cmim` and `select_features_by_jmi` accept
+`k_features`. The ranking then stops after that many features. It is the start of the
+full ranking, but only the pairs that these choices need are scored: about
+`k_features * p` pairs instead of `p * p / 2`. For the best 20 of 2000 columns this is
+about 50 times less work.
+
+```python
+top20 = select_features_by_mrmr(X, y, target_type="binary", k_features=20)
+```
+
+- `None` (default) ranks every column.
+- With `return_scores=True`, mRMR and CMIM return `NaN` in the redundancy matrix for the
+  pairs that were not scored, and JMI returns for a feature outside the ranking the
+  score it had when the ranking stopped.
+- `min_redundancy` in CMIM needs every pair, so `k_features` saves less there.
+- The selectors pass their `k_features` on, so `MRMRSelector(k_features=20)` is fast for
+  wide tables. Their `ranking_` then holds `k_features` entries, not all columns.
+  `FastMISelector` always ranks all columns.
+
 ## Relevance and Redundancy Thresholds
 
 `select_features_by_cmim` can prune the search space by specifying

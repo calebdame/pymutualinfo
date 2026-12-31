@@ -16,6 +16,10 @@
   dates and encoded string columns, and raises an error for missing values.
   `FastMISelector(estimator="ksg")` ranks with it. The documentation says when to use
   which estimator.
+- `select_features_by_mrmr`, `select_features_by_cmim` and `select_features_by_jmi`
+  accept `k_features`: the ranking stops after that many features and only the pairs
+  that these choices need are scored. The result is the start of the full ranking. The
+  best 20 of 2000 columns (10,000 rows) take 1 to 1.6 s instead of 27 s or more.
 - polars DataFrames and Series are accepted wherever pandas ones are, and give the
   same scores. The selectors read polars column names, and `transform` returns a
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
@@ -38,6 +42,13 @@
   scores closer than 1e-12 nats are tied and the first column wins.
 - `select_features_by_jmi` computes the joint MI only for the pairs that the ranking
   needs, and uses `n_jobs`; before, it scored all pairs in one process.
+- **Behaviour change:** `MRMRSelector`, `CMIMSelector` and `JMISelector` with
+  `k_features` rank only that many columns, so `ranking_` holds `k_features` entries
+  instead of all columns. `transform`, `get_support` and `get_feature_names_out` return
+  the same columns as before. Without `k_features` nothing changes.
+- The rankers score pairs on demand. `return_scores=True` without `k_features` still
+  returns the full redundancy matrix. The progress bar of `verbose=True` now counts
+  ranked features.
 - `select_features_by_mrmr` and `MRMRSelector` rank much faster with many columns: the
   greedy loop takes 0.02 s instead of 30 s for 2000 columns. Scores do not change.
 - **Behaviour change:** in the mRMR ranking, scores closer than 1e-12 nats count as tied
