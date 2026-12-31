@@ -79,6 +79,12 @@ fitting on a DataFrame, `transform` checks that the column names and their order
 and raises an error otherwise. A polars DataFrame comes back as a polars DataFrame;
 `set_output(transform="pandas")` or, from scikit-learn 1.4 on, `"polars"` overrides that.
 
+`FastMISelector(estimator="ksg", n_neighbors=3)` ranks with the nearest-neighbour
+estimator [`ksg_mutual_information`](mutual_information.md#ksg_mutual_information)
+instead of the histogram estimator. It is slower and rejects missing values; `binning`,
+`n_bins` and `bias_correction` must stay unset. The other three selectors need pairwise
+and conditional MI and always use the histogram estimator.
+
 ## Relevance and Redundancy Thresholds
 
 `select_features_by_cmim` can prune the search space by specifying

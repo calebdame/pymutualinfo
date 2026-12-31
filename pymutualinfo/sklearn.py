@@ -16,6 +16,7 @@ from sklearn.utils import check_array, check_consistent_length, column_or_1d
 
 from ._inputs import warn_user
 from ._polars import as_pandas, is_polars_frame, output_frame
+from .ksg import ksg_mutual_information
 from .mutual_information import _unclipped_scores, select_features_by_mrmr
 from .feature_selection import select_features_by_cmim, select_features_by_jmi
 
@@ -246,9 +247,88 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
 
 
 class FastMISelector(_BaseSelector):
-    """Select features by ranking mutual information with the target."""
+    """Select features by ranking mutual information with the target.
+
+    Parameters
+    ----------
+    estimator : {"histogram", "ksg"}, default "histogram"
+        ``"histogram"`` ranks by :func:`pymutualinfo.select_features_by_mutual_information`.
+        ``"ksg"`` ranks by :func:`pymutualinfo.ksg_mutual_information`, the
+        nearest-neighbour estimator with scikit-learn's numbers. It is slower, rejects
+        missing values and does not use ``binning``, ``n_bins``, ``bias_correction``,
+        ``backend`` or ``verbose``.
+    n_neighbors : int, default 3
+        Number of neighbours for ``estimator="ksg"``.
+
+    The other parameters are those of the functions.
+    """
+
+    def __init__(
+        self,
+        *,
+        k_features: Optional[int] = None,
+        target_type: str | None = None,
+        sample: float = 1.0,
+        random_state: int | np.random.Generator | np.random.RandomState | None = None,
+        encoding: str | None = None,
+        n_jobs: int | None = None,
+        verbose: bool | None = None,
+        backend: str = "multiprocessing",
+        binning: str | None = None,
+        n_bins: int | str | None = None,
+        bias_correction: str | None = None,
+        discrete_features=None,
+        estimator: str = "histogram",
+        n_neighbors: int = 3,
+    ) -> None:
+        super().__init__(
+            k_features=k_features,
+            target_type=target_type,
+            sample=sample,
+            random_state=random_state,
+            encoding=encoding,
+            n_jobs=n_jobs,
+            verbose=verbose,
+            backend=backend,
+            binning=binning,
+            n_bins=n_bins,
+            bias_correction=bias_correction,
+            discrete_features=discrete_features,
+        )
+        self.estimator = estimator
+        self.n_neighbors = n_neighbors
+
+    def __sklearn_tags__(self):  # scikit-learn >= 1.6
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = self.estimator != "ksg"
+        return tags
+
+    def _more_tags(self):  # scikit-learn < 1.6
+        return {"allow_nan": self.estimator != "ksg"}
 
     def _select(self, X, y):
+        if self.estimator not in {"histogram", "ksg"}:
+            raise ValueError(f"estimator must be 'histogram' or 'ksg', got {self.estimator!r}")
+        if self.estimator == "ksg":
+            unused = [
+                name
+                for name in ("binning", "n_bins", "bias_correction")
+                if getattr(self, name) is not None
+            ]
+            if unused:
+                raise ValueError(f"{unused} have no effect with estimator='ksg'; leave them unset")
+            scores = ksg_mutual_information(
+                X,
+                y,
+                target_type=self.target_type,
+                discrete_features=self.discrete_features,
+                n_neighbors=self.n_neighbors,
+                random_state=self.random_state,
+                n_jobs=self.n_jobs,
+                sample=self.sample,
+                encoding=self.encoding,
+            )
+            return np.argsort(-scores, kind="stable")
         scores = _unclipped_scores(
             X,
             y,

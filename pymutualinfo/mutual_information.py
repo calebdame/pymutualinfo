@@ -253,8 +253,13 @@ def _prepare_inputs(
     sample: float,
     encoding: str | None,
     random_state: int | np.random.Generator | np.random.RandomState | None = None,
+    allow_missing: bool = True,
 ) -> tuple[np.ndarray, np.ndarray | None, str]:
-    """Validate and preprocess feature and target arrays."""
+    """Validate and preprocess feature and target arrays.
+
+    With *allow_missing*, infinite feature values become NaN (with a warning) and NaN
+    is left for the caller to use as a category. Without it both raise a ``ValueError``.
+    """
 
     if not isinstance(features, (pd.DataFrame, np.ndarray)):
         raise TypeError("features must be a pandas or polars DataFrame or a numpy.ndarray")
@@ -326,6 +331,15 @@ def _prepare_inputs(
         features_copy, _ = encode_frame(features_copy, encoding)
 
     features_array = to_matrix(features_copy)
+    if not allow_missing:
+        bad = ~np.isfinite(features_array)
+        if bad.any():
+            cols = np.flatnonzero(bad.any(axis=0)).tolist()
+            raise ValueError(
+                f"features contain missing or infinite values in columns {cols}; this "
+                "estimator has no category for them. Drop or impute those rows, or use "
+                "select_features_by_mutual_information, which accepts them."
+            )
     inf_mask = np.isinf(features_array)
     if inf_mask.any():
         cols = np.flatnonzero(inf_mask.any(axis=0)).tolist()
