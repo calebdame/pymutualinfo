@@ -54,6 +54,12 @@
   - Using an unfitted selector raises scikit-learn's `NotFittedError` (still a
     `RuntimeError` too).
   - New method `get_support`.
+- **Behaviour change:** a `"hybrid"` bin (the default rule) no longer joins values
+  from both sides of a point mass. In signed data with many zeros (profit and loss,
+  differences, returns), small negative and small positive values could share a bin,
+  which lost up to 40% of the MI. Such columns now get up to one more bin per point
+  mass; columns without point masses, or with point masses only at the ends of
+  their range, score as before.
 - Warnings point at the line that called the package.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0

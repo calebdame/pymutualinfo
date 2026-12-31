@@ -12,7 +12,8 @@ into three families:
   estimate) are unchanged by any strictly increasing transform of the column.
   ``"hybrid"`` additionally gives every heavy point mass (a value repeated at
   least ``n / n_bins`` times, such as the zero in zero-inflated data or the cap
-  of censored data) a bin of its own.
+  of censored data) a bin of its own, and never joins values from both sides
+  of it.
 * ``"uniform"`` cuts ``[min, max]`` into a fixed number of equal intervals.
 
 The number of bins for the equal-frequency and uniform rules comes from
@@ -100,7 +101,9 @@ def equal_frequency_codes(
     run in the sorted data, so a bin holds about ``n / n_bins`` rows and ties
     are never split. With *separate_point_masses*, values that occur at least
     ``n / n_bins`` times get a label of their own and the remaining rows are
-    split into equal-frequency bins of the same target size.
+    split into equal-frequency bins of the same target size. A bin never spans
+    such a value: its rows below and above the value get separate labels, which
+    adds at most one bin per point mass.
     """
     uniq, inv, counts = np.unique(values, return_inverse=True, return_counts=True)
     inv = inv.reshape(-1)
@@ -127,6 +130,11 @@ def equal_frequency_codes(
             mid = np.cumsum(light_counts) - 0.5 * light_counts
             light_labels = np.minimum((mid * k_light / n_light).astype(np.int64), k_light - 1)
         labels[light] = n_heavy + light_labels
+    if n_heavy:
+        # The light bins ignore where the point masses lie, so one of them can hold
+        # values from both sides of a mass (losses and gains around zero). Start a
+        # new bin wherever the bin changes along the sorted values.
+        labels = np.cumsum(np.diff(labels, prepend=labels[0]) != 0)
     return labels[inv]
 
 
