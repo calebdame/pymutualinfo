@@ -117,7 +117,7 @@ STRENGTHS = {
 }
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=4)  # 6.5 MB each; strengths hardly ever repeat
 def _joint(name: str, strength: float) -> np.ndarray:
     """Cumulative joint probabilities at the grid edges, ``[u edge, v edge]``."""
     p = copula_density(name, strength) * _WEIGHT[:, None] * _WEIGHT[None, :]
