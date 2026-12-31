@@ -65,7 +65,8 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
     Attributes
     ----------
     ranking_ : ndarray
-        Column indices, best first.
+        Column indices, best first. With ``k_features``, the mRMR, CMIM and JMI
+        selectors rank only that many columns.
     k_features_ : int
         Number of columns that ``transform`` returns.
     n_features_in_ : int
@@ -367,6 +368,7 @@ class MRMRSelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
+            k_features=self.k_features,
         )
 
 
@@ -425,6 +427,7 @@ class CMIMSelector(_BaseSelector):
             discrete_features=self.discrete_features,
             min_relevance=self.min_relevance,
             min_redundancy=self.min_redundancy,
+            k_features=self.k_features,
         )
 
 
@@ -446,4 +449,5 @@ class JMISelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
+            k_features=self.k_features,
         )

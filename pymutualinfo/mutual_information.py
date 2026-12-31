@@ -825,6 +825,136 @@ def _route_feature_selection(
     return results / n
 
 
+def _code_table(
+    features: np.ndarray, binning: dict | list | None, executor: ThreadPoolExecutor | None
+) -> CodeTable:
+    """Discretise and factorise every column once.
+
+    Missing values have their own code; the codes are small integers, column-major.
+    """
+
+    def encode(i: int) -> tuple[np.ndarray, int]:
+        levels, codes = _factorize(
+            discretize_with_missing(features[:, i], **_binning_for(binning, i))
+        )
+        return codes.astype(code_dtype(len(levels))), len(levels)
+
+    coded = list((executor.map if executor else map)(encode, range(features.shape[1])))
+    return CodeTable(*zip(*coded)) if coded else CodeTable([], [])
+
+
+class _Ranker:
+    """What the greedy rankers share: codes, relevance and pairwise MI on demand.
+
+    Attributes
+    ----------
+    table : CodeTable of the discretised feature columns
+    target : codes of the target, ``0..n_target-1``
+    relevance : MI of every feature with the target (unclipped, nats)
+    redundancy : pairwise MI between features; NaN for pairs not computed yet
+    """
+
+    def __init__(
+        self,
+        features: np.ndarray,
+        target_codes: np.ndarray,
+        binning: dict | list | None,
+        correction: str,
+        n_jobs: int,
+        verbose: bool = False,
+        k_features: int | None = None,
+    ) -> None:
+        self.n, self.n_features = features.shape
+        #: Number of features to rank.
+        self.n_ranked = _resolve_k(k_features, self.n_features)
+        self.correction = correction
+        self.n_jobs = n_jobs
+        self.executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
+        self._progress = (
+            tqdm(total=self.n_ranked, position=0, leave=True, desc="features ranked")
+            if verbose
+            else None
+        )
+        try:
+            self.table = _code_table(features, binning, self.executor)
+            self.n_target = int(target_codes.max()) + 1
+            self.target = target_codes.astype(code_dtype(self.n_target))
+            self.permutations = Permutations(self.n)
+            self.relevance = self.mi_with(np.arange(self.n_features), self.target, self.n_target)
+        except BaseException:
+            self.close()
+            raise
+        self.redundancy = np.full((self.n_features, self.n_features), np.nan)
+        np.fill_diagonal(self.redundancy, 0.0)
+
+    def __enter__(self) -> "_Ranker":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if self.executor is not None:
+            self.executor.shutdown()
+        if self._progress is not None:
+            self._progress.close()
+
+    def step(self) -> None:
+        """Report one more ranked feature on the progress bar."""
+        if self._progress is not None:
+            self._progress.update(1)
+
+    def mi_with(
+        self, columns: np.ndarray, other: np.ndarray, n_other: int, permute_columns: bool = False
+    ) -> np.ndarray:
+        """MI (nats) of each of *columns* with the codes *other*; see :func:`_batch_mi`."""
+        return (
+            _batch_mi(
+                self.table,
+                columns,
+                other,
+                n_other,
+                self.correction,
+                self.permutations,
+                permute_columns=permute_columns,
+                executor=self.executor,
+                n_jobs=self.n_jobs,
+            )
+            / self.n
+        )
+
+    def against(self, column: int, others: np.ndarray) -> np.ndarray:
+        """MI of *column* with each of the feature columns *others*; computed once per pair."""
+        missing = others[np.isnan(self.redundancy[others, column])]
+        if missing.size:
+            codes, levels = self.table.codes[:, column], int(self.table.levels[column])
+            # As _mi_discrete(column i, column j) for i < j: the later column is permuted.
+            for later, part in ((True, missing[missing > column]), (False, missing[missing < column])):
+                if part.size:
+                    values = self.mi_with(part, codes, levels, permute_columns=later)
+                    self.redundancy[part, column] = self.redundancy[column, part] = values
+        return self.redundancy[others, column]
+
+    def all_pairs(self) -> np.ndarray:
+        """Complete and return the redundancy matrix."""
+        for column in range(self.n_features - 1):
+            self.against(column, np.arange(column + 1, self.n_features))
+        return self.redundancy
+
+
+def _resolve_k(k_features: int | None, n_features: int) -> int:
+    """Number of features to rank: all for ``None``, never more than there are."""
+    if k_features is None:
+        return n_features
+    if (
+        isinstance(k_features, bool)
+        or not isinstance(k_features, (int, np.integer))
+        or k_features < 0
+    ):
+        raise ValueError(f"k_features must be None or an integer >= 0, got {k_features!r}")
+    return min(int(k_features), n_features)
+
+
 def _pairwise_codes(
     features: np.ndarray,
     n_jobs: int,
@@ -856,14 +986,7 @@ def _pairwise_codes(
 
     executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
     try:
-        # Discretise and factorise every column once. Missing values have their own
-        # code; the codes are small integers, column-major.
-        def encode(i: int) -> tuple[np.ndarray, int]:
-            levels, codes = _factorize(discretize_with_missing(features[:, i], **col_binning[i]))
-            return codes.astype(code_dtype(len(levels))), len(levels)
-
-        coded = list((executor.map if executor else map)(encode, range(n_features)))
-        table = CodeTable(*zip(*coded)) if coded else CodeTable([], [])
+        table = _code_table(features, col_binning, executor)
         permutations = Permutations(n)
         mi_matrix = np.zeros((n_features, n_features))
         rows: Iterable[int] = range(n_features - 1)
@@ -1132,23 +1255,38 @@ def _first_best(scores: np.ndarray) -> int:
     return int(np.flatnonzero(scores >= scores.max() - TIE_TOLERANCE)[0])
 
 
-def _mrmr_order(relevance: np.ndarray, redundancy: np.ndarray) -> np.ndarray:
+def _mrmr_order(relevance: np.ndarray, redundancy, k_features: int | None = None) -> np.ndarray:
     """Greedy mRMR ranking: relevance minus the mean redundancy with the columns chosen so far.
 
     The sum of the redundancies is kept per column and updated with the newest
-    choice, so a round costs one pass over the columns.
+    choice, so a round costs one pass over the columns. *redundancy* is the matrix
+    of pairwise MI or a :class:`_Ranker`, which computes only the pairs that the
+    first *k_features* choices need.
     """
     n_features = len(relevance)
-    ranking = np.empty(n_features, dtype=np.intp)
+    n_ranked = _resolve_k(k_features, n_features)
+    if isinstance(redundancy, _Ranker):
+        against, step_done = redundancy.against, redundancy.step
+    else:
+        def against(column: int, others: np.ndarray) -> np.ndarray:
+            return redundancy[others, column]
+
+        def step_done() -> None:
+            pass
+
+    ranking = np.empty(n_ranked, dtype=np.intp)
     total = np.zeros(n_features)
     taken = np.zeros(n_features, dtype=bool)
-    for step in range(n_features):
+    for step in range(n_ranked):
         scores = relevance - total / step if step else relevance.astype(np.float64)
         scores[taken] = -np.inf
         best = _first_best(scores)
         ranking[step] = best
         taken[best] = True
-        total += redundancy[:, best]
+        if step + 1 < n_ranked:
+            rest = np.flatnonzero(~taken)
+            total[rest] += against(best, rest)
+        step_done()
     return ranking
 
 
@@ -1168,11 +1306,23 @@ def select_features_by_mrmr(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    k_features: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the mRMR criterion.
 
     ``binning``, ``n_bins``, ``bias_correction`` and ``discrete_features`` are
     as in :func:`select_features_by_mutual_information`.
+
+    Parameters
+    ----------
+    k_features : int, optional
+        Stop after this many features: the ranking then holds the best
+        ``k_features`` columns, the same ones as the start of the full ranking.
+        Only the pairs that these choices need are scored, which is much faster
+        for wide tables. ``None`` ranks every column.
+    return_scores : bool, optional
+        Also return the relevance of every column and the redundancy matrix. With
+        ``k_features`` the matrix holds NaN for the pairs that were not scored.
     """
 
     features, target = as_pandas(features), as_pandas(target)
@@ -1189,28 +1339,17 @@ def select_features_by_mrmr(
         encoding=encoding,
     )
 
-    if verbose:
-        print("Calculating MI matrix with target included:")
-
+    _resolve_k(k_features, features_array.shape[1])  # validates
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
-    combined = np.column_stack([features_array, target_codes])
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
     )
-    full_matrix = _route_pairwise_mi(
-        combined,
-        n_jobs,
-        verbose,
-        backend,
-        binning=views,
-        correction=correction,
-        discrete_columns=[features_array.shape[1]],
-    )
-
-    n_features = features_array.shape[1]
-    relevance = full_matrix[:n_features, n_features]
-    redundancy = full_matrix[:n_features, :n_features]
-    ranking = _mrmr_order(relevance, redundancy)
+    with _Ranker(
+        features_array, target_codes, views, correction, n_jobs, verbose, k_features
+    ) as ranker:
+        relevance = ranker.relevance
+        ranking = _mrmr_order(relevance, ranker, k_features)
+        redundancy = ranker.all_pairs() if return_scores and k_features is None else ranker.redundancy
 
     if return_scores:
         return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
