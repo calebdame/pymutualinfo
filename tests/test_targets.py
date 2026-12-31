@@ -67,3 +67,86 @@ def test_no_warning_for_integer_valued_float_labels():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         select_features_by_mrmr(X, y.astype(float), target_type="binary")
+
+
+ALL = [select_features_by_mutual_information, *RANKERS]
+
+
+def _relevance(fn, X, y, **kwargs):
+    """Scores of every function in a comparable form."""
+    if fn is select_features_by_mutual_information:
+        return fn(X, y, **kwargs)
+    return fn(X, y, return_scores=True, **kwargs)[1]
+
+
+def _continuous_targets():
+    rng = np.random.default_rng(3)
+    base = np.sort(rng.integers(0, 10**6, 600))
+    stamps = pd.Timestamp("2020-01-01") + pd.to_timedelta(base, unit="s")
+    return base, {
+        "object": base.astype(object),
+        "int32": base.astype(np.int32),
+        "uint64": base.astype(np.uint64),
+        "nullable Int64": pd.Series(base, dtype="Int64"),
+        "nullable Float64": pd.Series(base.astype(float), dtype="Float64"),
+        "column vector": base[:, None],
+        "datetime64": stamps.to_numpy(),
+        "datetime Series": pd.Series(stamps),
+        "timezone-aware Series": pd.Series(stamps.tz_localize("Europe/Paris", ambiguous="NaT", nonexistent="NaT")),
+        "timedelta64": (stamps - stamps[0]).to_numpy(),
+    }
+
+
+@pytest.mark.parametrize("name", list(_continuous_targets()[1]))
+@pytest.mark.parametrize("fn", ALL)
+def test_continuous_target_scores_do_not_depend_on_its_dtype(fn, name):
+    base, variants = _continuous_targets()
+    rng = np.random.default_rng(4)
+    X = np.column_stack([base + 1e5 * rng.standard_normal(600), rng.standard_normal(600)])
+    expected = _relevance(fn, X, base.astype(float), target_type="continuous")
+    assert expected[0] > 0.5
+    got = _relevance(fn, X, variants[name], target_type="continuous")
+    assert np.allclose(got, expected)
+
+
+@pytest.mark.parametrize("dtype", ["int8", "int16", "int32", "int64", "uint8", "uint16", "uint64", "bool"])
+@pytest.mark.parametrize("fn", ALL)
+def test_class_labels_of_any_integer_type_give_the_same_scores(fn, dtype):
+    rng = np.random.default_rng(5)
+    g = rng.integers(0, 2, 500)
+    X = np.column_stack([g + 0.5 * rng.standard_normal(500), rng.standard_normal(500)])
+    top = 1 if dtype == "bool" else min(np.iinfo(dtype).max, 2**62)
+    low = 0 if dtype == "bool" or dtype.startswith("u") else -top
+    labels = np.where(g == 1, top, low).astype(dtype)
+    assert np.allclose(_relevance(fn, X, labels), _relevance(fn, X, g))
+
+
+def test_factorize_matches_unique_at_the_integer_type_limits():
+    from pymutualinfo.mutual_information import _factorize
+
+    for dtype in ("int8", "int16", "int64", "uint8", "uint64"):
+        info = np.iinfo(dtype)
+        for values in ([info.min, info.max, 0, info.max], [info.max, info.max - 3]):
+            values = np.array(values, dtype=dtype)
+            uniq, codes = _factorize(values)
+            ref_uniq, ref_codes = np.unique(values, return_inverse=True)
+            assert uniq.dtype == values.dtype
+            assert uniq.tolist() == ref_uniq.tolist() and codes.tolist() == ref_codes.tolist()
+
+
+@pytest.mark.parametrize("bad", [np.inf, -np.inf])
+@pytest.mark.parametrize("fn", ALL)
+def test_infinite_continuous_targets_are_rejected(fn, bad):
+    rng = np.random.default_rng(6)
+    X = rng.standard_normal((100, 2))
+    y = X[:, 0].copy()
+    y[3] = bad
+    with pytest.raises(ValueError, match="infinite"):
+        fn(X, y, target_type="continuous")
+
+
+def test_missing_datetime_targets_are_rejected():
+    y = pd.Series(pd.date_range("2020", periods=50))
+    y[3] = pd.NaT
+    with pytest.raises(ValueError, match="missing"):
+        select_features_by_mutual_information(np.zeros((50, 1)), y, target_type="continuous")

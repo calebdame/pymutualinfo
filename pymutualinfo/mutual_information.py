@@ -12,11 +12,13 @@ import pandas as pd
 from joblib import cpu_count, Parallel, delayed
 from tqdm import tqdm
 
+from ._inputs import to_float
 from .encoding import encode_features
 from .utils import discretize, discretize_with_missing
 
 
-_VALID_TARGET_TYPES = frozenset({"binary", "classification", "continuous", "regression"})
+_CONTINUOUS_TARGET_TYPES = frozenset({"continuous", "regression"})
+_VALID_TARGET_TYPES = frozenset({"binary", "classification"}) | _CONTINUOUS_TARGET_TYPES
 
 #: Defaults used when ``binning``, ``n_bins`` or ``bias_correction`` is ``None``.
 DEFAULT_BINNING = "hybrid"
@@ -211,6 +213,13 @@ def _prepare_inputs(
     if not isinstance(features, (pd.DataFrame, np.ndarray)):
         raise TypeError("features must be a pandas DataFrame or numpy.ndarray")
 
+    if np.ndim(features) != 2:
+        raise ValueError("features must be 2-dimensional (n_samples, n_features)")
+
+    target_type = target_type or "binary"
+    if target_type not in _VALID_TARGET_TYPES:
+        raise ValueError(f"target_type must be one of {sorted(_VALID_TARGET_TYPES)}")
+
     features_copy = features
 
     if target is not None:
@@ -220,19 +229,20 @@ def _prepare_inputs(
             raise ValueError(
                 "features and target must have the same number of rows"
             )
-        target_copy = target.to_numpy() if isinstance(target, pd.Series) else target
+        if target_type in _CONTINUOUS_TARGET_TYPES:
+            # Converted here so that every function bins the same numbers, whatever
+            # dtype the target arrives in (object, datetime, nullable, ...).
+            target_copy = to_float(target if isinstance(target, pd.Series) else target.ravel())
+        else:
+            target_copy = np.asarray(target).ravel()
+        if pd.isna(target_copy).any():
+            raise ValueError("target contains missing values")
+        if target_type in _CONTINUOUS_TARGET_TYPES and np.isinf(target_copy).any():
+            raise ValueError(
+                "target contains infinite values, which cannot be binned; drop or clip those rows"
+            )
     else:
         target_copy = None
-
-    target_type = target_type or "binary"
-    if target_type not in _VALID_TARGET_TYPES:
-        raise ValueError(f"target_type must be one of {sorted(_VALID_TARGET_TYPES)}")
-
-    if np.ndim(features) != 2:
-        raise ValueError("features must be 2-dimensional (n_samples, n_features)")
-
-    if target_copy is not None and pd.isna(target_copy).any():
-        raise ValueError("target contains missing values")
 
     if (
         target_copy is not None
@@ -281,11 +291,8 @@ def _prepare_inputs(
         raise ValueError(
             "no rows to compute mutual information on (empty input or sample too small)"
         )
-    target_array = (
-        target_copy.ravel() if target_copy is not None else None
-    )
+    return features_array, target_copy, target_type
 
-    return features_array, target_array, target_type
 
 def _encode_target(
     target: np.ndarray, target_type: str, binning: dict | None = None
@@ -296,7 +303,7 @@ def _encode_target(
     so string and categorical labels are supported and classes are never
     binned. Continuous targets are discretised first.
     """
-    if target_type in {"continuous", "regression"}:
+    if target_type in _CONTINUOUS_TARGET_TYPES:
         target = discretize(np.asarray(target, dtype=np.float64), **(binning or {}))
     _, codes = np.unique(target, return_inverse=True)
     return codes.reshape(-1).astype(np.float64)
@@ -309,9 +316,12 @@ def _factorize(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         lo = int(values.min())
         span = int(values.max()) - lo + 1
         if span <= max(4 * values.size, 1 << 16):
-            shifted = values - lo
+            # Subtract in a type that cannot overflow: int64 holds every
+            # difference of narrow integers, and unsigned values are >= lo.
+            wide = np.uint64 if values.dtype.kind == "u" else np.int64
+            shifted = (values.astype(wide) - wide(lo)).astype(np.int64)
             present = np.bincount(shifted, minlength=span) > 0
-            uniq = np.flatnonzero(present) + lo
+            uniq = np.flatnonzero(present).astype(wide) + wide(lo)
             mapping = np.cumsum(present) - 1
             return uniq.astype(values.dtype), mapping[shifted]
     uniq, inv = np.unique(values, return_inverse=True)
@@ -568,18 +578,11 @@ _mi_discrete = _mi_discrete_vectorized
 
 def _mi_with_mask(
     feature: np.ndarray,
-    target: np.ndarray,
-    disc_target: np.ndarray,
-    target_type: str,
-    disc_feature: np.ndarray | None = None,
+    target_codes: np.ndarray,
     binning: dict | None = None,
     correction: str = "shuffle",
 ) -> float:
-    """Compute MI between a feature and the target while handling NaNs.
-
-    *disc_feature* may hold ``discretize(feature)`` precomputed by the caller;
-    it is only used when *feature* has no missing values.
-    """
+    """MI between a feature, which may hold NaNs, and the encoded target."""
 
     # A column with a single value (or only missing values) carries no
     # information. Missing values are a category of their own, so a constant
@@ -599,64 +602,37 @@ def _mi_with_mask(
         feature_non_missing = observed_codes.reshape(-1)
         missing_code = feature_non_missing.max() + 1 if feature_non_missing.size else 0
         feature_missing = np.full(mask.sum(), missing_code)
-        target_non_missing = (
-            target[~mask]
-            if target_type in {"binary", "classification"}
-            else disc_target[~mask]
-        )
-        target_missing = (
-            target[mask]
-            if target_type in {"binary", "classification"}
-            else disc_target[mask]
-        )
         concat_feature = np.concatenate([feature_non_missing, feature_missing])
-        concat_target = np.concatenate([target_non_missing, target_missing])
+        concat_target = np.concatenate([target_codes[~mask], target_codes[mask]])
         return _mi_discrete(concat_feature, concat_target, correction=correction)
 
-    processed_feature = (
-        discretize(feature, **(binning or {})) if disc_feature is None else disc_feature
+    return _mi_discrete(
+        discretize(feature, **(binning or {})), target_codes, correction=correction
     )
-    processed_target = (
-        disc_target if target_type in {"continuous", "regression"} else target
-    )
-    return _mi_discrete(processed_feature, processed_target, correction=correction)
 
 
-def _worker(
-    args: Tuple[np.ndarray, np.ndarray, np.ndarray, str, dict | None, str],
-) -> float:
-    feature, target, disc_target, target_type, binning, correction = args
-    return _mi_with_mask(
-        feature, target, disc_target, target_type, binning=binning, correction=correction
-    )
+def _worker(args: Tuple[np.ndarray, np.ndarray, dict | None, str]) -> float:
+    feature, target_codes, binning, correction = args
+    return _mi_with_mask(feature, target_codes, binning=binning, correction=correction)
 
 
 def _route_feature_selection(
     features: np.ndarray,
-    target: np.ndarray,
-    target_type: str,
+    target_codes: np.ndarray,
     n_jobs: int,
     verbose: bool,
     backend: str,
     binning: dict | list | None = None,
     correction: str = "shuffle",
-    target_binning: dict | None = None,
 ) -> np.ndarray:
-    if target_binning is None:
-        target_binning = binning if isinstance(binning, dict) else {}
-    disc_target = (
-        discretize(target, **target_binning)
-        if target_type in {"continuous", "regression"}
-        else target
-    )
+    # Integer codes take the O(n) path of _factorize.
+    target_codes = target_codes.astype(np.int64)
 
     if n_jobs != 1:
         args = [
             (
                 features[:, i],
-                target,
-                disc_target,
-                target_type,
+                target_codes,
                 _binning_for(binning, i),
                 correction,
             )
@@ -695,9 +671,7 @@ def _route_feature_selection(
         results = [
             _mi_with_mask(
                 features[:, i],
-                target,
-                disc_target,
-                target_type,
+                target_codes,
                 binning=_binning_for(binning, i),
                 correction=correction,
             )
@@ -880,25 +854,18 @@ def select_features_by_mutual_information(
     )
 
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
+    target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
-        features_array,
-        features,
-        discrete_features,
-        encoding,
-        bin_kwargs,
-        correction,
-        target_codes=_encode_target(flat_target, target_type, bin_kwargs),
+        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
     )
     scores = _route_feature_selection(
         features_array,
-        flat_target,
-        target_type,
+        target_codes,
         n_jobs,
         verbose,
         backend,
         binning=views,
         correction=correction,
-        target_binning=bin_kwargs,
     )
     # The shuffle-corrected estimator can dip below zero for independent
     # variables; MI itself is non-negative, so report max(estimate, 0).

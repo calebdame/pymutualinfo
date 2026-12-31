@@ -9,6 +9,14 @@
   predicts the target. Such columns now get the score of a two-category column,
   as mRMR, CMIM, JMI and pairwise MI already gave them. Columns with a tiny scale
   (about 1e-170) no longer score 0 either.
+- `select_features_by_mutual_information` never binned a continuous target with
+  `object`, datetime or (on older pandas) nullable dtype, and scored it as 0.
+  Continuous targets are now converted to numbers in one place for every function.
+- Class labels stored as `int8` or `int16` no longer crash when their range
+  overflows the type, and `uint64` labels work on NumPy 1.22.
+- **Behaviour change:** a continuous target with infinite values raises a
+  `ValueError`. Before, one infinite value could silently turn every score into 0
+  with the equal-width rules.
 
 ## 0.3.0 (2026-12-04)
 
