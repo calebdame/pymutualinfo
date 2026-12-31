@@ -157,27 +157,30 @@ def level_patterns(n, p, rng):
     yield "difference", X, np.abs(a - b) + 5.0 * rng.standard_normal(n), "continuous", "synergy"
 
 
-def level_task(n, p, seed, all_levels=(2, 3, 4, 5, 6, 8)):
+GRIDS = [(4,), (2, 4), (3, 4), (2, 3, 4), (2, 3, 5), (2, 4, 8), (2, 3, 5, 8), (2, 4, 6)]
+
+
+def level_task(n, p, seed):
     rows = []
-    for name, X, y, target_type, criterion in level_patterns(n, p, np.random.default_rng([3, seed])):
-        for k in all_levels:
-            found = search_feature_pairs(X, y, target_type=target_type, rank_by=criterion,
-                                         n_levels=k, n_pairs=1, random_state=seed)
-            hit = found.index_1[0] == 0 and found.index_2[0] == 1
-            rows.append(dict(pattern=name, n=n, seed=seed, levels=k,
-                             p=found[f"p_{criterion}"][0] if hit else 1.0))
+    for name, X, y, target_type, _ in level_patterns(n, p, np.random.default_rng([3, seed])):
+        for grid in GRIDS:
+            t0 = time.perf_counter()
+            found = search_feature_pairs(X, y, target_type=target_type, n_levels=grid, random_state=seed)
+            seconds = time.perf_counter() - t0
+            hit = (found.index_1 == 0) & (found.index_2 == 1)
+            rows.append(dict(pattern=name, seed=seed, grid="+".join(map(str, grid)), seconds=seconds,
+                             power=float((found.p_value[hit] < 0.05).any())))
     return rows
 
 
 def levels_part(full, jobs):
-    runs = 100 if full else 4
-    out = Parallel(n_jobs=jobs)(delayed(level_task)(n, 100, s) for n in ((4000,) if full else (2000,)) for s in range(runs))
-    wide = pd.DataFrame([r for rs in out for r in rs]).pivot(index=["pattern", "seed"], columns="levels", values="p")
-    power = pd.DataFrame({str(k): wide[k] < 0.05 for k in wide})
-    for combo in [(2, 4), (3, 4), (2, 3, 4), (3, 6), (2, 3, 5), (2, 4, 8), (3, 4, 6)]:
-        power["+".join(map(str, combo))] = wide[list(combo)].min(axis=1) * len(combo) < 0.05
-    table = power.groupby("pattern", sort=False).mean()
+    """Power of the search by grids; these patterns are the tuning data of the default."""
+    runs = 100 if full else 3
+    out = Parallel(n_jobs=jobs)(delayed(level_task)(4000, 100, s) for s in range(runs))
+    rows = pd.DataFrame([r for rs in out for r in rs])
+    table = rows.pivot_table(index="pattern", columns="grid", values="power", sort=False)
     table.loc["mean"], table.loc["worst"] = table.mean(), table.min()
+    table.loc["seconds"] = rows.groupby("grid").seconds.mean()
     return table
 
 
