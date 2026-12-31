@@ -8,7 +8,7 @@
   with stored ones. Fit selectors again, and set every threshold on a score again (`min_relevance`,
   `min_redundancy`, your own cut-offs).
 - **mRMR rankings change most**: columns without information no longer come before correlated real ones.
-- `bias_correction="auto"` and `"shuffle_mean"` still work and now mean `"expected"`.
+- `bias_correction="auto"` and `"shuffle_mean"` still work, now mean `"expected"` and are deprecated.
 - The `n_bins` rules `"mincount20"` and `"sqrt_n_over_5"` are gone. Use a function instead, for example
   `n_bins=lambda n: max(2, int((n / 5) ** 0.5))` for the second.
 - The constants `AUTO_RULE` and `DEFAULT_MAX_CATEGORIES` of `pymutualinfo.mutual_information` are gone,
@@ -123,7 +123,7 @@ periodic and narrow effects.
 - **Behaviour change:** `n_jobs` now sets the number of threads. No worker processes
   start, so a parallel run needs almost no extra memory, has no start-up cost and needs
   no `if __name__ == "__main__":` guard. The scores are the same for every `n_jobs`.
-  `backend` is still accepted and has no effect.
+  `backend` is deprecated and has no effect.
 - `select_features_by_jmi` computes the joint MI only for the pairs that the ranking
   needs, and uses `n_jobs`; before, it scored all pairs in one process.
 - **Behaviour change:** `MRMRSelector`, `CMIMSelector` and `JMISelector` with
@@ -137,6 +137,22 @@ periodic and narrow effects.
   declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
 - The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
   supported versions of every dependency.
+
+### Deprecated
+
+These still work and give a `FutureWarning` that names the replacement. Each one was never better than it in a
+comparison on 320 synthetic and 22 real datasets.
+
+| Option | Use instead |
+|---|---|
+| `binning="rice"`, `"sqrt"`, `"sturges"` | `binning="uniform"` with `n_bins="2cbrt"`, `"sqrt"`, `"sturges"` (same scores) |
+| `binning="scott"`, `"doane"`, `"shimazaki"`, `"knuth"`, `"mad"`, `"qn"` | the default, `"hybrid"` |
+| `bias_correction="jackknife"` | `"grassberger"` for absolute values, `"expected"` for ranking |
+| `bias_correction="auto"`, `"shuffle_mean"` | `"expected"` (same scores) |
+| `target_type="regression"` | `"continuous"` (same scores) |
+| `backend` | `n_jobs`; `backend` has no effect |
+| `min_relevance` | remove columns by score, or by `p_adjusted` of `mutual_information_test` |
+| `min_redundancy` | nothing; it removes good columns too |
 
 ### Fixed
 

@@ -16,14 +16,19 @@ import pandas as pd
 _PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def warn_user(message: str) -> None:
-    """``UserWarning`` attributed to the first caller outside this package."""
+def warn_user(message: str, category: type[Warning] = UserWarning) -> None:
+    """Warning attributed to the first caller outside this package."""
     level, frame = 1, sys._getframe()
     while frame is not None and os.path.dirname(
         os.path.abspath(frame.f_code.co_filename)
     ) == _PACKAGE_DIR:
         level, frame = level + 1, frame.f_back
-    warnings.warn(message, UserWarning, stacklevel=level)
+    warnings.warn(message, category, stacklevel=level)
+
+
+def warn_deprecated(option: str, instead: str) -> None:
+    """``FutureWarning``: *option* will go away; *instead* says what to do."""
+    warn_user(f"{option} is deprecated and will be removed in a later version. {instead}", FutureWarning)
 
 
 def exact_float(values: np.ndarray) -> np.ndarray:

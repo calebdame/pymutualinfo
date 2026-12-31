@@ -32,7 +32,6 @@ select_features_by_mutual_information(
     verbose: bool | None = None,
     sample: float = 1.0,
     encoding: str | None = None,
-    backend: str = "multiprocessing",
     random_state: int | np.random.Generator | np.random.RandomState | None = None,
     binning: str | None = None,
     n_bins: int | str | None = None,
@@ -51,13 +50,13 @@ Scores each feature column against a target vector and returns the MI values. St
 |------|------|-------------|
 | `features` | `pandas.DataFrame`, `polars.DataFrame` or `numpy.ndarray` | Input feature matrix. |
 | `target` | `pandas.Series`, `polars.Series` or `numpy.ndarray` | Target values corresponding to each row of `features`. |
-| `target_type` | `"binary"`, `"classification"`, `"continuous"` or `"regression"` | Whether the target holds class labels (the first two) or a numeric quantity (the last two). Defaults to `"binary"`; a numeric target with more than two values then raises a warning, because the scores of a regression target are wrong without it. |
+| `target_type` | `"binary"`, `"classification"` or `"continuous"` | Whether the target holds class labels (the first two) or a numeric quantity. `"regression"` is a deprecated name for `"continuous"`. Defaults to `"binary"`; a numeric target with more than two values then raises a warning, because the scores of a regression target are wrong without it. |
 | `n_jobs` | `int` | Number of threads. Use `-1` for half of available CPUs. The scores do not depend on it. |
 | `verbose` | `bool` | Display a progress bar when `True`. |
 | `sample` | `float` | Randomly sample this fraction of rows before computing MI. Must lie in `(0, 1]`. |
 | `random_state` | `int`, `Generator`, `RandomState` or `None` | Seed for the row sampling used when `sample < 1`. `None` uses the global NumPy random state. All functions and selectors accept it. |
 | `encoding` | `str` | Optional encoding strategy for non‑numeric columns (`"label"` or `"frequency"`). |
-| `backend` | `"multiprocessing"` or `"joblib"` | Unused; kept so that existing calls work. Parallel runs use threads. |
+| `backend` | | Deprecated and without effect; use `n_jobs`. Parallel runs use threads. |
 | `binning` | `str` | Binning rule for numeric columns; see [Estimator options](#estimator-options). |
 | `n_bins` | `int` or `str` | Bin count for the equal-frequency and uniform rules. |
 | `bias_correction` | `str` | Bias correction of the plug-in estimate; see [Estimator options](#estimator-options). |
@@ -104,7 +103,6 @@ pairwise_mutual_information(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     binning: str | None = None,
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
@@ -133,7 +131,6 @@ select_features_by_mrmr(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     return_scores: bool = False,
     binning: str | None = None,
     n_bins: int | str | None = None,
@@ -215,7 +212,7 @@ theirs = mutual_info_regression(X, y, random_state=0)   # same numbers, slower
 | Name | Type | Description |
 |------|------|-------------|
 | `features`, `target` | as in the other functions | The same input types and conversions; see [Input types](#input-types). |
-| `target_type` | `str` | `"continuous"`/`"regression"` or `"binary"`/`"classification"`. Defaults to `"binary"`, as everywhere in this package. Each distinct value of a class target is a class. |
+| `target_type` | `str` | `"continuous"` or `"binary"`/`"classification"`. Defaults to `"binary"`, as everywhere in this package. Each distinct value of a class target is a class. |
 | `discrete_features` | `"auto"`, `bool`, indices or mask | Columns whose values are categories. `"auto"` (default) selects the columns encoded by `encoding`; all numeric columns are continuous, as in scikit-learn. There is no automatic integer rule here: list integer codes yourself. |
 | `n_neighbors` | `int` | Number of neighbours, default 3. More neighbours: less variance, more bias. |
 | `random_state` | `int`, `RandomState`, `Generator` or `None` | Seed of the tie-breaking noise and of the row sample. `None` uses the global NumPy state. scikit-learn accepts no `Generator`, so with one there is nothing to be equal to. |
@@ -258,7 +255,7 @@ beyond that. The rankers are up to 1.6 times as fast with 100,000 rows and gain 
 10,000 rows or fewer.
 
 Up to version 0.3, `n_jobs` started worker processes and `backend` chose between
-`multiprocessing` and `joblib`. `backend` is still accepted and has no effect.
+`multiprocessing` and `joblib`. `backend` is deprecated and has no effect.
 
 Scores closer than 1e-12 nats count as tied in every ranking (mRMR, CMIM, JMI and
 `FastMISelector`); the first column then comes first.
@@ -314,9 +311,10 @@ columns that are not listed are binned.
 | Value | Rule |
 |-------|------|
 | `"fd"` | Freedman-Diaconis equal-width bins. Integer-valued columns, and columns for which the rule asks for at least as many bins as distinct values, are used unbinned (legacy behaviour). |
-| `"scott"`, `"sturges"`, `"rice"`, `"doane"`, `"sqrt"` | NumPy's equal-width rules. |
-| `"mad"`, `"qn"` | FD with the IQR replaced by a MAD- or Qn-based scale. |
-| `"shimazaki"`, `"knuth"` | Equal-width bin count chosen by the Shimazaki-Shinomoto cost or Knuth's posterior. |
+| `"rice"`, `"sqrt"`, `"sturges"` | Deprecated. Same scores as `"uniform"` with `n_bins="2cbrt"`, `"sqrt"` or `"sturges"`. |
+| `"scott"`, `"doane"` | Deprecated; use `"hybrid"`. NumPy's equal-width rules. |
+| `"mad"`, `"qn"` | Deprecated; use `"hybrid"`. FD with the IQR replaced by a MAD- or Qn-based scale. |
+| `"shimazaki"`, `"knuth"` | Deprecated; use `"hybrid"`. Equal-width bin count chosen by the Shimazaki-Shinomoto cost or Knuth's posterior. |
 | `"uniform"` | `n_bins` equal-width bins. |
 | `"quantile"` | `n_bins` equal-frequency bins (rank-based, so invariant to monotone transforms). Ties are never split. |
 | `"hybrid"` | Like `"quantile"`, but every value repeated at least `n / n_bins` times (the zero of zero-inflated data, a censoring cap) gets a bin of its own, and no bin joins values from both sides of it. |
@@ -397,11 +395,11 @@ at the data type: codes stored as floats, or scaled by any factor, get the same 
 
 | Value | Correction |
 |-------|------------|
-| `"expected"` | Default. Subtract the exact mean of the plug-in MI over all permutations of one variable. Unbiased for independent variables in tables of any shape. `"auto"` and `"shuffle_mean"`, which approximated it in earlier versions, are other names for it. |
+| `"expected"` | Default. Subtract the exact mean of the plug-in MI over all permutations of one variable. Unbiased for independent variables in tables of any shape. `"auto"` and `"shuffle_mean"`, which approximated it in earlier versions, are deprecated names for it. |
 | `"miller_madow"` | Subtract `(m_xy - m_x - m_y + 1) / (2n)` (occupied cells). Close to `"expected"` when every cell has 5 or more expected rows; leaves much of the bias in sparse tables. |
 | `"shuffle"` | Subtract the plug-in MI of one fixed-seed permutation of the target: the same mean as `"expected"`, with extra noise. The correction of version 0.1. |
 | `"grassberger"`, `"chao_shen"` | Entropy-estimator based MI. |
-| `"jackknife"` | Delete-one jackknife of the plug-in entropies (closed form, no resampling). |
+| `"jackknife"` | Deprecated; use `"grassberger"`, or `"expected"` for ranking. Delete-one jackknife of the plug-in entropies (closed form, no resampling). |
 | `"none"` | Plug-in estimate. |
 
 `research/BINNING.md` compares these options.

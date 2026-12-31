@@ -16,6 +16,15 @@ Encodes all non-numeric columns in `features` using one of two strategies:
   `"frequency"` give the same scores. They differ here, and for scores with
   `discrete_features=False`, which bins the frequencies as numbers.
 
+If rare categories behave differently from common ones and there are very many of them, add the size of the
+category as a column. The scores then see both:
+
+```python
+X["shop_size"] = X["shop"].map(X["shop"].value_counts())
+```
+
+`encoding="frequency", discrete_features=False` scores the sizes only, and bins every other column too.
+
 ### Parameters
 
 | Name | Type | Description |

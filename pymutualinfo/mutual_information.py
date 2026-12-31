@@ -10,7 +10,7 @@ import pandas as pd
 from joblib import cpu_count
 from tqdm import tqdm
 
-from ._inputs import needs_encoding, to_float, to_matrix, warn_user
+from ._inputs import needs_encoding, to_float, to_matrix, warn_deprecated, warn_user
 from ._kernel import factorize as _factorize
 from ._kernel import (
     BLOCK_CODES,
@@ -49,6 +49,17 @@ DEFAULT_REFINE_FACTORS = (2, 4, 8)
 #: by 10 permutations, ``"auto"`` by a mix of those and the Miller-Madow formula.
 _CORRECTION_ALIASES = {"auto": "expected", "shuffle_mean": "expected"}
 
+#: What to use instead of the binning rules that never did better than another one.
+_DEPRECATED_BINNING = {
+    "rice": "binning='uniform', n_bins='2cbrt' gives the same scores",
+    "sqrt": "binning='uniform', n_bins='sqrt' gives the same scores",
+    "sturges": "binning='uniform', n_bins='sturges' gives the same scores",
+    **dict.fromkeys(
+        ("scott", "doane", "shimazaki", "knuth", "mad", "qn"),
+        "The default, binning='hybrid', ranks better and is faster",
+    ),
+}
+
 
 def _resolve_estimator_options(
     binning: str | None, n_bins: int | str | Callable[[int], int] | None, bias_correction: str | None
@@ -70,6 +81,17 @@ def _resolve_estimator_options(
     correction = _CORRECTION_ALIASES.get(correction, correction)
     if correction not in BIAS_CORRECTIONS:
         raise ValueError(f"bias_correction must be one of {BIAS_CORRECTIONS}")
+    if method in _DEPRECATED_BINNING:
+        warn_deprecated(f"binning={method!r}", f"{_DEPRECATED_BINNING[method]}.")
+    if bias_correction in _CORRECTION_ALIASES:
+        warn_deprecated(
+            f"bias_correction={bias_correction!r}", "It is another name for 'expected', the default."
+        )
+    elif bias_correction == "jackknife":
+        warn_deprecated(
+            "bias_correction='jackknife'",
+            "Use 'grassberger' for absolute values, or 'expected' (the default) for ranking.",
+        )
     kwargs = {"method": method}
     if n_bins is not None:
         kwargs["n_bins"] = n_bins
@@ -289,14 +311,16 @@ def _binning_for(binning: dict | list | None, i: int) -> dict:
     return binning or {}
 
 
-def _resolve_n_jobs(n_jobs: int | None, backend: str = "multiprocessing") -> int:
+def _resolve_n_jobs(n_jobs: int | None, backend: str | None = None) -> int:
     """Validate the parallel options; ``None`` means 1 job and ``-1`` half the CPUs.
 
     *backend* chose between two kinds of worker processes. Parallel runs now use
     threads, so it is only checked.
     """
-    if backend not in {"multiprocessing", "joblib"}:
-        raise ValueError("backend must be 'multiprocessing' or 'joblib'")
+    if backend is not None:
+        if backend not in {"multiprocessing", "joblib"}:
+            raise ValueError("backend must be 'multiprocessing' or 'joblib'")
+        warn_deprecated("backend", "It has no effect; set n_jobs, the number of threads.")
     if n_jobs is None:
         return 1
     if n_jobs == -1:
@@ -352,6 +376,8 @@ def _prepare_inputs(
     target_type = target_type or "binary"
     if target_type not in _VALID_TARGET_TYPES:
         raise ValueError(f"target_type must be one of {sorted(_VALID_TARGET_TYPES)}")
+    if target_type == "regression":
+        warn_deprecated("target_type='regression'", "Use 'continuous', which does the same.")
 
     if encoding not in {None, "label", "frequency"}:
         raise ValueError("encoding must be 'label', 'frequency' or None")
@@ -1074,7 +1100,7 @@ def select_features_by_mutual_information(
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
     refine_factors: Iterable[int] | None = None,
-    backend: str = "multiprocessing",
+    backend: str | None = None,
 ) -> np.ndarray:
     """Compute MI scores between each feature and *target*.
 
@@ -1090,7 +1116,7 @@ def select_features_by_mutual_information(
         Number of threads. Use ``-1`` for ``cpu_count() // 2``. The scores do not
         depend on it.
     backend : str, optional
-        Unused; kept so that existing calls work. Parallel runs use threads.
+        Deprecated and without effect; use *n_jobs*. Parallel runs use threads.
     verbose : bool, optional
         Display a progress bar.
     sample : float, optional
@@ -1163,7 +1189,7 @@ def _unclipped_scores(
     discrete_features,
     refine_alpha,
     refine_factors=None,
-    backend="multiprocessing",
+    backend=None,
 ) -> np.ndarray:
     """Scores before clipping at 0, which would tie most noise features."""
     features, target = as_pandas(features), as_pandas(target)
@@ -1210,7 +1236,7 @@ def pairwise_mutual_information(
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
-    backend: str = "multiprocessing",
+    backend: str | None = None,
 ) -> np.ndarray:
     """Return a symmetric matrix of MI scores between feature columns.
 
@@ -1229,7 +1255,7 @@ def pairwise_mutual_information(
         Number of threads. Use ``-1`` for ``cpu_count() // 2``. The scores do not
         depend on it.
     backend : str, optional
-        Unused; kept so that existing calls work. Parallel runs use threads.
+        Deprecated and without effect; use *n_jobs*. Parallel runs use threads.
     verbose : bool, optional
         Display a progress bar.
     binning : str, optional
@@ -1357,7 +1383,7 @@ def select_features_by_mrmr(
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
     refine_factors: Iterable[int] | None = None,
     k_features: int | None = None,
-    backend: str = "multiprocessing",
+    backend: str | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the mRMR criterion.
 
