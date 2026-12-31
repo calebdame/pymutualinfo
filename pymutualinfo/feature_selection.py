@@ -200,7 +200,7 @@ def select_features_by_cmim(
         if isinstance(pool_ctx, multiprocessing.pool.Pool):
             pool_ctx.terminate()
 
-    ranking = np.array(selected)
+    ranking = np.array(selected, dtype=np.intp)
     if return_scores:
         return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
     return ranking
@@ -315,7 +315,7 @@ def select_features_by_jmi(
         for idx in remaining:
             scores[idx] += joint_matrix[idx, best_idx]
 
-    ranking = np.array(selected)
+    ranking = np.array(selected, dtype=np.intp)
     if return_scores:
         return ranking, scores
     return ranking

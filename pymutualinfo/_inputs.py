@@ -6,8 +6,24 @@ whatever container or dtype it arrives in.
 
 from __future__ import annotations
 
+import os
+import sys
+import warnings
+
 import numpy as np
 import pandas as pd
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def warn_user(message: str) -> None:
+    """``UserWarning`` attributed to the first caller outside this package."""
+    level, frame = 1, sys._getframe()
+    while frame is not None and os.path.dirname(
+        os.path.abspath(frame.f_code.co_filename)
+    ) == _PACKAGE_DIR:
+        level, frame = level + 1, frame.f_back
+    warnings.warn(message, UserWarning, stacklevel=level)
 
 
 def exact_float(values: np.ndarray) -> np.ndarray:
@@ -139,7 +155,8 @@ def to_matrix(features: pd.DataFrame | np.ndarray) -> np.ndarray:
             failed.append(features.columns[j])
             error = exc
     if failed:
-        raise ValueError(
+        kind = TypeError if isinstance(error, TypeError) else ValueError
+        raise kind(
             f"columns {failed} are not numeric ({error}); pass encoding='label' or "
             "encoding='frequency' to use them as categories"
         ) from error
