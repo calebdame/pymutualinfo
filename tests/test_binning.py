@@ -396,3 +396,71 @@ def test_extreme_magnitudes(method, scale):
     kwargs = {"max_bins": 50} if method == "fd" else {}
     labels = discretize(x * scale, method, **kwargs)
     assert _same_partition(labels, discretize(x, method, **kwargs))
+
+
+# ---------------------------------------------------------------------------
+# One-sort codes
+# ---------------------------------------------------------------------------
+
+from pymutualinfo.binning import METHODS as _ALL_METHODS  # noqa: E402
+
+_SORT_COLUMNS = {
+    "normal": lambda r, n: r.standard_normal(n),
+    "ties": lambda r, n: np.round(r.standard_normal(n), 1),
+    "zero_inflated": lambda r, n: np.where(r.random(n) < 0.6, 0.0, r.standard_normal(n)),
+    "two_masses": lambda r, n: np.select(
+        [r.random(n) < 0.3, r.random(n) < 0.4], [-1.0, 2.5], r.standard_normal(n)
+    ),
+    "few_integers": lambda r, n: r.integers(0, 7, n).astype(float),
+    "many_integers": lambda r, n: r.integers(0, 500, n).astype(float),
+    "negative_integers": lambda r, n: r.integers(-40, 3, n).astype(float),
+    "halves": lambda r, n: r.integers(0, 9, n) / 2.0,
+    "constant": lambda r, n: np.full(n, 4.0),
+    "lognormal": lambda r, n: np.exp(3 * r.standard_normal(n)),
+    "censored": lambda r, n: np.minimum(r.standard_normal(n), 0.5),
+    "signed_zero": lambda r, n: np.where(r.random(n) < 0.5, 0.0, -0.0) + np.round(r.random(n)),
+}
+
+
+@pytest.mark.parametrize("kind", _SORT_COLUMNS)
+@pytest.mark.parametrize("method", ["hybrid", "quantile"])
+def test_one_sort_codes_equal_the_labels_of_discretize(kind, method):
+    """The codes are the labels of ``discretize_with_missing``, numbered in ascending order."""
+    from pymutualinfo.utils import discretize_codes, discretize_with_missing
+
+    rng = np.random.default_rng(len(kind))
+    for n in (1, 2, 3, 7, 30, 200, 3000):
+        clean = _SORT_COLUMNS[kind](rng, n)
+        with_missing = clean.copy()
+        with_missing[rng.random(n) < 0.2] = np.nan
+        for column in (clean, with_missing, np.full(n, np.nan)):
+            for n_bins in (None, "half_cbrt", "cbrt", "sqrt", 1, 2, 5, 40):
+                for max_categories in (None, 0, 5, 32):
+                    options = dict(method=method, n_bins=n_bins, max_categories=max_categories)
+                    labels = discretize_with_missing(column, **options)
+                    levels, expected = np.unique(labels, return_inverse=True)
+                    codes, n_levels, spread = discretize_codes(column, **options)
+                    assert n_levels == len(levels)
+                    np.testing.assert_array_equal(codes, expected.reshape(-1))
+                    assert codes.dtype == (np.uint8 if n_levels <= 256 else np.uint16)
+                    observed = column[~np.isnan(column)]
+                    assert spread == min(len(np.unique(observed)), 2)
+
+
+@pytest.mark.parametrize("method", [m for m in _ALL_METHODS if m not in ("hybrid", "quantile")])
+def test_codes_of_the_other_rules_equal_the_labels_of_discretize(method):
+    from pymutualinfo.utils import discretize_codes, discretize_with_missing
+
+    rng = np.random.default_rng(3)
+    for kind in ("normal", "zero_inflated", "few_integers", "constant"):
+        column = _SORT_COLUMNS[kind](rng, 300)
+        column[::17] = np.nan
+        for max_categories in (None, 32):
+            options = dict(method=method)
+            if method not in ("fd", "none"):
+                options["max_categories"] = max_categories
+            expected = np.unique(discretize_with_missing(column, **options), return_inverse=True)[1]
+            codes, n_levels, spread = discretize_codes(column, **options)
+            np.testing.assert_array_equal(codes, expected.reshape(-1))
+            assert n_levels == expected.max() + 1
+            assert spread == (1 if kind == "constant" else 2)

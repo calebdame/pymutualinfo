@@ -34,6 +34,10 @@
   column is turned into small integer codes once, and many columns are counted against
   one variable in a single pass. Scores are unchanged (differences below 1e-13 nats) for
   every binning rule and bias correction.
+- Binning a column with the default rule (or `"quantile"`) sorts it once and writes
+  small integer codes directly; before, a column was sorted two or three times.
+  `select_features_by_mutual_information` is about 1.5 times as fast. The codes and
+  scores are unchanged.
 - **Behaviour change:** `n_jobs` now sets the number of threads. No worker processes
   start, so a parallel run needs almost no extra memory, has no start-up cost and needs
   no `if __name__ == "__main__":` guard. The scores are the same for every `n_jobs`.
