@@ -370,3 +370,29 @@ def test_label_encoded_categories_are_not_binned():
     assert scores[0] > 0.5
     ranking = select_features_by_mrmr(df, y, encoding="label")
     assert ranking[0] == 0
+
+
+def test_naming_the_default_rule_changes_nothing():
+    rng = np.random.default_rng(8)
+    X = rng.normal(size=(1_000, 3))
+    y = (X[:, 0] > 0).astype(int)
+    assert np.array_equal(
+        select_features_by_mutual_information(X, y, binning="hybrid"),
+        select_features_by_mutual_information(X, y),
+    )
+
+
+def test_tiny_samples_get_at_least_two_bins():
+    x = np.arange(8) + 0.5
+    y = (x > 4).astype(int)
+    assert select_features_by_mutual_information(x[:, None], y)[0] > 0.3
+
+
+@pytest.mark.parametrize("scale", [1.7e308, 1e160, 1e-170, 1e-300])
+@pytest.mark.parametrize("method", EQUAL_WIDTH_METHODS + ("uniform", "quantile", "hybrid"))
+def test_extreme_magnitudes(method, scale):
+    # Floats above 2**53 count as integers, which the legacy rule never bins.
+    x = np.random.default_rng(9).uniform(-1, 1, 500)
+    kwargs = {"max_bins": 50} if method == "fd" else {}
+    labels = discretize(x * scale, method, **kwargs)
+    assert _same_partition(labels, discretize(x, method, **kwargs))

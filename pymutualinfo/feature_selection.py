@@ -18,6 +18,7 @@ from .mutual_information import (
     _mi_discrete,
     _prepare_inputs,
     _binning_for,
+    _column_indices,
     _column_views,
     _resolve_estimator_options,
     _resolve_n_jobs,
@@ -103,7 +104,7 @@ def select_features_by_cmim(
 
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
-    n_jobs = _resolve_n_jobs(n_jobs)
+    n_jobs = _resolve_n_jobs(n_jobs, backend)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
 
     features_array, flat_target, target_type = _prepare_inputs(
@@ -193,7 +194,7 @@ def select_features_by_cmim(
 
     try:
         while remaining:
-            remaining_list = list(remaining)
+            remaining_list = sorted(remaining)  # ties go to the first column
             if selected:
                 last = selected[-1]
                 _update(last, remaining_list, run(_tasks(last, remaining_list)))
@@ -254,7 +255,7 @@ def select_features_by_jmi(
 
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
-    n_jobs = _resolve_n_jobs(n_jobs)
+    n_jobs = _resolve_n_jobs(n_jobs, backend)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
 
     features_array, flat_target, target_type = _prepare_inputs(
@@ -315,7 +316,7 @@ def select_features_by_jmi(
     selected: list[int] = []
     remaining = set(range(n_features))
     while remaining:
-        best_idx = max(remaining, key=lambda idx: scores[idx])
+        best_idx = max(sorted(remaining), key=lambda idx: scores[idx])
         selected.append(best_idx)
         remaining.remove(best_idx)
         for idx in remaining:
@@ -352,7 +353,7 @@ def pairwise_interaction_information(
 
     Parameters
     ----------
-    candidates : array of column indices, optional
+    candidates : array of column indices or boolean mask, optional
         Only pairs within these columns are scored (others are 0). All pairs
         cost ``p * (p - 1) / 2`` joint MI evaluations.
     Other parameters are as in
@@ -381,7 +382,7 @@ def pairwise_interaction_information(
     cols = (
         np.arange(n_features)
         if candidates is None
-        else np.unique(np.asarray(candidates, dtype=np.int64))
+        else _column_indices(candidates, n_features, "candidates")
     )
     codes, n_levels, relevance = {}, {}, {}
     for i in cols:

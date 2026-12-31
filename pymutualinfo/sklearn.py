@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import warnings
+from numbers import Integral
 from typing import Optional
 
 import numpy as np
@@ -123,6 +124,12 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
             raise ValueError(
                 f"This {name} estimator requires y to be passed, but the target y is None."
             )
+        if self.k_features is not None and (
+            isinstance(self.k_features, bool)
+            or not isinstance(self.k_features, Integral)
+            or self.k_features < 0
+        ):
+            raise ValueError(f"k_features must be None or an integer >= 0, got {self.k_features!r}")
         X = _check_table(X, name)
         y = as_pandas(y)
         if not isinstance(y, pd.Series):

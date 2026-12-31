@@ -37,15 +37,18 @@ def _resolve_estimator_options(
     binning: str | None, n_bins: int | str | None, bias_correction: str | None
 ) -> tuple[dict, str]:
     """Validate the estimator options; return ``(discretize kwargs, correction)``."""
-    from .binning import METHODS, resolve_n_bins
+    from .binning import METHODS, N_BINS_METHODS, resolve_n_bins
 
     method = DEFAULT_BINNING if binning is None else binning
     if method not in METHODS:
         raise ValueError(f"binning must be one of {METHODS}")
     if n_bins is None:
-        n_bins = DEFAULT_N_BINS if binning is None else None
-    if n_bins is not None:
+        # Naming the default rule must not change its bin count.
+        n_bins = DEFAULT_N_BINS if method == DEFAULT_BINNING else None
+    else:
         resolve_n_bins(1000, n_bins)  # validates
+        if method not in N_BINS_METHODS:
+            warn_user(f"n_bins has no effect with binning={method!r}, which sets its own bin count")
     correction = DEFAULT_BIAS_CORRECTION if bias_correction is None else bias_correction
     if correction not in BIAS_CORRECTIONS:
         raise ValueError(f"bias_correction must be one of {BIAS_CORRECTIONS}")
@@ -58,6 +61,20 @@ def _resolve_estimator_options(
 
 
 _CATEGORICAL = {"method": "none"}
+
+
+def _column_indices(columns, n_cols: int, name: str) -> np.ndarray:
+    """Sorted unique column positions from an index array or a boolean mask."""
+    arr = np.asarray(columns)
+    if arr.dtype == bool:
+        if arr.shape != (n_cols,):
+            raise ValueError(f"a boolean {name} mask needs one entry per column")
+        return np.flatnonzero(arr)
+    if arr.size == 0:
+        return np.empty(0, dtype=np.int64)
+    if arr.dtype.kind not in "iu" or arr.min() < -n_cols or arr.max() >= n_cols:
+        raise ValueError(f"{name} must hold valid column indices or be a boolean mask")
+    return np.unique(arr.astype(np.int64) % n_cols)
 
 
 def _discrete_mask(
@@ -84,16 +101,8 @@ def _discrete_mask(
         return mask
     if isinstance(discrete_features, (bool, np.bool_)):
         return np.full(n_cols, bool(discrete_features))
-    arr = np.asarray(discrete_features)
-    if arr.dtype == bool:
-        if arr.shape != (n_cols,):
-            raise ValueError("a boolean discrete_features mask needs one entry per column")
-        return arr.copy()
     mask = np.zeros(n_cols, dtype=bool)
-    try:
-        mask[arr.astype(np.int64)] = True
-    except (IndexError, ValueError):
-        raise ValueError("discrete_features must hold valid column indices") from None
+    mask[_column_indices(discrete_features, n_cols, "discrete_features")] = True
     return mask
 
 
@@ -203,9 +212,12 @@ def _binning_for(binning: dict | list | None, i: int) -> dict:
     return binning or {}
 
 
-def _resolve_n_jobs(n_jobs: int | None) -> int:
-    """Validate *n_jobs*; ``None`` means 1 and ``-1`` means half the CPUs."""
-    n_jobs = n_jobs or 1
+def _resolve_n_jobs(n_jobs: int | None, backend: str = "multiprocessing") -> int:
+    """Validate the parallel options; ``None`` means 1 job and ``-1`` half the CPUs."""
+    if backend not in {"multiprocessing", "joblib"}:
+        raise ValueError("backend must be 'multiprocessing' or 'joblib'")
+    if n_jobs is None:
+        return 1
     if n_jobs == -1:
         return max(1, cpu_count() // 2)
     if not isinstance(n_jobs, (int, np.integer)) or isinstance(n_jobs, bool) or n_jobs < 1:
@@ -254,6 +266,9 @@ def _prepare_inputs(
     if target_type not in _VALID_TARGET_TYPES:
         raise ValueError(f"target_type must be one of {sorted(_VALID_TARGET_TYPES)}")
 
+    if encoding not in {None, "label", "frequency"}:
+        raise ValueError("encoding must be 'label', 'frequency' or None")
+
     features_copy = features
 
     if target is not None:
@@ -278,17 +293,21 @@ def _prepare_inputs(
     else:
         target_copy = None
 
-    if (
-        target_copy is not None
-        and target_type in {"binary", "classification"}
-        and np.issubdtype(np.asarray(target_copy).dtype, np.floating)
-        and not np.array_equal(target_copy, np.round(target_copy))
-    ):
-        warn_user(
-            f"target has non-integer float values but target_type={target_type!r}; "
-            "each distinct value is treated as a class. Pass "
-            "target_type='continuous' for a continuous target."
-        )
+    if target_copy is not None and target_type not in _CONTINUOUS_TARGET_TYPES:
+        kind = target_copy.dtype.kind
+        problem = None
+        if kind == "f" and not np.array_equal(target_copy, np.round(target_copy)):
+            problem = "non-integer float values"
+        elif kind in "iufmM":
+            n_values = len(_factorize(target_copy)[0])
+            if n_values > max(DEFAULT_MAX_CATEGORIES, len(target_copy) // 2):
+                problem = f"{n_values} distinct values in {len(target_copy)} rows"
+        if problem:
+            warn_user(
+                f"target has {problem} but target_type={target_type!r}; "
+                "each distinct value is treated as a class. Pass "
+                "target_type='continuous' for a continuous target."
+            )
 
     if not (0.0 < sample <= 1.0):
         raise ValueError("sample must be within (0, 1]")
@@ -621,22 +640,10 @@ def _mi_with_mask(
     if observed.size == 0 or (not mask.any() and observed.min() == observed.max()):
         return 0.0
 
-    if mask.any():
-        # Integer codes instead of concatenating a "NaN" string label (which
-        # forced a slow string array). Row order is unchanged, so the
-        # bias-correction shuffle sees exactly the same target sequence.
-        _, observed_codes = np.unique(
-            discretize(observed, **(binning or {})), return_inverse=True
-        )
-        feature_non_missing = observed_codes.reshape(-1)
-        missing_code = feature_non_missing.max() + 1 if feature_non_missing.size else 0
-        feature_missing = np.full(mask.sum(), missing_code)
-        concat_feature = np.concatenate([feature_non_missing, feature_missing])
-        concat_target = np.concatenate([target_codes[~mask], target_codes[mask]])
-        return _mi_discrete(concat_feature, concat_target, correction=correction)
-
+    # The same labels, in the same row order, as in pairwise MI and the rankers, so a
+    # permutation correction gives the same score everywhere.
     return _mi_discrete(
-        discretize(feature, **(binning or {})), target_codes, correction=correction
+        discretize_with_missing(feature, **(binning or {})), target_codes, correction=correction
     )
 
 
@@ -913,7 +920,7 @@ def _unclipped_scores(
     """Scores before clipping at 0, which would tie most noise features."""
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
-    n_jobs = _resolve_n_jobs(n_jobs)
+    n_jobs = _resolve_n_jobs(n_jobs, backend)
 
     features_array, flat_target, target_type = _prepare_inputs(
         features,
@@ -988,7 +995,7 @@ def pairwise_mutual_information(
 
     features = as_pandas(features)
     verbose = bool(verbose)
-    n_jobs = _resolve_n_jobs(n_jobs)
+    n_jobs = _resolve_n_jobs(n_jobs, backend)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
 
     features_array, _, _ = _prepare_inputs(
@@ -1040,7 +1047,7 @@ def select_features_by_mrmr(
 
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
-    n_jobs = _resolve_n_jobs(n_jobs)
+    n_jobs = _resolve_n_jobs(n_jobs, backend)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
 
     features_array, flat_target, target_type = _prepare_inputs(
@@ -1078,7 +1085,7 @@ def select_features_by_mrmr(
     while remaining:
         best_idx = None
         best_score = -np.inf
-        for idx in remaining:
+        for idx in sorted(remaining):  # ties go to the first column
             score = relevance[idx]
             if selected:
                 score -= redundancy[idx, selected].mean()

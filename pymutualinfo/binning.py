@@ -40,6 +40,8 @@ EQUAL_WIDTH_METHODS = (
     "knuth",
 )
 EQUAL_FREQUENCY_METHODS = ("quantile", "hybrid")
+#: Rules that use ``n_bins``; the others choose the bin count from the data.
+N_BINS_METHODS = EQUAL_FREQUENCY_METHODS + ("uniform",)
 #: ``"none"`` uses the values themselves as categories (no binning).
 METHODS = EQUAL_WIDTH_METHODS + EQUAL_FREQUENCY_METHODS + ("uniform", "none")
 
@@ -52,7 +54,8 @@ BIN_COUNT_RULES: dict[str, Callable[[int], int]] = {
     # n^(1/3) and multiples of it: the growth rate of the classical rules.
     "cbrt": _cbrt,
     "2cbrt": lambda n: math.ceil(2.0 * n ** (1.0 / 3.0)),
-    "half_cbrt": lambda n: math.ceil(0.5 * n ** (1.0 / 3.0)),
+    # At least 2 bins: one bin would score every column 0 for n <= 8.
+    "half_cbrt": lambda n: max(2, math.ceil(0.5 * n ** (1.0 / 3.0))),
     "sqrt": lambda n: math.ceil(math.sqrt(n)),
     "sturges": lambda n: math.ceil(math.log2(n)) + 1,
     # For absolute MI values rather than rankings: finer bins once there is
@@ -141,6 +144,18 @@ def equal_frequency_codes(
 # ---------------------------------------------------------------------------
 # Equal-width binning
 # ---------------------------------------------------------------------------
+
+
+def safe_scale(values: np.ndarray) -> np.ndarray:
+    """*values*, rescaled by a power of 2 if their magnitude is extreme.
+
+    Widths and variances overflow near 1e308 and underflow near 1e-160. Equal-width
+    labels do not depend on the scale, and a power of 2 changes no digits.
+    """
+    peak = float(np.max(np.abs(values), initial=0.0))
+    if peak == 0.0 or 1e-100 < peak < 1e100:
+        return values
+    return np.ldexp(values, -math.frexp(peak)[1])
 
 
 def _mad_scale(values: np.ndarray) -> float:
@@ -259,6 +274,7 @@ def bin_codes(
         return equal_frequency_codes(
             values, k, separate_point_masses=(method == "hybrid")
         )
+    values = safe_scale(values)
     if method == "uniform":
         k = resolve_n_bins(n, n_bins)
     elif method in EQUAL_WIDTH_METHODS:

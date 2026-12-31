@@ -1,10 +1,14 @@
 """Input validation for the public entry points."""
 
+import warnings
+
 import numpy as np
 import pytest
 
 import pymutualinfo.mutual_information as mi_mod
 from pymutualinfo import (
+    FastMISelector,
+    pairwise_interaction_information,
     pairwise_mutual_information,
     select_features_by_cmim,
     select_features_by_jmi,
@@ -89,3 +93,59 @@ def test_length_mismatch_is_rejected():
     X, y = _data()
     with pytest.raises(ValueError, match="same number of rows"):
         select_features_by_mutual_information(X, y[:-1])
+
+
+@pytest.mark.parametrize("selector", SELECTORS)
+@pytest.mark.parametrize(
+    "options, match",
+    [
+        ({"n_jobs": 0}, "n_jobs"),
+        ({"backend": "threads"}, "backend"),
+        ({"encoding": "onehot"}, "encoding"),
+        ({"discrete_features": [0.9]}, "discrete_features"),
+        ({"discrete_features": [3]}, "discrete_features"),
+        ({"discrete_features": [-4]}, "discrete_features"),
+        ({"discrete_features": [True, False]}, "one entry per column"),
+    ],
+)
+def test_bad_options_are_rejected_even_when_unused(selector, options, match):
+    X, y = _data()
+    with pytest.raises(ValueError, match=match):
+        selector(X, y, **options)
+
+
+def test_n_bins_warns_when_the_rule_ignores_it():
+    X, y = _data()
+    with pytest.warns(UserWarning, match="n_bins has no effect"):
+        select_features_by_mutual_information(X, y, binning="scott", n_bins=5)
+
+
+def test_candidates_accept_masks_and_negative_indices():
+    X, y = _data()
+    everything = pairwise_interaction_information(X, y)
+    expected = np.zeros((3, 3))
+    expected[1, 2] = expected[2, 1] = everything[1, 2]
+    for candidates in ([1, 2], [-1, 1], np.array([False, True, True])):
+        got = pairwise_interaction_information(X, y, candidates=candidates)
+        assert np.array_equal(got, expected)
+    for bad in ([3], [-4], [0.5], [True, False]):
+        with pytest.raises(ValueError, match="candidates"):
+            pairwise_interaction_information(X, y, candidates=bad)
+
+
+@pytest.mark.parametrize("bad", [-1, 2.7, True, "2"])
+def test_bad_k_features_is_rejected(bad):
+    X, y = _data()
+    with pytest.raises(ValueError, match="k_features"):
+        FastMISelector(k_features=bad).fit(X, y)
+
+
+def test_continuous_integer_target_without_target_type_warns():
+    X, _ = _data()
+    price = np.round(1e5 + 3e4 * X[:, 0]).astype(int)
+    with pytest.warns(UserWarning, match="100 distinct values in 100 rows.*continuous"):
+        select_features_by_mutual_information(X, price)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        select_features_by_mutual_information(X, price, target_type="continuous")
+        select_features_by_mutual_information(X, np.arange(100) % 30, target_type="classification")
