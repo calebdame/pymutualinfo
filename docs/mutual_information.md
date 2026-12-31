@@ -142,8 +142,9 @@ Every function and selector accepts `binning`, `n_bins`, `bias_correction` and
 `discrete_features`. `None` uses the module defaults: `binning="hybrid"`,
 `n_bins="half_cbrt"` and `bias_correction="auto"`. They were chosen for ranking
 quality; see `research/BINNING.md`. `binning="fd", bias_correction="shuffle"`
-reproduces the scores of earlier versions. For more accurate absolute MI values
-(at the cost of slightly noisier rankings), use `n_bins="accurate"`.
+reproduces the scores of version 0.1, except for columns with missing values. For more
+accurate absolute MI values (at the cost of slightly noisier rankings), use
+`n_bins="accurate"`.
 
 ### Which settings for which goal
 
@@ -190,8 +191,9 @@ columns that are not listed are binned.
 | `"hybrid"` | Like `"quantile"`, but every value repeated at least `n / n_bins` times (the zero of zero-inflated data, a censoring cap) gets a bin of its own, and no bin joins values from both sides of it. |
 
 `n_bins` is an integer or a rule from `pymutualinfo.binning.BIN_COUNT_RULES`, such as
-`"cbrt"` (`ceil(n ** (1/3))`) or `"half_cbrt"` (`ceil(n ** (1/3) / 2)`). Columns with
-no more distinct values than `n_bins` are never merged. Class labels of a discrete
+`"cbrt"` (`ceil(n ** (1/3))`) or `"half_cbrt"` (`ceil(n ** (1/3) / 2)`, at least 2). Only
+`"uniform"`, `"quantile"` and `"hybrid"` use it. Left out, `"hybrid"` takes `"half_cbrt"`
+and the other two take `"cbrt"`. Columns with no more distinct values than `n_bins` are never merged. Class labels of a discrete
 target are never binned.
 
 ### Integer columns

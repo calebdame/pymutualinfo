@@ -67,6 +67,29 @@
   in 1% and 6%. Weak nominal columns (codes, IDs) at small n score lower; list them in
   `discrete_features` to keep them as categories. The same margin applies to every
   pair in `pairwise_mutual_information`.
+- **Behaviour change:** `select_features_by_mutual_information` and `FastMISelector`
+  keep the row order of columns with missing values, as the rankers do. Before, they
+  moved the missing rows to the end, so a permutation correction gave the two a
+  different score (usually by less than 0.01). The scores of 0.1.x are therefore no
+  longer reproduced exactly for such columns.
+- **Behaviour change:** `binning="hybrid"` without `n_bins` uses `"half_cbrt"`, the same
+  as leaving `binning` out. Before, naming the default rule doubled its bin count.
+  Pass `n_bins="cbrt"` for the old scores.
+- **Behaviour change:** the `"half_cbrt"` rule gives at least 2 bins. With 8 rows or
+  fewer it gave 1, so every continuous column scored 0.
+- The equal-width rules work for values near 1e308 and below about 1e-150, where
+  widths and variances overflowed or underflowed.
+- Options are checked even when the call does not use them. These now raise a
+  `ValueError`: `n_jobs=0`, an unknown `backend` or `encoding`, `k_features` that is
+  negative or not an integer, and `discrete_features` or `candidates` that are not
+  valid indices (`[0.9]` used to mean column 0).
+- `pairwise_interaction_information(candidates=...)` accepts a boolean mask and negative
+  indices; it used to read a mask as the indices 0 and 1.
+- A warning says when `n_bins` has no effect because the binning rule sets its own count.
+- A class target (`target_type` left out, `"binary"` or `"classification"`) with more than
+  32 distinct numbers and fewer than 2 rows per number raises the warning that suggests
+  `target_type="continuous"`. Before, only non-integer targets did.
+- mRMR, CMIM and JMI give ties to the first column at every step.
 - Warnings point at the line that called the package.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0

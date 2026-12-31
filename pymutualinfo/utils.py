@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .binning import bin_codes
+from .binning import bin_codes, safe_scale
 
 
 def discretize(
@@ -69,22 +69,23 @@ def discretize(
     if method != "fd" or max_bins is not None:
         return bin_codes(values, method, n_bins=n_bins, max_bins=max_bins)
 
+    scaled = safe_scale(values)
     n_unique = len(np.unique(values))
     # Decide on the Freedman-Diaconis bin count before materialising edges: a
     # tiny IQR relative to the range (zero-inflated or heavy-tailed data) can
     # otherwise request billions of bins and exhaust memory.
-    q75, q25 = np.percentile(values, [75, 25])
+    q75, q25 = np.percentile(scaled, [75, 25])
     width = 2.0 * (q75 - q25) * values.size ** (-1.0 / 3.0)
-    if width > 0 and (values.max() - values.min()) / width >= n_unique:
+    if width > 0 and scaled.max() - scaled.min() >= n_unique * width:
         return values
 
-    edges = np.histogram_bin_edges(values, bins="fd")
+    edges = np.histogram_bin_edges(scaled, bins="fd")
     if len(edges) - 1 >= n_unique:
         return values
 
     # Interior edges give labels 0..n_bins-1 with np.histogram semantics (the
     # maximum falls in the last bin), deterministically and without jitter.
-    return np.digitize(values, bins=edges[1:-1])
+    return np.digitize(scaled, bins=edges[1:-1])
 
 
 def discretize_with_missing(values: np.ndarray, **kwargs) -> np.ndarray:

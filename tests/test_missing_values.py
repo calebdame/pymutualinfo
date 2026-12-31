@@ -65,8 +65,8 @@ def test_selectors_handle_missing_features(selector):
 
 
 def test_missing_value_path_matches_string_label_reference():
-    # Reference: the original implementation labelled missing entries with the
-    # string "NaN", appended after the observed rows.
+    # Reference: missing entries labelled with the string "NaN", in the original
+    # row order.
     from pymutualinfo.mutual_information import _mi_discrete
     from pymutualinfo.utils import discretize
 
@@ -75,9 +75,9 @@ def test_missing_value_path_matches_string_label_reference():
     x[rng.random(500) < 0.2] = np.nan
     y = (rng.normal(size=500) + np.nan_to_num(x) > 0).astype(int)
     mask = np.isnan(x)
-    ref_feature = np.concatenate([discretize(x[~mask]), np.full(mask.sum(), "NaN")])
-    ref_target = np.concatenate([y[~mask], y[mask]])
-    expected = _mi_discrete(ref_feature, ref_target) / 500
+    ref_feature = np.full(500, "NaN", dtype=object)
+    ref_feature[~mask] = discretize(x[~mask]).astype(str)
+    expected = _mi_discrete(ref_feature.astype(str), y) / 500
     score = select_features_by_mutual_information(
         x.reshape(-1, 1), y, binning="fd", bias_correction="shuffle"
     )[0]
@@ -116,3 +116,16 @@ def test_frequency_encoding_of_one_category_and_missing_values():
     X = pd.DataFrame({"flag": np.where(y == 1, "yes", None)})
     for encoding in ("label", "frequency"):
         assert select_features_by_mutual_information(X, y, encoding=encoding)[0] > 0.55
+
+
+@pytest.mark.parametrize("correction", ["shuffle", "shuffle_mean", "auto"])
+def test_scores_match_the_rankers_relevance(correction):
+    """Every function sees the same labels in the same row order."""
+    rng = np.random.default_rng(7)
+    y = rng.integers(0, 2, 300)
+    X = np.column_stack([rng.normal(size=300), rng.integers(0, 200, 300)]) + 0.3 * y[:, None]
+    X[rng.random(X.shape) < 0.1] = np.nan
+    kwargs = dict(binning="quantile", n_bins=30, bias_correction=correction)
+    scores = select_features_by_mutual_information(X, y, **kwargs)
+    _, relevance, _ = select_features_by_mrmr(X, y, return_scores=True, **kwargs)
+    np.testing.assert_allclose(scores, relevance, atol=1e-12)
