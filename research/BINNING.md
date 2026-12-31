@@ -652,6 +652,49 @@ of signals):
 - **Signs.** Redundant copies get negative values: a perfect copy of a feature that
   carries the whole target has `S = -I(X; Y)`.
 
+### Pair search
+
+`search_feature_pairs` screens all pairs on coarse tables (4 quantile bins per column by
+default) that come from matrix products, scores the best pairs with the full estimator
+and takes p-values from the largest statistic of permuted targets. Method and references:
+[docs/feature_selection.md](../docs/feature_selection.md#searching-all-pairs).
+
+**Detection** (`python -m research.run_pair_search --preset full --part power`). One planted
+pair among 1,000 columns (499,500 pairs) and 20,000 rows, 10 runs each, 20 permutations.
+A percentage is the share of rows that follow the rule; the others get the opposite class.
+
+| Pattern | Ranked by | Screen | Joint MI | Synergy | Found first | p < 0.05 |
+|---|---|---|---|---|---|---|
+| XOR 75% | synergy | table, sign | 0.127 | 0.127 | 10/10 | 10/10 |
+| XOR 60% | synergy | table, sign | 0.020 | 0.020 | 10/10 | 10/10 |
+| XOR 55% | synergy | table, sign | 0.005 | 0.005 | 10/10 | 10/10 |
+| Off-centre XOR 60% | synergy | table, sign | 0.017 | 0.011 | 10/10 | 10/10 |
+| Product + noise (continuous target) | synergy | table, sign | 0.051 | 0.046 | 10/10 | 10/10 |
+| Integer XOR 60% | synergy | table, sign | 0.020 | 0.020 | 10/10 | 10/10 |
+| Parity of category codes 60% | synergy | table | 0.020 | 0.020 | 10/10 | 10/10 |
+| Ring 65% | gain | table | 0.040 | 0.008 | 10/10 | 10/10 |
+| Ring 65% | synergy | table | 0.040 | 0.008 | 1/10 | 0/10 |
+
+The ring is why there are two criteria. On the 4-bin table its synergy is about 0.0004
+nats, because each column alone carries half of the joint information; the gain over the
+better column is 0.010.
+
+**False alarms** (`--part null`). Share of searches without any planted pair whose smallest
+p-value is below 0.05, over noise, mixed column types with missing values, correlated
+columns and strong main effects, for binary, 4-class and continuous targets (200 runs per
+combination, 50 at n=20,000):
+
+| Screen, criterion | Permutations | n=300 | n=2,000 | n=20,000 | All, p < 0.01 |
+|---|---|---|---|---|---|
+| table, synergy | 20 | 5.0% | 5.1% | 4.7% | 0.8% |
+| table, synergy | 0 | 28.8% | 6.2% | 4.5% | 3.4% |
+| table, gain | 20 | 3.9% | 4.2% | 2.5% | 0.7% |
+| sign, synergy | 20 | 2.4% | 2.2% | 4.0% | 0.3% |
+
+With 20 permutations the rate is close to the nominal 5% or below it. Without permutations the
+chi-square approximation is good from a few thousand rows on, and too optimistic at 300
+rows, where tables with a 4-level target have fewer than 5 rows per cell.
+
 ## Recommendation
 
 Change the defaults (done in the last commit on this branch):
@@ -695,7 +738,7 @@ Yes, wherever features differ in shape.
 ### Not covered
 
 - Pure interactions (XOR), where univariate MI is 0 by construction (see
-  [Interactions](#interactions) for an opt-in screen).
+  [Interactions](#interactions) for two ways to find them).
 - Data with more than about 30 informative features.
 - Rankers on targets with many classes; these are tested for correctness only.
 
@@ -709,6 +752,8 @@ python -m research.run_absolute --preset full              # ~2 min
 python -m research.run_selection --preset full             # ~1 min
 python -m research.run_kbias --preset full
 python -m research.run_integer_views --preset full        # ~1 min on 4 cores
+python -m research.run_pair_search --preset full --part null
+python -m research.run_pair_search --preset full --part power
 python -m research.run_speed --preset full                 # single process; keep the machine idle
 python -m research.report                                  # tables_full.md and fig_*.png
 ```

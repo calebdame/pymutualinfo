@@ -61,8 +61,9 @@ scikit-learn's estimators accept neither NaN nor strings.
 
 **Selects features, not just scores them.** mRMR, CMIM and JMI penalise redundancy, so
 near-duplicate columns do not crowd out independent signals.
-`pairwise_interaction_information` screens for pairs, such as XOR, that are informative
-only together.
+`search_feature_pairs` searches all column pairs, also in tables with thousands of
+columns, for patterns such as XOR in which neither column is informative alone, and gives
+p-values that account for the search.
 
 The full results and the commands that reproduce them are in
 [benchmarks/RESULTS.md](https://github.com/calebdame/pymutualinfo/blob/main/benchmarks/RESULTS.md)
@@ -106,7 +107,7 @@ covers these cases and the binning, bias-correction and integer-column options.
   `select_features_by_mutual_information`, `pairwise_mutual_information`,
   `select_features_by_mrmr`, `ksg_mutual_information` and the estimator options.
 - [Feature selection](https://github.com/calebdame/pymutualinfo/blob/main/docs/feature_selection.md):
-  CMIM, JMI, interaction information and the scikit-learn selectors.
+  CMIM, JMI, interaction information, the pair search and the scikit-learn selectors.
 - [Encoding](https://github.com/calebdame/pymutualinfo/blob/main/docs/encoding.md) and
   [utilities](https://github.com/calebdame/pymutualinfo/blob/main/docs/utils.md).
 - [Changelog](https://github.com/calebdame/pymutualinfo/blob/main/CHANGELOG.md).

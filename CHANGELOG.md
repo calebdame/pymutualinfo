@@ -4,6 +4,10 @@
 
 ### Added
 
+- `search_feature_pairs` searches all column pairs for joint information, such as XOR, in
+  tables with thousands of columns. It returns the best pairs with synergy, gain over
+  the better column, joint and single MI, and p-values that account for the number of
+  pairs searched. `screen="sign"` is a faster variant for very wide tables.
 - `ksg_mutual_information`: the nearest-neighbour (KSG) estimator with the numbers of
   scikit-learn's `mutual_info_regression` and `mutual_info_classif` (difference about
   1e-14 nats for the same data, options and seed; checked against scikit-learn 1.2 to
