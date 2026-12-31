@@ -17,7 +17,7 @@ from sklearn.utils import check_array, check_consistent_length, column_or_1d
 from ._inputs import warn_user
 from ._polars import as_pandas, is_polars_frame, output_frame
 from .ksg import ksg_mutual_information
-from .mutual_information import _unclipped_scores, select_features_by_mrmr
+from .mutual_information import TIE_TOLERANCE, _unclipped_scores, select_features_by_mrmr
 from .feature_selection import select_features_by_cmim, select_features_by_jmi
 
 # scikit-learn 1.6 renamed the argument.
@@ -328,24 +328,25 @@ class FastMISelector(_BaseSelector):
                 sample=self.sample,
                 encoding=self.encoding,
             )
-            return np.argsort(-scores, kind="stable")
-        scores = _unclipped_scores(
-            X,
-            y,
-            target_type=self.target_type,
-            n_jobs=self.n_jobs,
-            verbose=self.verbose,
-            sample=self.sample,
-            random_state=self.random_state,
-            encoding=self.encoding,
-            backend=self.backend,
-            binning=self.binning,
-            n_bins=self.n_bins,
-            bias_correction=self.bias_correction,
-            discrete_features=self.discrete_features,
-        )
-        # Stable, so tied columns keep their order as in the other rankers.
-        return np.argsort(-scores, kind="stable")
+        else:
+            scores = _unclipped_scores(
+                X,
+                y,
+                target_type=self.target_type,
+                n_jobs=self.n_jobs,
+                verbose=self.verbose,
+                sample=self.sample,
+                random_state=self.random_state,
+                encoding=self.encoding,
+                backend=self.backend,
+                binning=self.binning,
+                n_bins=self.n_bins,
+                bias_correction=self.bias_correction,
+                discrete_features=self.discrete_features,
+            )
+        # Stable, so tied columns keep their order as in the other rankers; scores
+        # closer than the tolerance are tied.
+        return np.argsort(-np.round(scores / TIE_TOLERANCE), kind="stable")
 
 
 class MRMRSelector(_BaseSelector):

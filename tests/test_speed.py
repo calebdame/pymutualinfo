@@ -46,7 +46,9 @@ def test_pairwise_codes_match_per_pair_reference(correction):
         for j in range(i + 1, X.shape[1]):
             v = max(_mi_discrete(disc[i], disc[j], correction=correction) / X.shape[0], 0.0)
             ref[i, j] = ref[j, i] = v
-    assert np.array_equal(got, ref)
+    # The matrix is counted for many columns at once and sums the same terms in
+    # another order than the pair-by-pair reference.
+    np.testing.assert_allclose(got, ref, rtol=0, atol=1e-12)
 
 
 @pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
