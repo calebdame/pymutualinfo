@@ -40,9 +40,9 @@ def test_matches_its_definition():
     S = pairwise_interaction_information(X, y)
     codes = [discretize(X[:, i], "hybrid", n_bins="half_cbrt", max_categories=32) for i in range(3)]
     k1 = codes[1].max() + 1
-    joint = _mi_discrete(codes[0] * k1 + codes[1], y, correction="auto") / 1_500
-    rel0 = _mi_discrete(codes[0], y, correction="auto") / 1_500
-    rel1 = _mi_discrete(codes[1], y, correction="auto") / 1_500
+    joint = _mi_discrete(codes[0] * k1 + codes[1], y, correction="expected") / 1_500
+    rel0 = _mi_discrete(codes[0], y, correction="expected") / 1_500
+    rel1 = _mi_discrete(codes[1], y, correction="expected") / 1_500
     assert np.isclose(S[0, 1], joint - rel0 - rel1)
 
 
@@ -54,7 +54,7 @@ def test_candidates_restrict_pairs_and_options_pass_through():
     assert S[0, 1] > 0.3
     assert np.all(S[2] == 0) and np.all(S[:, 3] == 0)
     S2 = pairwise_interaction_information(
-        pd.DataFrame(X), pd.Series(y), binning="quantile", n_bins=4, bias_correction="shuffle_mean"
+        pd.DataFrame(X), pd.Series(y), binning="quantile", n_bins=4, bias_correction="expected"
     )
     assert S2[0, 1] > 0.3
 

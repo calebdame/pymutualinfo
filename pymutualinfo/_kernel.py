@@ -82,6 +82,8 @@ class CodeTable:
         Number of distinct codes per column.
     xlogx : ndarray of shape (p,)
         Sum of ``c * log(c)`` over the level counts of each column.
+    counts : list of ndarray
+        Number of rows of each level, per column.
     """
 
     def __init__(self, columns: list[np.ndarray], levels: list[int]) -> None:
@@ -90,9 +92,11 @@ class CodeTable:
         dtype = code_dtype(int(self.levels.max(initial=1)))
         self.codes = np.empty((n, len(columns)), dtype=dtype, order="F")
         self.xlogx = np.empty(len(columns))
+        self.counts: list[np.ndarray] = []
         for j, column in enumerate(columns):
             self.codes[:, j] = column
-            self.xlogx[j] = xlogx_sum(np.bincount(column, minlength=int(self.levels[j])))
+            self.counts.append(np.bincount(column, minlength=int(self.levels[j])))
+            self.xlogx[j] = xlogx_sum(self.counts[j])
         self.n = n
         self.p = len(columns)
 

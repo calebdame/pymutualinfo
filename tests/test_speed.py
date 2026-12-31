@@ -35,7 +35,7 @@ def _mixed_matrix(n=1_500, p=6, seed=0):
     return X
 
 
-@pytest.mark.parametrize("correction", ["auto", "shuffle", "miller_madow"])
+@pytest.mark.parametrize("correction", ["expected", "shuffle", "miller_madow"])
 def test_pairwise_codes_match_per_pair_reference(correction):
     X = _mixed_matrix()
     got = pairwise_mutual_information(X, bias_correction=correction)
@@ -51,15 +51,14 @@ def test_pairwise_codes_match_per_pair_reference(correction):
     np.testing.assert_allclose(got, ref, rtol=0, atol=1e-12)
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_parallel_pairwise_and_mrmr_match_serial(backend):
+def test_parallel_pairwise_and_mrmr_match_serial():
     X = _mixed_matrix(seed=1)
     y = (X[:, 0] + X[:, 4] > 0).astype(int)
     assert np.array_equal(
-        pairwise_mutual_information(X, n_jobs=2, backend=backend), pairwise_mutual_information(X)
+        pairwise_mutual_information(X, n_jobs=2), pairwise_mutual_information(X)
     )
     assert np.array_equal(
-        select_features_by_mrmr(X, y, n_jobs=2, backend=backend), select_features_by_mrmr(X, y)
+        select_features_by_mrmr(X, y, n_jobs=2), select_features_by_mrmr(X, y)
     )
 
 

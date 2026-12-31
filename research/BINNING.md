@@ -251,11 +251,9 @@ ranking picks among near-duplicate copies. See
      under-corrects sparse tables (fewer than about 5 rows per cell): the 32x32
      null above keeps +0.27 of the +0.48 bias.
    - The permutation mean stays unbiased in sparse tables.
-   - `auto` originally used Miller-Madow when `n >= 5 * occupied cells` and the
-     permutation mean otherwise. It now blends the two between 3 and 8 rows per
-     occupied cell ([Bias correction on small discrete tables](#bias-correction-on-small-discrete-tables)).
-     On the continuous benchmark data it is identical to Miller-Madow; it only
-     changes sparse, many-category inputs.
+   - The exact mean over all permutations (`"expected"`, the default now) has no noise of
+     its own and no approximation. On well-filled tables it equals Miller-Madow
+     ([Bias correction on small discrete tables](#bias-correction-on-small-discrete-tables)).
 3. **Discretisation loss depends on k, and with FD k depends on shape.** Exact loss for
    a bivariate Gaussian with equal-frequency bins (fraction of the MI retained):
 
@@ -288,121 +286,55 @@ ranking picks among near-duplicate copies. See
 
 ## Integer columns: ordinal or nominal?
 
-Integer-valued columns with more than 32 distinct values are ambiguous. They may be
-ordinal (counts, amounts), where rank bins keep the signal, or nominal (codes, IDs),
-where rank bins mix unrelated codes. The default chosen above always binned them.
-Now, with `discrete_features="auto"`, each such column gets both views: its values as
-categories, and rank bins. Both underestimate the same MI, so the clearly larger
-estimate is the better one; categories must win by a margin, chosen in
-[Margin for the category view](#margin-for-the-category-view).
-`pairwise_mutual_information` has no target and chooses per pair. An explicit
-`discrete_features` turns the choice off.
+Integer-valued columns with more distinct values than bins are ambiguous. They may be
+ordinal (counts, amounts), where rank bins keep the signal, or nominal (codes, IDs), where
+rank bins mix unrelated codes. With `discrete_features="auto"` the package decides per
+column. An explicit `discrete_features` turns the choice off.
 
-**Mixed-cardinality benchmark** (`python -m research.run_discrete --preset full`). The class is drawn first
-and every feature is conditionally independent given it, so each feature's MI with the
-class is exact. Each dataset has 24 nominal categorical columns with 2-200
-Zipf-distributed levels (integer codes in arbitrary order) and 12 continuous columns
-(half lognormal); about 30% of each kind is noise. Binary and 5-class targets, 12 seeds
-each. Spearman with the true MI:
+Three rules were used so far:
 
-| Estimator | n=100 | 300 | 1,000 | 3,000 | 10,000 | Mean | Precision@k |
-|---|---|---|---|---|---|---|---|
-| fd/shuffle (legacy) | 0.670 | 0.826 | 0.931 | 0.954 | 0.979 | 0.872 | 0.878 |
-| integer columns always binned | 0.576 | 0.752 | 0.831 | 0.905 | 0.933 | 0.799 | 0.889 |
-| **default (view chosen by MI)** | **0.774** | **0.865** | **0.945** | 0.953 | 0.981 | **0.903** | **0.896** |
-| `discrete_features` set to the true mask | 0.772 | 0.863 | 0.945 | 0.953 | 0.981 | 0.903 | 0.894 |
-| sklearn, `discrete_features` set (n <= 3000) | 0.473 | 0.614 | 0.756 | 0.860 | | | |
+1. **The larger estimate** (0.2.0 and 0.3.0). Taking the larger of two noisy estimates
+   lifts noise columns, and the category view of a column with many levels is the noisier one.
+2. **A margin of 3 null standard deviations** from the chi-square approximation (never
+   released). It worked for the uniformly distributed integers it was tested on. It failed
+   for skewed ones: the old bias correction left up to 0.02 nats of bias in tables with a
+   long tail of rare levels, several times the margin.
+3. **A test with an exact null, now.** Within the rank bins, do the values say more about
+   the target? The statistic is Pearson's chi-square of (value, target) summed over the
+   bins. Its mean and variance over all permutations within the bins are known exactly
+   (Haldane 1940; Dawid 1988); a gamma distribution with these moments gives the p-value.
+   Rejection rates on noise are 0.8% to 1.7% at a nominal 1%, for 100 to 1,250 levels, 500 to
+   5,000 rows and 2 or 6 classes. The values must also have the larger corrected MI, because
+   nearly unique amounts can pass the test and still be better off in bins.
 
-The choice matches passing the true categorical mask, and is clearly better than the
-legacy rule, which kept every integer column as categories.
+The third rule needs no threshold on the number of levels. Its one constant,
+`category_alpha=0.01`, is an error rate that users can set.
 
-**Ordinal integers.** `round(c n / 100 · e^(0.8 z))` with a Gaussian partner at rho=0.6,
-20 seeds. Estimate/truth for each view:
+**Real signals against integer noise.** 2,600 rows, binary target, 5 real float columns, 100
+float noise and 100 integer noise columns. Real columns among the top 15 (three seeds):
 
-| n | Distinct values / n | Categories | Rank bins | Default |
-|---|---|---|---|---|
-| 3,000 | 0.03 | 1.04 | 0.89 | 1.04 |
-| 3,000 | 0.06 | 0.73 | 0.89 | 0.89 |
-| 3,000 | 0.14 | 0.56 | 0.89 | 0.89 |
-| 3,000 | 0.32 | 0.32 | 0.89 | 0.89 |
-| 3,000 | 0.83 | 0.05 | 0.89 | 0.89 |
-| 300 | 0.31 | 0.41 | 0.70 | 0.70 |
+| Integer noise | 0.3.0 rule and correction | Now |
+|---|---|---|
+| lognormal | 0, 0, 0 | 5, 5, 5 |
+| Zipf | 0, 0, 0 | 5, 5, 5 |
+| geometric | 0, 0, 0 | 5, 5, 5 |
+| bell-shaped | 2, 0, 3 | 5, 5, 5 |
+| uniform | 5, 5, 5 | 5, 5, 5 |
 
-With raw categories, ordinal signal disappears as the share of distinct values grows.
-No cardinality threshold separates the two cases, but picking the larger estimate
-does. On the ordinal-integer datasets of the main ranking benchmark (mixed scenarios,
-n=300-10,000), the choice costs nothing: Spearman 0.803 vs 0.805 with integer columns
-always binned.
+(The first column is the margin rule, which was on the main branch only; the released
+rule was no better.)
 
-**Guard.** The choice is only made with corrections that stay unbiased on very sparse
-tables: `auto`, `shuffle`, `shuffle_mean` and `expected`. Miller-Madow, the entropy
-estimators and no correction leave most of the plug-in bias of a near-unique raw
-column, so it would look highly informative. A first version without the guard
-dropped mRMR source coverage with `bias_correction="miller_madow"` from 0.97 to 0.90.
-With these corrections, integer columns with more than 32 values are binned as before.
+**Held-out models on real tables with many integer columns** (`python -m research.run_real`,
+gradient boosting on the top 10 columns by MI, 5-fold cross-validation):
 
-**Cost.** Each ambiguous column needs one extra MI evaluation.
+| Dataset | Before | Now | All integers binned |
+|---|---|---|---|
+| madelon (AUC) | 0.781 | 0.863 | 0.895 |
+| madeline (AUC) | 0.822 | 0.905 | 0.907 |
+| pol (R2) | 0.862 | 0.953 | 0.938 |
 
-### Margin for the category view
-
-The first version took the larger estimate. An integer noise column with many levels
-then got the larger of two noisy null estimates, and the category view of such a column
-is by far the noisier one. The ranking benchmarks above hardly notice, but noise
-columns outranked weak real features. `python -m research.run_integer_views --preset full`
-compares rules for the choice:
-
-- `max`: the larger estimate (the first version).
-- `chi2:c`: categories only if they win by more than `c` null standard deviations,
-  `sqrt(df / 2) / n`, with the degrees of freedom of the occupied cells
-  (`cells - levels - classes + 1`).
-- `perm:c`: the same with the standard deviation of 10 permutations.
-- `significant:c`: the larger estimate, but categories only if they are themselves more
-  than `c` permutation standard deviations above the permutation mean.
-- `binned`: never categories.
-
-*Noise part*: share of 300 runs in which an integer noise column with `max(40, n / 4)`
-levels scores above a weak real float column (true MI 0.0018 nats, binary target).
-*Mixed part*: the mixed-cardinality benchmark (n=300-10,000, 12 seeds, 2 and 5 classes).
-*Main part*: the two mixed scenarios of the ranking benchmark (n=300-10,000, 12 seeds).
-
-| Rule | Noise wins, n=500 | 2,000 | 5,000 | 20,000 | Mixed: Spearman | Mixed: precision@k | Main: Spearman | Main: precision@k |
-|---|---|---|---|---|---|---|---|---|
-| max (before) | 58% | 49% | 40% | 26% | **0.934** | 0.914 | 0.793 | 0.845 |
-| chi2:1 | 47% | 34% | 25% | 21% | 0.932 | 0.913 | 0.793 | 0.845 |
-| chi2:2 | 40% | 24% | 11% | 7% | 0.931 | 0.916 | 0.794 | 0.845 |
-| **chi2:3 (default)** | 38% | 20% | 6% | 1% | 0.929 | 0.918 | 0.795 | **0.846** |
-| chi2:4 | 37% | 17% | 5% | 0% | 0.927 | 0.916 | 0.795 | 0.846 |
-| perm:2 | 39% | 21% | 9% | 5% | 0.932 | 0.917 | 0.794 | 0.845 |
-| perm:3 | 38% | 19% | 6% | 0% | 0.926 | 0.917 | 0.794 | 0.846 |
-| significant:2 | 39% | 20% | 10% | 4% | 0.932 | **0.920** | 0.796 | 0.846 |
-| significant:3 | 38% | 19% | 6% | 0% | 0.926 | 0.918 | **0.796** | 0.846 |
-| binned | 37% | 17% | 4% | 0% | 0.852 | 0.913 | 0.796 | 0.846 |
-
-- The rate cannot go below that of `binned`: at small n a float noise column also beats
-  the weak feature that often. A margin of 3 closes 94% of the gap between `max` and
-  `binned`; a margin of 2 closes 79%.
-- The margin costs 0.004 in Spearman on the mixed benchmark, all of it at n=300, and
-  gains 0.004 in precision@k, because fewer noise columns reach the top.
-- `chi2:3` was chosen over the permutation rules: at the same rate of false winners
-  it keeps more weak nominal signal, it is deterministic, and it needs no extra
-  permutations. The chi-square value is 0.5 to 1.7 times the permutation standard
-  deviation over tables with 40 to `10 n` levels.
-- What is lost is weak nominal signal at small n. Share of the true MI kept for a
-  nominal column with 100 levels and a binary target (48 seeds; values above 1 for
-  `max` are upward bias, not accuracy):
-
-  | True MI | Rule | n=300 | 1,000 | 3,000 | 10,000 |
-  |---|---|---|---|---|---|
-  | 0.0025 | max | 3.46 | 3.83 | 1.41 | 1.08 |
-  | | chi2:3 | 0.26 | 1.08 | 0.23 | 0.79 |
-  | 0.010 | max | 1.57 | 1.71 | 1.05 | 1.03 |
-  | | chi2:3 | 0.49 | 0.91 | 0.85 | 1.02 |
-  | 0.037 | max | 0.92 | 1.16 | 1.06 | 1.00 |
-  | | chi2:3 | 0.50 | 1.12 | 1.06 | 1.00 |
-  | 0.131 | max | 0.92 | 1.10 | 1.02 | 0.99 |
-  | | chi2:3 | 0.91 | 1.10 | 1.02 | 0.99 |
-
-  A user who knows that a column is nominal should list it in `discrete_features`.
+Madelon has 500 integer columns, all ordinal, 480 of them noise; about 1% of the noise columns
+still pass the test. `category_alpha=0.001` gives 0.893 there.
 
 ## 4. Selection (mRMR, CMIM, JMI)
 
@@ -426,59 +358,33 @@ relative to the best possible), 144 datasets:
 
 ## Bias correction on small discrete tables
 
-`bias_correction="auto"` used to switch from the permutation mean to Miller-Madow at 5
-rows per occupied cell. Near that threshold it flipped between two estimates with
-opposite biases: the 8-symbol channel at n=100 had RMSE 0.181, worse than a single
-shuffle. It now blends the two linearly between 3 and 8 rows per occupied cell
-(`AUTO_RULE = "blend:3:8"`). The permutation term uses `ceil(10 (1 - w))` permutations
-when its weight is `1 - w`. A new `bias_correction="jackknife"` computes the delete-one
-jackknife of the plug-in entropies in closed form.
+If a feature says nothing about the target, every assignment of the target values to the
+rows is equally likely. The mean of the plug-in MI over all these permutations is the bias
+to subtract. `"expected"` computes it exactly: each cell count follows a hypergeometric
+distribution, and the mean of `c log c` is a sum over that distribution, or a Taylor
+expansion with four moments where the expected count is 25 or more (error below 2e-4 in
+`n * MI`, where the estimate itself varies by about 0.7 or more). It is the "expected mutual
+information" of adjusted mutual information (Vinh, Epps and Bailey 2010).
 
-**Absolute error** (`python -m research.run_discrete --preset full`, corrections part, 40 seeds,
-n=50-3000). `channel` covers k-ary symmetric channels (k=2-32, error 0.05/0.3/0.7);
-`zipf` covers 5-100-level Zipf categories against a binary class. RMSE against exact
-MI:
+Versions 0.2.0 and 0.3.0 used `"auto"`: the Miller-Madow formula for tables with 8 or more rows
+per occupied cell on average, the mean of 10 random permutations below 3, and a mix in
+between. The average hides the problem. With Zipf-distributed levels, a few frequent
+levels fill the average while most cells hold one or two rows, for which Miller-Madow
+removes too little. All three constants (3, 8, 10) are gone, and so is the random seed.
 
-| Correction | Channel, all n | Channel, n <= 300 | Zipf, all n | Zipf, n <= 300 |
-|---|---|---|---|---|
-| shuffle (legacy) | 0.507 | 0.651 | 0.047 | 0.060 |
-| shuffle_mean | 0.507 | 0.651 | 0.040 | 0.051 |
-| expected | 0.507 | 0.650 | 0.040 | 0.049 |
-| miller_madow | 0.423 | 0.541 | 0.133 | 0.171 |
-| none | 0.453 | 0.573 | 0.161 | 0.206 |
-| grassberger | 0.312 | 0.401 | 0.100 | 0.128 |
-| chao_shen | 0.229 | 0.292 | 0.075 | 0.096 |
-| jackknife | 0.356 | 0.458 | 0.104 | 0.134 |
-| auto, switch at 5 (before) | 0.481 | 0.619 | 0.042 | 0.054 |
-| **auto, blend 3-8 (now)** | **0.476** | **0.614** | 0.041 | 0.052 |
+Mean Spearman correlation with the true MI, on data that played no part in choosing the
+rule (`python -m research.run_constants --data validation --confirm`, 800 datasets with
+Clayton, Frank, Student, X-shaped and periodic dependence, rare classes, counts, amounts,
+codes and missing values):
 
-- No correction wins everywhere.
-  - The permutation null overestimates the bias under strong dependence; the
-    32-symbol channel at n=300 is -0.62 nats off.
-  - Miller-Madow and the entropy estimators under-correct sparse weak dependence.
-  - Chao-Shen is best on channels but second-worst on Zipf categories, which are the
-    usual feature-selection case.
-- For ranking, the permutation mean is the safe choice for sparse tables. On the
-  mixed-cardinality ranking benchmark with the true categorical mask, Spearman with
-  the true MI is: `shuffle_mean` 0.906, `auto` 0.903, `shuffle` 0.887, jackknife 0.849,
-  Grassberger 0.842, Chao-Shen 0.841, Miller-Madow 0.809.
+| n | 200 | 700 | 2,500 | 9,000 | 35,000 | Mean |
+|---|---|---|---|---|---|---|
+| `auto` and margin rule | 0.546 | 0.708 | 0.786 | 0.848 | 0.888 | 0.755 |
+| exact expectation, margin rule | 0.567 | 0.725 | 0.820 | 0.878 | 0.903 | 0.779 |
+| **exact expectation, exact test** | 0.560 | 0.725 | 0.822 | 0.879 | 0.903 | 0.778 |
 
-**Choosing the blend** (`python -m research.run_auto_rules --preset full`; main benchmark: mixed scenarios,
-n=300-10,000, 5 seeds; 8-symbol channel: n=100, 300 seeds):
-
-| Rule | Main benchmark Spearman | CMIM coverage | 8-symbol channel RMSE | CMIM, nonlinear-reg, n=2e4 |
-|---|---|---|---|---|
-| switch at 5 (before) | 0.798 | 0.940 | 0.181 | 0.38 s |
-| blend 2-6 | 0.798 | 0.935 | 0.170 | 0.38 s |
-| **blend 3-8** | 0.798 | 0.936 | 0.146 | 0.54 s |
-| blend 3-12 | 0.798 | 0.940 | 0.137 | 0.88 s |
-
-- Ranking and selection quality are the same for every rule.
-- A wider blend improves sparse-table accuracy but slows CMIM, whose conditional
-  tables (`k x (k * classes)`) are the sparsest.
-- 3-8 recovers most of the accuracy for about 40% more CMIM time on that dataset.
-  mRMR and plain scoring are unaffected (their tables are well filled).
-- For reference, a single shuffle has RMSE 0.145 on the 8-symbol channel.
+The gain of the last row over the first is 0.023 ± 0.003 in Spearman and 0.016 ± 0.003 in
+precision@k (95% intervals over datasets).
 
 ## 5. Absolute error
 
@@ -703,7 +609,7 @@ Change the defaults (done in the last commit on this branch):
 |---|---|---|
 | `binning` | `"fd"` | `"hybrid"` |
 | `n_bins` | none | `"half_cbrt"` (`ceil(n^(1/3) / 2)`: 5 bins at n=1e3, 11 at 1e4, 24 at 1e5, 50 at 1e6) |
-| `bias_correction` | `"shuffle"` (one fixed-seed permutation) | `"auto"` (Miller-Madow on well-filled tables, the mean of 10 permutations on sparse ones; blended between 3 and 8 rows per occupied cell) |
+| `bias_correction` | `"shuffle"` (one fixed-seed permutation) | `"auto"` in 0.2.0; now `"expected"`, the exact mean over all permutations |
 | Integer columns | never binned | categories if they have at most 32 distinct values, otherwise rank-binned |
 | Encoded string columns | binned like integers | always categories (`discrete_features="auto"`) |
 
@@ -751,7 +657,9 @@ python -m research.run_ranking --preset full --suite ksweep
 python -m research.run_absolute --preset full              # ~2 min
 python -m research.run_selection --preset full             # ~1 min
 python -m research.run_kbias --preset full
-python -m research.run_integer_views --preset full        # ~1 min on 4 cores
+python -m research.run_constants --data tuning --preset full
+python -m research.run_constants --data validation --confirm --preset full
+python -m research.run_real --tag default --references
 python -m research.run_pair_search --preset full --part null
 python -m research.run_pair_search --preset full --part power
 python -m research.run_speed --preset full                 # single process; keep the machine idle

@@ -46,8 +46,7 @@ def test_mi_discrete_equivalence():
 import pytest
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_mi_parallel_consistency(backend):
+def test_mi_parallel_consistency():
     """Ensure parallel execution produces same ordering as serial execution."""
     np.random.seed(42)
     n = 300
@@ -63,7 +62,7 @@ def test_mi_parallel_consistency(backend):
     )
     np.random.seed(42)
     parallel = select_features_by_mutual_information(
-        df, target, target_type="binary", n_jobs=2, backend=backend
+        df, target, target_type="binary", n_jobs=2
     )
 
     assert serial.shape == parallel.shape == (3,)
@@ -82,13 +81,12 @@ def test_mi_scores_are_reproducible_without_seeding():
     assert np.array_equal(first, second)
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_mi_parallel_scores_equal_serial(backend):
+def test_mi_parallel_scores_equal_serial():
     rng = np.random.default_rng(8)
     X = rng.normal(size=(300, 4))
     y = (X[:, 1] > 0).astype(int)
     serial = select_features_by_mutual_information(X, y, n_jobs=1)
     parallel = select_features_by_mutual_information(
-        X, y, n_jobs=2, backend=backend
+        X, y, n_jobs=2
     )
     assert np.allclose(serial, parallel)

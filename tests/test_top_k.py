@@ -33,7 +33,7 @@ def _data(n=300, p=14, seed=0):
 
 
 @pytest.mark.parametrize("name", RANKERS)
-@pytest.mark.parametrize("correction", ["auto", "shuffle", "miller_madow", "jackknife"])
+@pytest.mark.parametrize("correction", ["expected", "shuffle", "miller_madow", "jackknife"])
 @pytest.mark.parametrize("target_type", ["binary", "continuous"])
 def test_ranking_with_k_is_the_start_of_the_full_ranking(name, correction, target_type):
     X, y = _data()

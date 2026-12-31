@@ -18,6 +18,8 @@ from pymutualinfo.binning import BIN_COUNT_RULES
 from pymutualinfo.mutual_information import _mi_discrete
 from pymutualinfo.utils import discretize, discretize_with_missing
 
+from .legacy import legacy_mi
+
 
 # Extra bin-count rules for the k sweep: ceil(c * n^(1/3)) with at least 2 bins.
 for _c in (0.35, 0.5, 0.7, 1.0, 1.4):
@@ -63,7 +65,7 @@ class HistogramEstimator:
     def pair_score(self, dx: np.ndarray, dy: np.ndarray) -> float:
         n = dx.size
         if self.score == "mi":
-            return _mi_discrete(dx, dy, correction=self.correction, n_shuffles=self.n_shuffles) / n
+            return legacy_mi(dx, dy, self.correction, self.n_shuffles) / n
         plugin = _mi_discrete(dx, dy, correction="none") / n
         if self.score == "chi2_z":
             df = max(1, (len(np.unique(dx)) - 1) * (len(np.unique(dy)) - 1))
@@ -164,9 +166,28 @@ class DVEstimator:
 
 H = HistogramEstimator
 
-LEGACY = H(label="fd/shuffle (current)")
+@dataclass(frozen=True)
+class DefaultEstimator:
+    """The released default, through the public code path (scores before clipping at 0)."""
+
+    name: str = "default"
+
+    def __call__(self, X, y, target_type):
+        from pymutualinfo.mutual_information import DEFAULT_CATEGORY_ALPHA, _unclipped_scores
+
+        return _unclipped_scores(
+            X, y, target_type=target_type, n_jobs=None, verbose=None, sample=1.0,
+            random_state=None, encoding=None, backend="joblib", binning=None, n_bins=None,
+            bias_correction=None, discrete_features=None,
+            category_alpha=DEFAULT_CATEGORY_ALPHA,
+        )
+
+
+DEFAULT = DefaultEstimator()
+LEGACY = H(label="fd/shuffle (0.1)")
 
 BINNING_VARIANTS: list[Callable] = [
+    DEFAULT,
     LEGACY,
     H("fd", max_categories=64, label="fd+ints/shuffle"),
     H("fd", max_bins="2cbrt", max_categories=64),
@@ -206,7 +227,7 @@ CORRECTION_VARIANTS: list[Callable] = [
     H("hybrid", "cbrt", correction="miller_madow"),
     H("hybrid", "cbrt", correction="shuffle"),
     H("hybrid", "half_cbrt", correction="miller_madow", label="hybrid[half_cbrt]/miller_madow"),
-    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto (proposed)"),
+    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto"),
     H("hybrid", "half_cbrt", correction="shuffle_mean", max_categories=64),
 ]
 

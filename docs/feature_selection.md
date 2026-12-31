@@ -202,7 +202,7 @@ How it works:
 
 1. **Screen.** Each column is reduced to `n_levels=4` quantile bins. Missing values get a
    level of their own, and a value that fills a bin alone (the zero of zero-inflated data)
-   does too. Columns with at most 8 distinct values keep them. Categorical columns
+   does too. Columns with at most `max_category_levels=8` distinct values keep them. Categorical columns
    (encoded, or listed in `discrete_features`) with more keep the 7 most frequent
    categories and pool the rest. A continuous target is binned the same way. The joint
    counts of all pairs come from matrix products of one-hot columns, one per class, as

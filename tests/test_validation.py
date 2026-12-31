@@ -100,6 +100,8 @@ def test_length_mismatch_is_rejected():
     "options, match",
     [
         ({"n_jobs": 0}, "n_jobs"),
+        ({"category_alpha": 1.5}, "category_alpha"),
+        ({"category_alpha": "low"}, "category_alpha"),
         ({"backend": "threads"}, "backend"),
         ({"encoding": "onehot"}, "encoding"),
         ({"discrete_features": [0.9]}, "discrete_features"),

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import itertools
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Callable, Iterable, Tuple, Dict
@@ -23,6 +22,7 @@ from ._kernel import (
     joint_stats,
     xlogx_sum,
 )
+from ._null import ExpectedCounts, refinement_p_value
 from ._polars import as_pandas
 from .encoding import encode_frame
 from .utils import discretize, discretize_codes, discretize_with_missing
@@ -37,14 +37,18 @@ _VALID_TARGET_TYPES = frozenset({"binary", "classification"}) | _CONTINUOUS_TARG
 #: Defaults used when ``binning``, ``n_bins`` or ``bias_correction`` is ``None``.
 DEFAULT_BINNING = "hybrid"
 DEFAULT_N_BINS: int | str | None = "half_cbrt"
-DEFAULT_BIAS_CORRECTION = "auto"
-#: Integer-valued columns with at most this many distinct values are used as
-#: categories by every rule except ``"fd"`` (which never bins integer columns).
-DEFAULT_MAX_CATEGORIES = 32
+DEFAULT_BIAS_CORRECTION = "expected"
+#: Error rate of the test that decides whether an integer column is used as categories.
+DEFAULT_CATEGORY_ALPHA = 0.01
+
+
+#: Names of earlier versions. Both approximated the exact expectation: ``"shuffle_mean"``
+#: by 10 permutations, ``"auto"`` by a mix of those and the Miller-Madow formula.
+_CORRECTION_ALIASES = {"auto": "expected", "shuffle_mean": "expected"}
 
 
 def _resolve_estimator_options(
-    binning: str | None, n_bins: int | str | None, bias_correction: str | None
+    binning: str | None, n_bins: int | str | Callable[[int], int] | None, bias_correction: str | None
 ) -> tuple[dict, str]:
     """Validate the estimator options; return ``(discretize kwargs, correction)``."""
     from .binning import METHODS, N_BINS_METHODS, resolve_n_bins
@@ -60,13 +64,12 @@ def _resolve_estimator_options(
         if method not in N_BINS_METHODS:
             warn_user(f"n_bins has no effect with binning={method!r}, which sets its own bin count")
     correction = DEFAULT_BIAS_CORRECTION if bias_correction is None else bias_correction
+    correction = _CORRECTION_ALIASES.get(correction, correction)
     if correction not in BIAS_CORRECTIONS:
         raise ValueError(f"bias_correction must be one of {BIAS_CORRECTIONS}")
     kwargs = {"method": method}
     if n_bins is not None:
         kwargs["n_bins"] = n_bins
-    if method not in {"fd", "none"}:
-        kwargs["max_categories"] = DEFAULT_MAX_CATEGORIES
     return kwargs, correction
 
 
@@ -116,51 +119,37 @@ def _discrete_mask(
     return mask
 
 
-#: Corrections that stay close to unbiased on the very sparse table of a raw
-#: high-cardinality column. With the others (Miller-Madow, entropy-based or
-#: none) the raw view of a near-unique column looks highly informative, so
-#: the integer-view choice is only made with these.
-_SPARSE_SAFE_CORRECTIONS = frozenset({"auto", "shuffle", "shuffle_mean", "expected"})
+def _check_alpha(category_alpha: float) -> float:
+    if (
+        isinstance(category_alpha, (bool, str))
+        or not np.isscalar(category_alpha)
+        or not 0 <= category_alpha <= 1
+    ):
+        raise ValueError(f"category_alpha must be a number from 0 to 1, got {category_alpha!r}")
+    return float(category_alpha)
 
 
-#: An integer column with many levels is used as categories when that view beats rank
-#: bins by more than this many standard deviations of its own null distribution.
-CATEGORY_VIEW_MARGIN = 3.0
-
-
-def _null_spread(feature: np.ndarray, target: np.ndarray) -> float:
-    """Standard deviation of ``n`` times the MI estimate if there is no dependence.
-
-    ``2 n MI`` of independent variables is about chi-square distributed, with as many
-    degrees of freedom as the table has free cells; only occupied cells count, so
-    the value also holds for the sparse table of a column with many levels.
-    """
-    levels_f, f_idx = _factorize(feature)
-    levels_t, t_idx = _factorize(target)
-    cells = len(_factorize(f_idx * len(levels_t) + t_idx)[0])
-    return float(np.sqrt(max(cells - len(levels_f) - len(levels_t) + 1, 1) / 2.0))
-
-
-def _category_view_wins(
-    gain: float, feature_codes: np.ndarray, target_codes: np.ndarray
-) -> bool:
-    """Whether a view with raw categories beats rank bins by more than chance.
-
-    *gain* is ``n`` times the difference of the two estimates. Taking the larger
-    of two noisy estimates would lift the scores of noise columns.
-    """
-    return gain > 0 and gain > CATEGORY_VIEW_MARGIN * _null_spread(feature_codes, target_codes)
-
-
-def _is_ambiguous_integer(column: np.ndarray, bin_kwargs: dict) -> bool:
-    """Integer column that the rule would bin although it may be nominal."""
-    if bin_kwargs.get("method") in {None, "fd", "none"}:
-        return False
+def _is_integer_valued(column: np.ndarray) -> bool:
     values = column[~np.isnan(column)]
-    if values.size == 0 or not np.array_equal(values, np.round(values)):
+    return values.size > 0 and np.array_equal(values, np.round(values))
+
+
+def _categories_win(
+    binned: np.ndarray, raw: np.ndarray, target: np.ndarray, alpha: float
+) -> bool:
+    """Whether the raw values of an integer column say more about *target* than its bins.
+
+    Two conditions, on codes of the column's rank bins, its values and the target:
+    the values must be informative within the bins, by a test with error rate *alpha*
+    that is valid for sparse tables, and their bias-corrected MI must be larger. The
+    first keeps chance from choosing the larger of two noisy estimates; the second keeps
+    nearly unique values binned, whose own table is too sparse to show what they know.
+    """
+    if refinement_p_value(binned, raw, target) > alpha:
         return False
-    limit = bin_kwargs.get("max_categories", DEFAULT_MAX_CATEGORIES)
-    return limit is not None and len(np.unique(values)) > limit
+    return _mi_discrete(raw, target, correction="expected") > _mi_discrete(
+        binned, target, correction="expected"
+    )
 
 
 def _column_views(
@@ -169,20 +158,17 @@ def _column_views(
     discrete_features,
     encoding: str | None,
     bin_kwargs: dict,
-    correction: str,
     target_codes: np.ndarray | None = None,
+    alpha: float = DEFAULT_CATEGORY_ALPHA,
 ) -> list:
     """Per-column discretize options.
 
     Columns selected by *discrete_features* are categories. With the default
-    ``discrete_features="auto"``, an integer column with more distinct values
-    than ``max_categories`` may be ordinal (counts, amounts) or nominal (codes,
-    IDs): binning its ranks helps the first and destroys the second. Both views
-    are lower bounds of the same MI, so the category view is used when its
-    bias-corrected MI with the target is larger by more than chance explains
-    (:func:`_category_view_wins`). Without a target (pairwise MI) the choice is made
-    per pair. The choice needs a correction that handles sparse tables (``auto`` or
-    a permutation correction); with the others such columns are binned.
+    ``discrete_features="auto"``, an integer column with more distinct values than bins
+    may be ordinal (counts, amounts) or nominal (codes, IDs): binning its ranks helps
+    the first and destroys the second. :func:`_categories_win` decides by the target.
+    Without a target (pairwise MI) the choice is made per pair. The legacy ``"fd"``
+    rule never bins integers, so there is nothing to choose.
     """
     mask = _discrete_mask(features, discrete_features, encoding)
     explicit = not (
@@ -190,28 +176,23 @@ def _column_views(
         or (isinstance(discrete_features, str) and discrete_features == "auto")
     )
     views: list = []
-    binned = dict(bin_kwargs, max_categories=0)
+    choose = not explicit and alpha > 0 and bin_kwargs.get("method") not in {None, "fd", "none"}
     for i in range(features_array.shape[1]):
         if mask[i]:
             views.append(_CATEGORICAL)
-        elif (
-            not explicit
-            and correction in _SPARSE_SAFE_CORRECTIONS
-            and _is_ambiguous_integer(features_array[:, i], bin_kwargs)
-        ):
-            if target_codes is None:
-                views.append({"views": [binned, _CATEGORICAL]})
-            else:
-                col = features_array[:, i]
-                col_codes = _factorize(discretize_with_missing(col, **_CATEGORICAL))[1]
-                scores = [
-                    _mi_discrete(codes, target_codes, correction=correction)
-                    for codes in (discretize_with_missing(col, **binned), col_codes)
-                ]
-                wins = _category_view_wins(scores[1] - scores[0], col_codes, target_codes)
-                views.append(_CATEGORICAL if wins else binned)
-        else:
-            views.append(bin_kwargs)
+            continue
+        views.append(bin_kwargs)
+        col = features_array[:, i]
+        if not choose or not _is_integer_valued(col):
+            continue
+        binned, n_binned, _ = discretize_codes(col, **bin_kwargs)
+        raw, n_raw, _ = discretize_codes(col, **_CATEGORICAL)
+        if n_raw <= n_binned:
+            continue
+        if target_codes is None:
+            views[i] = {"binned": bin_kwargs, "alpha": alpha}
+        elif _categories_win(binned, raw, target_codes, alpha):
+            views[i] = _CATEGORICAL
     return views
 
 
@@ -319,7 +300,7 @@ def _prepare_inputs(
             problem = "non-integer float values"
         elif kind in "iufmM":
             n_values = len(_factorize(target_copy)[0])
-            if n_values > max(DEFAULT_MAX_CATEGORIES, len(target_copy) // 2):
+            if n_values > max(2, len(target_copy) // 2):
                 problem = f"{n_values} distinct values in {len(target_copy)} rows"
         if problem:
             warn_user(
@@ -421,24 +402,14 @@ def _mi_discrete_counter(
 
 
 BIAS_CORRECTIONS = (
-    "shuffle",
-    "auto",
-    "none",
-    "miller_madow",
-    "shuffle_mean",
     "expected",
+    "miller_madow",
+    "shuffle",
+    "none",
     "grassberger",
     "chao_shen",
     "jackknife",
 )
-
-#: How ``bias_correction="auto"`` combines Miller-Madow and the permutation mean:
-#: ``"blend:a:b"`` uses the permutation mean up to ``a`` rows per occupied cell,
-#: Miller-Madow from ``b`` on, and a linear mix in between; ``"occupied:t"``
-#: switches at ``t`` rows per occupied cell and ``"cells:t"`` at ``t`` rows per
-#: cell of the full ``k_x x k_y`` table.
-AUTO_RULE = "blend:3:8"
-
 
 def _grassberger_g(counts: np.ndarray) -> np.ndarray:
     """Grassberger (2003) G(n) = psi(n) + (-1)^n / 2 * (psi((n+1)/2) - psi(n/2))."""
@@ -491,7 +462,6 @@ def _mi_discrete_vectorized(
     *,
     precomputed_log_prob_target: Dict[int | float, float] | None = None,
     correction: str = "shuffle",
-    n_shuffles: int = 10,
 ) -> float:
     """Return ``n`` times the bias-corrected MI (nats) of two discrete arrays.
 
@@ -504,19 +474,10 @@ def _mi_discrete_vectorized(
     ``"miller_madow"``
         Subtract ``(m_xy - m_x - m_y + 1) / (2n)``, the first-order bias with
         ``m`` the numbers of occupied cells (deterministic, no extra variance).
-    ``"shuffle_mean"``
-        Subtract the mean plug-in MI of *n_shuffles* fixed-seed permutations.
-    ``"auto"``
-        ``"miller_madow"`` when the joint table is well filled (at least 8
-        rows per occupied cell), ``"shuffle_mean"`` when it is sparse (at most
-        3), and a linear blend of the two in between (see :data:`AUTO_RULE`).
-        The first-order Miller-Madow term under-corrects sparse tables, where
-        the permutation mean stays close to unbiased; blending avoids a jump at
-        a single threshold. The number of permutations shrinks with their
-        weight in the blend.
     ``"expected"``
-        Subtract the exact expectation of the plug-in MI under random
-        permutation (the EMI of adjusted mutual information).
+        Subtract the exact expectation of the plug-in MI over all permutations of
+        one variable (the "expected mutual information" of adjusted mutual information).
+        Unbiased for independent variables whatever the size of the table.
     ``"grassberger"`` / ``"chao_shen"`` / ``"jackknife"``
         ``H(X) + H(Y) - H(X, Y)`` with the Grassberger (2003), Chao-Shen
         (2003) or delete-one jackknife entropy estimators.
@@ -572,7 +533,7 @@ def _mi_discrete_vectorized(
         xlogx_sum(count_t),
         int(np.count_nonzero(count_t)),
         lambda r, which: np.array([stats(permutations.apply(t_idx, r))[0]]),
-        n_shuffles,
+        lambda: np.array([ExpectedCounts(count_t, n).total(count_f)]),
     )
     return float(value[0])
 
@@ -580,7 +541,7 @@ def _mi_discrete_vectorized(
 #: Corrections that need the whole joint count table. The others need only its sum of
 #: ``c * log(c)`` and its number of occupied cells, which the kernel returns for many
 #: columns at once.
-_TABLE_CORRECTIONS = frozenset({"expected", "grassberger", "chao_shen", "jackknife"})
+_TABLE_CORRECTIONS = frozenset({"grassberger", "chao_shen", "jackknife"})
 
 
 def _corrected_mi(
@@ -593,7 +554,7 @@ def _corrected_mi(
     xlogx_y: np.ndarray | float,
     levels_y: np.ndarray | int,
     permuted: Callable[[int, np.ndarray], np.ndarray],
-    n_shuffles: int = 10,
+    expected: Callable[[], np.ndarray],
 ) -> np.ndarray:
     """``n`` times the bias-corrected MI of several joint tables, from their statistics.
 
@@ -601,49 +562,23 @@ def _corrected_mi(
     sum of ``c * log(c)`` and the number of occupied cells of each joint table,
     ``xlogx_x``/``xlogx_y`` and ``levels_x``/``levels_y`` the same for the two margins.
     ``permuted(r, which)`` returns *xlogx* of the tables at positions *which* after the
-    ``r``-th fixed permutation of one variable. *correction* is one of the corrections
+    ``r``-th fixed permutation of one variable, and ``expected()`` the exact mean of
+    *xlogx* over all permutations. *correction* is one of the corrections
     of :func:`_mi_discrete_vectorized` outside :data:`_TABLE_CORRECTIONS`.
     """
     xlogx = np.asarray(xlogx, dtype=np.float64)
     everything = np.arange(xlogx.size)
     if correction == "shuffle":
         return xlogx - permuted(0, everything)
+    if correction == "expected":
+        return xlogx - expected()
     # sum c log c - sum c_x log c_x - sum c_y log c_y + n log n  =  n * plug-in MI
     plugin = xlogx - xlogx_x - xlogx_y + n * np.log(n)
     if correction == "none":
         return plugin
-    miller_madow = plugin - 0.5 * (occupied - levels_x - levels_y + 1)
     if correction == "miller_madow":
-        return miller_madow
-    if correction == "shuffle_mean":
-        null = np.zeros(xlogx.size)
-        for r in range(n_shuffles):
-            null += permuted(r, everything)
-        return xlogx - null / n_shuffles
-    if correction != "auto":
-        raise ValueError(f"correction {correction!r} needs the whole count table")
-
-    kind, *params = AUTO_RULE.split(":")
-    if kind == "blend":
-        lo, hi = (float(v) for v in params)
-        weight = np.clip((n / occupied - lo) / (hi - lo), 0.0, 1.0)
-    else:
-        cells = occupied if kind == "occupied" else levels_x * levels_y
-        weight = np.where(n >= float(params[0]) * cells, 1.0, 0.0)
-    weight = np.broadcast_to(weight, xlogx.shape)
-    out = np.array(miller_madow, dtype=np.float64)
-    sparse = np.flatnonzero(weight < 1.0)
-    if sparse.size:
-        # The permutation term only carries weight 1 - w, so its noise matters
-        # less as the table fills up; scale the number of permutations with it.
-        n_perm = np.maximum(1, np.ceil(n_shuffles * (1.0 - weight[sparse]))).astype(np.int64)
-        null = np.zeros(sparse.size)
-        for r in range(int(n_perm.max())):
-            use = np.flatnonzero(n_perm > r)
-            null[use] += permuted(r, sparse[use])
-        shuffle_mean = xlogx[sparse] - null / n_perm
-        out[sparse] = weight[sparse] * out[sparse] + (1.0 - weight[sparse]) * shuffle_mean
-    return out
+        return plugin - 0.5 * (occupied - levels_x - levels_y + 1)
+    raise ValueError(f"correction {correction!r} needs the whole count table")
 
 
 def _table_mi(
@@ -659,19 +594,6 @@ def _table_mi(
 
     *cells* are the occupied cells as ``row * n_t + column`` and *counts* their counts.
     """
-    if correction == "expected":
-        from scipy.sparse import coo_matrix
-        from sklearn.metrics.cluster._expected_mutual_info_fast import (
-            expected_mutual_information,
-        )
-
-        rows, cols = np.divmod(cells, n_t)
-        plugin = np.sum(
-            counts * (np.log(counts) - np.log(count_f)[rows] - np.log(count_t)[cols])
-        ) + n * np.log(n)
-        contingency = coo_matrix((counts, (rows, cols)), shape=(len(count_f), n_t)).tocsr()
-        return plugin - n * float(expected_mutual_information(contingency, n))
-
     entropy = {
         "grassberger": _entropy_grassberger,
         "chao_shen": _entropy_chao_shen,
@@ -714,6 +636,11 @@ def _batch_mi(
             dtype=np.float64,
         )
     count_other = np.bincount(other, minlength=n_other)
+
+    def expected() -> np.ndarray:
+        null = ExpectedCounts(count_other, table.n)
+        return np.array([null.total(table.counts[j]) for j in columns])
+
     xlogx, occupied = joint_stats(table, columns, other, n_other, executor, n_jobs)
 
     def permuted(r: int, which: np.ndarray) -> np.ndarray:
@@ -730,6 +657,7 @@ def _batch_mi(
         xlogx_sum(count_other),
         int(np.count_nonzero(count_other)),
         permuted,
+        expected,
     )
 
 
@@ -755,14 +683,13 @@ def _route_feature_selection(
     target_codes: np.ndarray,
     n_jobs: int,
     verbose: bool,
-    backend: str,
     binning: dict | list | None = None,
     correction: str = "shuffle",
 ) -> np.ndarray:
     """MI of every column with the target codes.
 
     The columns are discretised and counted in blocks, so only one block of codes
-    is in memory at a time. *n_jobs* threads share the work; *backend* is unused.
+    is in memory at a time. *n_jobs* threads share the work.
     """
     n, n_features = features.shape
     n_target = int(target_codes.max()) + 1
@@ -857,6 +784,8 @@ class _Ranker:
             self.n_target = int(target_codes.max()) + 1
             self.target = target_codes.astype(code_dtype(self.n_target))
             self.permutations = Permutations(self.n)
+            # Kept for JMI, which scores every pair against the same target.
+            self.target_null = ExpectedCounts(np.bincount(self.target), self.n)
             self.relevance = self.mi_with(np.arange(self.n_features), self.target, self.n_target)
         except BaseException:
             self.close()
@@ -953,13 +882,11 @@ def _pairwise_codes(
     ]
     # Columns with several candidate views (ambiguous integer columns without a
     # target): per pair, categories replace rank bins where they clearly win.
-    alternatives = {
-        i: [discretize_with_missing(features[:, i], **v) for v in col_binning[i]["views"]]
-        for i in range(n_features)
-        if "views" in col_binning[i]
-    }
-    for i in alternatives:
-        col_binning[i] = col_binning[i]["views"][0]
+    alternatives, alpha = {}, 0.0
+    for i, options in enumerate(col_binning):
+        if "binned" in options:
+            alternatives[i] = discretize_codes(features[:, i], **_CATEGORICAL)[0]
+            col_binning[i], alpha = options["binned"], options["alpha"]
 
     executor = ThreadPoolExecutor(n_jobs) if n_jobs > 1 else None
     try:
@@ -988,17 +915,22 @@ def _pairwise_codes(
         if executor is not None:
             executor.shutdown()
 
-    for i, i_views in alternatives.items():
+    for i, raw_i in alternatives.items():
         for j in range(n_features):
             if j == i or (j in alternatives and j < i):
                 continue
-            j_views = alternatives.get(j, [table.codes[:, j]])
-            best = binned = mi_matrix[i, j] * n
-            for a, b in list(itertools.product(i_views, j_views))[1:]:
-                value = _mi_discrete(a, b, correction=correction)
-                if value > best and _category_view_wins(value - binned, a, b):
-                    best = value
-            mi_matrix[i, j] = mi_matrix[j, i] = best / n
+            codes_i, codes_j = table.codes[:, i], table.codes[:, j]
+            chosen_i, chosen_j = codes_i, codes_j
+            if _categories_win(codes_i, raw_i, codes_j, alpha):
+                chosen_i = raw_i
+            if j in alternatives and _categories_win(codes_j, alternatives[j], chosen_i, alpha):
+                chosen_j = alternatives[j]
+                # Categories of j can reveal what those of i know, and only then.
+                if chosen_i is codes_i and _categories_win(codes_i, raw_i, chosen_j, alpha):
+                    chosen_i = raw_i
+            if chosen_i is not codes_i or chosen_j is not codes_j:
+                value = _mi_discrete(chosen_i, chosen_j, correction=correction) / n
+                mi_matrix[i, j] = mi_matrix[j, i] = value
 
     return mi_matrix, table
 
@@ -1007,12 +939,11 @@ def _route_pairwise_mi(
     features: np.ndarray,
     n_jobs: int,
     verbose: bool,
-    backend: str,
     binning: dict | list | None = None,
     correction: str = "shuffle",
     discrete_columns: Iterable[int] = (),
 ) -> np.ndarray:
-    """Pairwise MI matrix (unclipped); see :func:`_pairwise_codes`. *backend* is unused."""
+    """Pairwise MI matrix (unclipped); see :func:`_pairwise_codes`."""
     return _pairwise_codes(features, n_jobs, verbose, binning, correction, discrete_columns)[0]
 
 
@@ -1026,11 +957,12 @@ def select_features_by_mutual_information(
     sample: float = 1.0,
     random_state: int | np.random.Generator | np.random.RandomState | None = None,
     encoding: str | None = None,
-    backend: str = "multiprocessing",
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    backend: str = "multiprocessing",
 ) -> np.ndarray:
     """Compute MI scores between each feature and *target*.
 
@@ -1059,9 +991,9 @@ def select_features_by_mutual_information(
     binning : str, optional
         Binning rule for numeric columns (see :func:`pymutualinfo.utils.discretize`);
         ``None`` uses :data:`DEFAULT_BINNING`.
-    n_bins : int or str, optional
-        Bin count for the equal-frequency and uniform rules: an int or a rule
-        name from :data:`pymutualinfo.binning.BIN_COUNT_RULES`.
+    n_bins : int, str or callable, optional
+        Bin count for the equal-frequency and uniform rules: an int, a rule name from
+        :data:`pymutualinfo.binning.BIN_COUNT_RULES`, or a function of the number of rows.
     bias_correction : str, optional
         Bias correction of the plug-in estimate, one of
         :data:`BIAS_CORRECTIONS`; ``None`` uses :data:`DEFAULT_BIAS_CORRECTION`.
@@ -1069,6 +1001,10 @@ def select_features_by_mutual_information(
         Columns whose values are categories and must never be binned (for
         example label-encoded IDs). ``None``/``"auto"`` selects the
         non-numeric columns encoded by *encoding*.
+    category_alpha : float, optional
+        Error rate of the test that turns an integer column from rank bins into
+        categories (with automatic *discrete_features*): 0 always bins, larger values
+        find weaker nominal columns at the price of more noise in the ranking.
 
     Returns
     -------
@@ -1087,11 +1023,12 @@ def select_features_by_mutual_information(
             sample=sample,
             random_state=random_state,
             encoding=encoding,
-            backend=backend,
             binning=binning,
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
+            category_alpha=category_alpha,
+            backend=backend,
         ),
         0.0,
     )
@@ -1107,11 +1044,12 @@ def _unclipped_scores(
     sample,
     random_state,
     encoding,
-    backend,
     binning,
     n_bins,
     bias_correction,
     discrete_features,
+    category_alpha,
+    backend="multiprocessing",
 ) -> np.ndarray:
     """Scores before clipping at 0, which would tie most noise features."""
     features, target = as_pandas(features), as_pandas(target)
@@ -1130,14 +1068,14 @@ def _unclipped_scores(
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
-        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
+        features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
+        _check_alpha(category_alpha),
     )
     return _route_feature_selection(
         features_array,
         target_codes,
         n_jobs,
         verbose,
-        backend,
         binning=views,
         correction=correction,
     )
@@ -1151,11 +1089,12 @@ def pairwise_mutual_information(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    backend: str = "multiprocessing",
 ) -> np.ndarray:
     """Return a symmetric matrix of MI scores between feature columns.
 
@@ -1180,9 +1119,9 @@ def pairwise_mutual_information(
     binning : str, optional
         Binning rule for numeric columns (see :func:`pymutualinfo.utils.discretize`);
         ``None`` uses :data:`DEFAULT_BINNING`.
-    n_bins : int or str, optional
-        Bin count for the equal-frequency and uniform rules: an int or a rule
-        name from :data:`pymutualinfo.binning.BIN_COUNT_RULES`.
+    n_bins : int, str or callable, optional
+        Bin count for the equal-frequency and uniform rules: an int, a rule name from
+        :data:`pymutualinfo.binning.BIN_COUNT_RULES`, or a function of the number of rows.
     bias_correction : str, optional
         Bias correction of the plug-in estimate, one of
         :data:`BIAS_CORRECTIONS`; ``None`` uses :data:`DEFAULT_BIAS_CORRECTION`.
@@ -1190,6 +1129,10 @@ def pairwise_mutual_information(
         Columns whose values are categories and must never be binned (for
         example label-encoded IDs). ``None``/``"auto"`` selects the
         non-numeric columns encoded by *encoding*.
+    category_alpha : float, optional
+        Error rate of the test that turns an integer column from rank bins into
+        categories (with automatic *discrete_features*): 0 always bins, larger values
+        find weaker nominal columns at the price of more noise in the ranking.
     """
 
     features = as_pandas(features)
@@ -1211,9 +1154,9 @@ def pairwise_mutual_information(
             features_array,
             n_jobs,
             verbose,
-            backend,
             binning=_column_views(
-                features_array, features, discrete_features, encoding, bin_kwargs, correction
+                features_array, features, discrete_features, encoding, bin_kwargs,
+                alpha=_check_alpha(category_alpha),
             ),
             correction=correction,
         ),
@@ -1277,18 +1220,19 @@ def select_features_by_mrmr(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     return_scores: bool = False,
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
     k_features: int | None = None,
+    backend: str = "multiprocessing",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the mRMR criterion.
 
-    ``binning``, ``n_bins``, ``bias_correction`` and ``discrete_features`` are
-    as in :func:`select_features_by_mutual_information`.
+    ``binning``, ``n_bins``, ``bias_correction``, ``discrete_features`` and
+    ``category_alpha`` are as in :func:`select_features_by_mutual_information`.
 
     Parameters
     ----------
@@ -1319,7 +1263,8 @@ def select_features_by_mrmr(
     _resolve_k(k_features, features_array.shape[1])  # validates
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
-        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
+        features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
+        _check_alpha(category_alpha),
     )
     with _Ranker(
         features_array, target_codes, views, correction, n_jobs, verbose, k_features

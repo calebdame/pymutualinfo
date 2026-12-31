@@ -27,12 +27,12 @@ METHODS = [
 ]
 
 CONFIGS = {
-    "fd/shuffle (current)": dict(binning="fd", bias_correction="shuffle"),
+    "fd/shuffle (0.1)": dict(binning="fd", bias_correction="shuffle"),
     "hybrid[cbrt]/shuffle": dict(binning="hybrid", n_bins="cbrt", bias_correction="shuffle"),
     "hybrid[cbrt]/miller_madow": dict(binning="hybrid", n_bins="cbrt", bias_correction="miller_madow"),
     "hybrid[cbrt]/shuffle_mean": dict(binning="hybrid", n_bins="cbrt", bias_correction="shuffle_mean"),
     "hybrid[half_cbrt]/miller_madow": dict(binning="hybrid", n_bins="half_cbrt", bias_correction="miller_madow"),
-    "hybrid[half_cbrt]/auto (proposed)": dict(binning="hybrid", n_bins="half_cbrt", bias_correction="auto"),
+    "hybrid[half_cbrt]/auto": dict(binning="hybrid", n_bins="half_cbrt", bias_correction="auto"),
 }
 
 
