@@ -12,9 +12,9 @@ string columns.
 pip install pymutualinfo
 ```
 
-Requires Python 3.10 or newer. Dependencies: NumPy, pandas, scikit-learn, joblib and
-tqdm. polars is optional (`pip install "pymutualinfo[polars]"`) and is only used when you
-pass polars objects.
+Requires Python 3.10 or newer. Dependencies: NumPy, SciPy, pandas, scikit-learn,
+joblib and tqdm. polars is optional (`pip install "pymutualinfo[polars]"`) and is only
+used when you pass polars objects.
 
 ## Quick start
 
@@ -54,8 +54,9 @@ signals), the default estimator orders features much closer to the true order:
 
 **Takes real-world data as is.** pandas and polars tables work directly, including
 nullable, date and duration columns. Missing values form their own category, string and
-categorical columns are encoded when you pass `encoding="label"` or `"frequency"`, and integer columns
-are treated as categories or as ordinal values, whichever carries more information.
+categorical columns are encoded when you pass `encoding="label"` or `"frequency"`, and
+integer columns are treated as ordinal values, or as categories where that clearly
+carries more information.
 scikit-learn's estimators accept neither NaN nor strings.
 
 **Selects features, not just scores them.** mRMR, CMIM and JMI penalise redundancy, so

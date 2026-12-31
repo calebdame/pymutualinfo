@@ -9,6 +9,14 @@
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
   version 1.0 or newer) and is never imported unless you pass a polars object;
   pyarrow is not needed.
+- The package ships its type hints (`py.typed`).
+
+### Changed
+
+- scikit-learn 1.2 or newer is required (1.1 lacks `set_output`), and SciPy is now a
+  declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
+- The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
+  supported versions of every dependency.
 
 ### Fixed
 

@@ -37,10 +37,11 @@ select_features_by_mutual_information(
     binning: str | None = None,
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
+    discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
 ) -> np.ndarray
 ```
 
-Scores each feature column against a target vector and returns the MI values. Non‑numeric columns may be automatically encoded. The result is normalized by the number of samples.
+Scores each feature column against a target vector and returns the MI values. String and categorical columns need `encoding`. The result is normalized by the number of samples.
 
 ### Parameters
 
@@ -58,6 +59,7 @@ Scores each feature column against a target vector and returns the MI values. No
 | `binning` | `str` | Binning rule for numeric columns; see [Estimator options](#estimator-options). |
 | `n_bins` | `int` or `str` | Bin count for the equal-frequency and uniform rules. |
 | `bias_correction` | `str` | Bias correction of the plug-in estimate; see [Estimator options](#estimator-options). |
+| `discrete_features` | `"auto"`, `bool`, indices or mask | Columns whose values are categories and are never binned; see [Estimator options](#estimator-options). |
 
 ### Returns
 
@@ -94,14 +96,20 @@ pairwise_mutual_information(
     features: pd.DataFrame | pl.DataFrame | np.ndarray,
     *,
     sample: float = 1.0,
+    random_state: int | np.random.Generator | np.random.RandomState | None = None,
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
     backend: str = "multiprocessing",
+    binning: str | None = None,
+    n_bins: int | str | None = None,
+    bias_correction: str | None = None,
+    discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
 ) -> np.ndarray
 ```
 
-Computes a symmetric matrix of MI scores between all pairs of feature columns.
+Computes a symmetric matrix of MI scores between all pairs of feature columns. The
+parameters are those of `select_features_by_mutual_information`.
 
 ### Returns
 
@@ -116,11 +124,16 @@ select_features_by_mrmr(
     *,
     target_type: str | None = None,
     sample: float = 1.0,
+    random_state: int | np.random.Generator | np.random.RandomState | None = None,
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
     backend: str = "multiprocessing",
     return_scores: bool = False,
+    binning: str | None = None,
+    n_bins: int | str | None = None,
+    bias_correction: str | None = None,
+    discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray
 ```
 
@@ -135,6 +148,20 @@ ranking = select_features_by_mrmr(X, y, target_type="binary")
 ```
 
 This returns an array of feature indices in the order they should be selected.
+
+## Parallel runs
+
+`n_jobs` starts worker processes. On Windows, on macOS and, from Python 3.14 on, on Linux,
+each worker imports your main script again. A script that calls pymutualinfo at the top
+level then starts workers from its workers and can hang. Put the call behind the usual
+guard:
+
+```python
+if __name__ == "__main__":
+    scores = select_features_by_mutual_information(X, y, n_jobs=4)
+```
+
+Notebooks do not need this.
 
 ## Estimator options
 

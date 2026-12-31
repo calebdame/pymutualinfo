@@ -687,7 +687,7 @@ Yes, wherever features differ in shape.
 
 | To get | Use |
 |---|---|
-| The previous behaviour exactly | `binning="fd", bias_correction="shuffle"` |
+| The scores of version 0.1 (exactly, for columns without missing values) | `binning="fd", bias_correction="shuffle"` |
 | More accurate absolute MI | `n_bins="accurate"` (see [Accurate mode](#accurate-mode-for-absolute-values)) |
 | Nominal integer columns (IDs, codes) kept as categories | `discrete_features=[...]` |
 | Slightly better CMIM at about 4x the cost | `bias_correction="shuffle_mean"` |

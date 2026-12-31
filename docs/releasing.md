@@ -24,12 +24,12 @@ Connect), so no API token is stored in the repository.
 1. Set `version` in `pyproject.toml` (and the `__version__` fallback in
    `pymutualinfo/__init__.py`) and move the `## Unreleased` entries in
    `CHANGELOG.md` under a `## <version> (<date>)` heading; merge to `main`.
-2. Tag the merge commit and push the tag:
+2. Tag the merge commit with the new version and push the tag:
 
    ```bash
    git checkout main && git pull
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v<version>
+   git push origin v<version>
    ```
 
 3. The workflow checks that the tag matches the `pyproject.toml` version,
