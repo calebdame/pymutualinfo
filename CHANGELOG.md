@@ -8,6 +8,11 @@
   alone, such as XOR, rings or stripes, in tables with thousands of columns. It assumes no
   shape. Each pair comes with a label (`"only together"` or `"better together"`), its joint
   and single MI, and a p-value that accounts for the whole search.
+- `mutual_information_test` returns the score, a p-value and a p-value adjusted for the number of
+  features (Holm or Benjamini-Hochberg) for every feature, as a DataFrame. The p-values refer to
+  all permutations of the target and stay valid for columns with many rare levels, rare
+  classes, missing values and small tables, and cover the choice of the score between
+  several bin counts and categories. See `docs/significance.md`.
 - `ksg_mutual_information`: the nearest-neighbour (KSG) estimator with the numbers of
   scikit-learn's `mutual_info_regression` and `mutual_info_classif` (difference about
   1e-14 nats for the same data, options and seed; checked against scikit-learn 1.2 to
