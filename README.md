@@ -88,8 +88,25 @@ pipe = Pipeline([
 pipe.fit(X, y)
 ```
 
-They support `get_feature_names_out` and `set_output(transform="pandas")`. Given a polars
-DataFrame, `transform` returns one.
+They support `get_support`, `get_feature_names_out` and `set_output(transform="pandas")`;
+`scores_` holds the MI of every column. Given a polars DataFrame, `transform` returns one.
+
+A selector returns the chosen columns as they are. `encoding` only affects the scores, so
+string columns still need encoding for a model that takes numbers:
+
+```python
+from sklearn.compose import make_column_selector, make_column_transformer
+from sklearn.preprocessing import OneHotEncoder
+
+pipe = Pipeline([
+    ("select", CMIMSelector(k_features=20, target_type="binary", encoding="label")),
+    ("encode", make_column_transformer(
+        (OneHotEncoder(handle_unknown="ignore"), make_column_selector(dtype_exclude="number")),
+        remainder="passthrough",
+    )),
+    ("model", LogisticRegression()),
+])
+```
 
 ## Choosing settings
 

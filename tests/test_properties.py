@@ -1,12 +1,13 @@
 """Property-based tests for low-level helpers."""
 
 import numpy as np
+from sklearn.metrics import mutual_info_score
 from hypothesis import given, settings, strategies as st
 from hypothesis.extra.numpy import arrays
 
 from pymutualinfo.feature_selection import _encode_pair, select_features_by_jmi
 from pymutualinfo.feature_selection import select_features_by_cmim
-from pymutualinfo.mutual_information import _mi_discrete, _mi_discrete_counter
+from pymutualinfo.mutual_information import _mi_discrete
 from pymutualinfo.utils import discretize
 
 _labels = st.one_of(
@@ -32,9 +33,11 @@ def test_encode_pair_is_injective(pair):
 
 
 @given(_pairs())
-def test_vectorized_mi_matches_counter_reference(pair):
+def test_plug_in_mi_matches_scikit_learn(pair):
     a, b = pair
-    assert np.isclose(_mi_discrete(a, b), _mi_discrete_counter(a, b))
+    assert np.isclose(
+        _mi_discrete(a, b, correction="none"), len(a) * mutual_info_score(a, b), atol=1e-9
+    )
 
 
 @settings(max_examples=50)

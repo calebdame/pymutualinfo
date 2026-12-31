@@ -1,6 +1,8 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
+import pytest
 
+from pymutualinfo import select_features_by_mutual_information
 from pymutualinfo.encoding import encode_features
 
 
@@ -50,3 +52,15 @@ def test_invalid_input_type_raises():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_frequency_encoding_scores_tell_categories_of_equal_size_apart():
+    rng = np.random.default_rng(0)
+    order = rng.permutation(1_000)
+    X = pd.DataFrame({"town": np.repeat([f"t{i:02d}" for i in range(20)], 50)[order]})
+    y = np.repeat(np.arange(20) % 2, 50)[order]
+    label = select_features_by_mutual_information(X, y, encoding="label")
+    frequency = select_features_by_mutual_information(X, y, encoding="frequency")
+    assert frequency == pytest.approx(label, abs=1e-12) and label[0] > 0.6
+    encoded, _ = encode_features(X, method="frequency")
+    assert np.all(encoded == 0.05)  # the public encoder returns plain frequencies

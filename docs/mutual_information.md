@@ -51,7 +51,7 @@ Scores each feature column against a target vector and returns the MI values. St
 |------|------|-------------|
 | `features` | `pandas.DataFrame`, `polars.DataFrame` or `numpy.ndarray` | Input feature matrix. |
 | `target` | `pandas.Series`, `polars.Series` or `numpy.ndarray` | Target values corresponding to each row of `features`. |
-| `target_type` | `"binary"`, `"classification"`, `"continuous"` or `"regression"` | Indicates the type of `target`. Defaults to `"binary"`. |
+| `target_type` | `"binary"`, `"classification"`, `"continuous"` or `"regression"` | Whether the target holds class labels (the first two) or a numeric quantity (the last two). Defaults to `"binary"`; a numeric target with more than two values then raises a warning, because the scores of a regression target are wrong without it. |
 | `n_jobs` | `int` | Number of threads. Use `-1` for half of available CPUs. The scores do not depend on it. |
 | `verbose` | `bool` | Display a progress bar when `True`. |
 | `sample` | `float` | Randomly sample this fraction of rows before computing MI. Must lie in `(0, 1]`. |
@@ -351,12 +351,13 @@ zero-inflated target, score that question separately with a class target.
 
 ### Integer columns
 
-An integer-valued column may be ordinal (counts, amounts: rank bins keep the signal) or
-nominal (codes, IDs: rank bins mix unrelated codes). With `discrete_features="auto"`, an
-integer column with more distinct values than bins is used as categories if its values
+An integer column may be ordinal (counts, amounts: rank bins keep the signal) or nominal
+(codes, IDs: rank bins mix unrelated codes). With `discrete_features="auto"`, a column with
+more distinct values than bins is used as categories if its values
 pass the same two conditions: more information than its bins at error rate `refine_alpha`,
 and a larger bias-corrected MI. Nearly unique amounts can pass the test, but their table is
-too sparse to show what they know, so they stay binned.
+too sparse to show what they know, so they stay binned. The rule looks at repeated values, not
+at the data type: codes stored as floats, or scaled by any factor, get the same score.
 
 - The error rate is per column, so the score of a column never depends on the other
   columns. In a table with thousands of integer columns, a few noise columns become
@@ -365,7 +366,7 @@ too sparse to show what they know, so they stay binned.
 - A weak nominal column at small n is binned and scores low. List it in
   `discrete_features` if you know it is nominal, or raise `refine_alpha`.
 - `pairwise_mutual_information` has no target, so it tests each pair.
-- `binning="fd"` never bins integers.
+- `binning="fd"` never bins integers and has no such test.
 
 `bias_correction` (see `pymutualinfo.mutual_information.BIAS_CORRECTIONS`):
 

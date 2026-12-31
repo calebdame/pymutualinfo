@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Callable, Iterable, Tuple, Dict
+from typing import TYPE_CHECKING, Callable, Iterable
 
 import numpy as np
 import pandas as pd
@@ -133,15 +132,10 @@ def _check_alpha(refine_alpha: float) -> float:
     return float(refine_alpha)
 
 
-def _is_integer_valued(column: np.ndarray) -> bool:
-    values = column[~np.isnan(column)]
-    return values.size > 0 and np.array_equal(values, np.round(values))
-
-
 def _categories_win(
     binned: np.ndarray, raw: np.ndarray, target: np.ndarray, alpha: float
 ) -> bool:
-    """Whether the raw values of an integer column say more about *target* than its bins.
+    """Whether the raw values of a column say more about *target* than its bins.
 
     Two conditions, on codes of the column's rank bins, its values and the target:
     the values must be informative within the bins, by a test with error rate *alpha*
@@ -179,6 +173,12 @@ class _View(dict):
     coded: tuple[np.ndarray, int] | None = None
     #: The view of the first bins, if this one is finer.
     first: "_View | None" = None
+
+
+def _repeats(column: np.ndarray) -> bool:
+    """Whether some value occurs more than once. Without repeats no value can be a category."""
+    values = np.sort(column[~np.isnan(column)])
+    return bool(np.any(values[1:] == values[:-1]))
 
 
 def _refined_view(
@@ -244,12 +244,11 @@ def _column_views(
 
     Columns selected by *discrete_features* are categories. The others start with the
     bins of *bin_kwargs*; :func:`_refined_view` may choose one of the finer resolutions
-    *factors*. With the default ``discrete_features="auto"``, an integer column with more
-    distinct values than bins may be ordinal (counts, amounts) or nominal (codes, IDs):
+    *factors*. With the default ``discrete_features="auto"``, a column with repeated values
+    and more of them than bins may be ordinal (counts, amounts) or nominal (codes, IDs):
     binning its ranks helps the first and destroys the second. :func:`_categories_win`
-    decides by the target. Without a target (pairwise MI) nothing is refined and the
-    choice for integer columns is made per pair. The legacy ``"fd"`` rule never bins
-    integers, so there is nothing to choose.
+    decides by the target. Without a target (pairwise MI) nothing is refined and this
+    choice is made per pair. The legacy ``"fd"`` rule has its own treatment of integers.
     """
     mask = _discrete_mask(features, discrete_features, encoding)
     explicit = not (
@@ -268,7 +267,7 @@ def _column_views(
         view: dict = bin_kwargs
         if target_codes is not None and factors and alpha > 0:
             view = _refined_view(col, bin_kwargs, target_codes, null, alpha, factors)
-        if not choose or not _is_integer_valued(col):
+        if not choose or not _repeats(col):
             return view
         binned, n_binned = getattr(view, "coded", None) or discretize_codes(col, **view)[:2]
         raw, n_raw, _ = discretize_codes(col, **_CATEGORICAL)
@@ -351,6 +350,7 @@ def _prepare_inputs(
     if np.ndim(features) != 2:
         raise ValueError("features must be 2-dimensional (n_samples, n_features)")
 
+    type_given = target_type is not None
     target_type = target_type or "binary"
     if target_type not in _VALID_TARGET_TYPES:
         raise ValueError(f"target_type must be one of {sorted(_VALID_TARGET_TYPES)}")
@@ -391,6 +391,12 @@ def _prepare_inputs(
             n_values = len(_factorize(target_copy)[0])
             if n_values > max(2, len(target_copy) // 2):
                 problem = f"{n_values} distinct values in {len(target_copy)} rows"
+            elif n_values > 2 and not type_given:
+                warn_user(
+                    f"target_type was not given and the target holds {n_values} distinct "
+                    "numbers; each is treated as a class. Pass target_type='classification' "
+                    "to confirm that, or 'continuous' for a numeric target."
+                )
         if problem:
             warn_user(
                 f"target has {problem} but target_type={target_type!r}; "
@@ -412,7 +418,7 @@ def _prepare_inputs(
             target_copy = target_copy[idx]
 
     if encoding is not None:
-        features_copy, _ = encode_frame(features_copy, encoding)
+        features_copy, _ = encode_frame(features_copy, encoding, distinct=True)
 
     features_array = to_matrix(features_copy)
     if not allow_missing:
@@ -453,41 +459,6 @@ def _encode_target(
         target = discretize(np.asarray(target, dtype=np.float64), **(binning or {}))
     _, codes = np.unique(target, return_inverse=True)
     return codes.reshape(-1).astype(np.float64)
-
-
-def _mi_discrete_counter(
-    feature: np.ndarray,
-    target: np.ndarray,
-    *,
-    precomputed_log_prob_target: Dict[int | float, float] | None = None,
-) -> float:
-    """Return the bias-corrected MI between two discrete arrays using Counters."""
-
-    def calc_mi(
-        joint_counts: Counter[Tuple[int | float, int | float]],
-        log_prob_feature: Dict[int | float, float],
-        log_prob_target: Dict[int | float, float],
-    ) -> float:
-        return sum(
-            count * (np.log(count) - log_prob_feature[x] - log_prob_target[y])
-            for (x, y), count in joint_counts.items()
-        )
-
-    joint_original = Counter(zip(feature, target))
-    rng = np.random.default_rng(0)
-    shuffled = rng.permutation(target)
-    joint_shuffled = Counter(zip(feature, shuffled))
-
-    log_prob_feature = {x: np.log(c) for x, c in Counter(feature).items()}
-    log_prob_target = (
-        {y: np.log(c) for y, c in Counter(target).items()}
-        if precomputed_log_prob_target is None
-        else precomputed_log_prob_target
-    )
-
-    mi = calc_mi(joint_original, log_prob_feature, log_prob_target)
-    bias = calc_mi(joint_shuffled, log_prob_feature, log_prob_target)
-    return mi - bias
 
 
 BIAS_CORRECTIONS = (
@@ -545,11 +516,10 @@ def _entropy_jackknife(counts: np.ndarray, n: int) -> float:
     return float(n * h - (n - 1) * h_dot)
 
 
-def _mi_discrete_vectorized(
+def _mi_discrete(
     feature: np.ndarray,
     target: np.ndarray,
     *,
-    precomputed_log_prob_target: Dict[int | float, float] | None = None,
     correction: str = "shuffle",
 ) -> float:
     """Return ``n`` times the bias-corrected MI (nats) of two discrete arrays.
@@ -582,11 +552,7 @@ def _mi_discrete_vectorized(
     n = f_idx.size
 
     count_f = np.bincount(f_idx)
-    if precomputed_log_prob_target is None:
-        count_t = np.bincount(t_idx, minlength=n_t)
-    else:
-        log_prob_target = np.array([precomputed_log_prob_target[v] for v in uniq_t])
-        count_t = np.rint(np.exp(log_prob_target)).astype(np.int64)
+    count_t = np.bincount(t_idx, minlength=n_t)
 
     f_offset = f_idx.astype(np.int64) * n_t
     dense = len(uniq_f) * n_t <= dense_limit(n)
@@ -653,7 +619,7 @@ def _corrected_mi(
     ``permuted(r, which)`` returns *xlogx* of the tables at positions *which* after the
     ``r``-th fixed permutation of one variable, and ``expected()`` the exact mean of
     *xlogx* over all permutations. *correction* is one of the corrections
-    of :func:`_mi_discrete_vectorized` outside :data:`_TABLE_CORRECTIONS`.
+    of :func:`_mi_discrete` outside :data:`_TABLE_CORRECTIONS`.
     """
     xlogx = np.asarray(xlogx, dtype=np.float64)
     everything = np.arange(xlogx.size)
@@ -748,10 +714,6 @@ def _batch_mi(
         permuted,
         expected,
     )
-
-
-# Default implementation uses the faster vectorized approach
-_mi_discrete = _mi_discrete_vectorized
 
 
 def _column_codes(column: np.ndarray, binning: dict | None) -> tuple[np.ndarray, int] | None:

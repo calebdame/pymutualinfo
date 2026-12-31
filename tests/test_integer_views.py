@@ -163,3 +163,15 @@ def test_unique_ids_score_low_under_every_correction():
         # As categories, unique IDs would look like ~log 2 nats without a sparse-safe correction.
         score = select_features_by_mutual_information(noise_ids, y, bias_correction=correction)
         assert score[0] < 0.05
+
+
+def test_scores_do_not_depend_on_the_scale_of_repeated_values():
+    rng = np.random.default_rng(20)
+    codes = rng.integers(0, 20, 2_000)
+    y = (rng.random(2_000) < np.where(codes % 2 == 0, 0.8, 0.2)).astype(int)
+    X = np.column_stack([codes, codes * 0.5, 3 - codes / 7])
+    scores = select_features_by_mutual_information(X, y)
+    assert scores[0] > 0.15
+    np.testing.assert_allclose(scores, scores[0], atol=1e-12)
+    pairs = pairwise_mutual_information(np.column_stack([X, y]))[:3, 3]
+    np.testing.assert_allclose(pairs, pairs[0], atol=1e-12)

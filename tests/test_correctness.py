@@ -1,12 +1,12 @@
 """Numerical correctness checks against analytic values and reference estimators."""
 
 import numpy as np
+from sklearn.metrics import mutual_info_score
 import pytest
 from sklearn.metrics import mutual_info_score
 
 from pymutualinfo.mutual_information import (
     _mi_discrete,
-    _mi_discrete_counter,
     select_features_by_mutual_information,
     pairwise_mutual_information,
 )
@@ -59,15 +59,6 @@ def test_mi_is_invariant_to_relabelling():
     assert np.isclose(base, relabelled)
 
 
-def test_counter_and_vectorized_agree_on_random_inputs():
-    rng = np.random.default_rng(3)
-    for _ in range(5):
-        k1, k2 = rng.integers(1, 20, 2)
-        x = rng.integers(0, k1, 400)
-        y = rng.integers(0, k2, 400)
-        assert np.isclose(_mi_discrete(x, y), _mi_discrete_counter(x, y))
-
-
 def test_constant_feature_scores_zero():
     rng = np.random.default_rng(4)
     X = np.column_stack([np.full(100, 3.5), rng.normal(size=100)])
@@ -100,11 +91,12 @@ def test_pairwise_matrix_has_zero_diagonal_and_detects_duplicates():
 
 def test_high_cardinality_uses_sparse_counts_and_matches_reference():
     # A dense 20k x 20k joint table would need ~3 GB; the sparse path must be
-    # used and agree with the Counter reference implementation.
+    # used and agree with scikit-learn's.
     rng = np.random.default_rng(7)
     x = rng.integers(0, 20_000, 20_000)
     y = rng.integers(0, 20_000, 20_000)
-    assert np.isclose(_mi_discrete(x, y), _mi_discrete_counter(x, y))
+    expected = 20_000 * mutual_info_score(x, y)
+    assert np.isclose(_mi_discrete(x, y, correction="none"), expected)
 
 
 def test_large_integer_ids_are_not_merged_by_float_precision():

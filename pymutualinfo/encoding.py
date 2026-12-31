@@ -9,9 +9,14 @@ from ._polars import as_pandas
 
 
 def encode_frame(
-    features: pd.DataFrame | np.ndarray, method: str = "label"
+    features: pd.DataFrame | np.ndarray, method: str = "label", *, distinct: bool = False
 ) -> Tuple[pd.DataFrame, Dict[str, "LabelEncoder | Dict[str, float]"]]:
-    """Copy of *features* with its categorical columns encoded, and the encoders."""
+    """Copy of *features* with its categorical columns encoded, and the encoders.
+
+    Categories with the same frequency get the same code with ``method="frequency"``.
+    With *distinct* they are told apart in the last digits (far below ``1 / n``), so
+    that a score does not merge them.
+    """
     # scikit-learn is imported lazily: importing it costs about 0.3 s, which
     # every worker process of a parallel run would otherwise pay.
     from sklearn.preprocessing import LabelEncoder
@@ -38,7 +43,10 @@ def encode_frame(
                 codes = encoder.fit_transform(text)
             elif method == "frequency":
                 encoder = text.value_counts(normalize=True).to_dict()
-                codes = text.map(encoder).to_numpy()
+                codes = text.map(encoder).to_numpy(dtype=np.float64)
+                if distinct:
+                    rank = {name: i for i, name in enumerate(sorted(encoder))}
+                    codes = codes * (1.0 + 2.0**-40 * text.map(rank).to_numpy(dtype=np.float64))
             else:
                 raise ValueError("method must be 'label' or 'frequency'")
             encoders[name] = encoder

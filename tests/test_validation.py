@@ -151,3 +151,15 @@ def test_continuous_integer_target_without_target_type_warns():
         warnings.simplefilter("error")
         select_features_by_mutual_information(X, price, target_type="continuous")
         select_features_by_mutual_information(X, np.arange(100) % 30, target_type="classification")
+
+
+def test_numeric_target_with_more_than_two_values_needs_a_target_type():
+    X, _ = _data()
+    counts = np.arange(100) % 40
+    with pytest.warns(UserWarning, match="target_type was not given.*40 distinct"):
+        select_features_by_mutual_information(X, counts)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        select_features_by_mutual_information(X, counts, target_type="classification")
+        select_features_by_mutual_information(X, np.where(counts > 20, "a", "b"))
+        select_features_by_mutual_information(X, counts > 20)

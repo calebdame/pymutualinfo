@@ -23,7 +23,7 @@ from .mutual_information import (
     _unclipped_scores,
     select_features_by_mrmr,
 )
-from .feature_selection import select_features_by_cmim, select_features_by_jmi
+from .feature_selection import _jmi, select_features_by_cmim
 
 # scikit-learn 1.6 renamed the argument.
 _ALLOW_NAN = (
@@ -72,6 +72,9 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
     ranking_ : ndarray
         Column indices, best first. With ``k_features``, the mRMR, CMIM and JMI
         selectors rank only that many columns.
+    scores_ : ndarray
+        MI of every column with the target in nats, in column order. The rankers also
+        weigh redundancy, so their ranking does not follow these scores alone.
     k_features_ : int
         Number of columns that ``transform`` returns.
     n_features_in_ : int
@@ -113,7 +116,8 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
         self.refine_alpha = refine_alpha
         self.refine_factors = refine_factors
 
-    def _select(self, X, y):
+    def _select(self, X, y) -> tuple[np.ndarray, np.ndarray]:
+        """Ranking, best first, and the MI of every column with the target."""
         raise NotImplementedError
 
     def __sklearn_tags__(self):  # scikit-learn >= 1.6
@@ -152,8 +156,9 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
             self.feature_names_in_ = names
         elif hasattr(self, "feature_names_in_"):
             del self.feature_names_in_
-        ranking = self._select(X, y)
+        ranking, scores = self._select(X, y)
         self.ranking_ = np.asarray(ranking)
+        self.scores_ = np.maximum(scores, 0.0)
         n_ranked = int(self.ranking_.shape[0])
         if self.k_features is None:
             self.k_features_ = n_ranked
@@ -363,14 +368,14 @@ class FastMISelector(_BaseSelector):
             )
         # Stable, so tied columns keep their order as in the other rankers; scores
         # closer than the tolerance are tied.
-        return np.argsort(-np.round(scores / TIE_TOLERANCE), kind="stable")
+        return np.argsort(-np.round(scores / TIE_TOLERANCE), kind="stable"), scores
 
 
 class MRMRSelector(_BaseSelector):
     """Select features using the mRMR criterion."""
 
     def _select(self, X, y):
-        return select_features_by_mrmr(
+        ranking, scores, _ = select_features_by_mrmr(
             X,
             y,
             target_type=self.target_type,
@@ -387,7 +392,9 @@ class MRMRSelector(_BaseSelector):
             refine_alpha=self.refine_alpha,
             refine_factors=self.refine_factors,
             k_features=self.k_features,
+            return_scores=True,
         )
+        return ranking, scores
 
 
 class CMIMSelector(_BaseSelector):
@@ -433,7 +440,7 @@ class CMIMSelector(_BaseSelector):
         self.min_redundancy = min_redundancy
 
     def _select(self, X, y):
-        return select_features_by_cmim(
+        ranking, scores, _ = select_features_by_cmim(
             X,
             y,
             target_type=self.target_type,
@@ -452,14 +459,16 @@ class CMIMSelector(_BaseSelector):
             min_relevance=self.min_relevance,
             min_redundancy=self.min_redundancy,
             k_features=self.k_features,
+            return_scores=True,
         )
+        return ranking, scores
 
 
 class JMISelector(_BaseSelector):
     """Select features using the JMI criterion."""
 
     def _select(self, X, y):
-        return select_features_by_jmi(
+        ranking, _, scores = _jmi(
             X,
             y,
             target_type=self.target_type,
@@ -477,3 +486,4 @@ class JMISelector(_BaseSelector):
             refine_factors=self.refine_factors,
             k_features=self.k_features,
         )
+        return ranking, scores

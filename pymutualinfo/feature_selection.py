@@ -295,6 +295,47 @@ def select_features_by_jmi(
         it reached when the ranking stopped.
     """
 
+    ranking, scores, _ = _jmi(
+        features,
+        target,
+        target_type=target_type,
+        sample=sample,
+        random_state=random_state,
+        encoding=encoding,
+        n_jobs=n_jobs,
+        verbose=verbose,
+        binning=binning,
+        n_bins=n_bins,
+        bias_correction=bias_correction,
+        discrete_features=discrete_features,
+        refine_alpha=refine_alpha,
+        refine_factors=refine_factors,
+        k_features=k_features,
+        backend=backend,
+    )
+    return (ranking, scores) if return_scores else ranking
+
+
+def _jmi(
+    features,
+    target,
+    *,
+    target_type,
+    sample,
+    random_state,
+    encoding,
+    n_jobs,
+    verbose,
+    binning,
+    n_bins,
+    bias_correction,
+    discrete_features,
+    refine_alpha,
+    refine_factors,
+    k_features,
+    backend,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Ranking, JMI scores and the MI of every column with the target."""
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs, backend)
@@ -337,9 +378,7 @@ def select_features_by_jmi(
                 scores[rest] += _joint_mi_with_target(ranker, rest, best_idx)
 
     ranking = np.array(selected, dtype=np.intp)
-    if return_scores:
-        return ranking, scores
-    return ranking
+    return ranking, scores, ranker.relevance
 
 
 def pairwise_interaction_information(
