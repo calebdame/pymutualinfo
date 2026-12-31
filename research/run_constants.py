@@ -4,6 +4,12 @@
 benchmark (``main``) and the mixed-cardinality benchmark (``mixed``). ``--data
 validation`` uses :mod:`research.validation`.
 
+Decision rule, written down before the validation data was scored: the tuning data
+favours error rate 0.01 and 3 starting bins. ``adaptive 0.01, from 3`` replaces the
+fixed bin count if it beats ``test 0.01`` in Spearman on the validation data with a 95%
+interval above 0; otherwise ``test 0.01`` is the new default. A derived rule replaces a
+tuned one unless its interval lies below 0.
+
 Usage::
 
     python -m research.run_constants --data tuning|validation [--preset ci|full]
@@ -40,7 +46,23 @@ CONFIGS = {
         "0.15n^2/5", "0.2n^2/5", "0.3n^2/5")},
     **{f"adaptive {a}, from {s}": dict(NEW, adaptive=a, start=s)
        for a in (0.05, 0.01, 0.001) for s in (3, 4)},
+    **{f"adaptive {a}, from {s}": dict(NEW, adaptive=a, alpha=a, start=s)
+       for a in (0.05, 0.01) for s in (2, 3)},
+    **{f"adaptive 0.01, from 3, target {b}": dict(NEW, adaptive=0.01, start=3, target_bins=b)
+       for b in ("k=3", "k=5", "k=8", "cbrt", "balance:0.03")},
 }
+
+
+def noise_task(n, seed, names):
+    """Does an integer noise column with many levels outrank a weak real feature?"""
+    rng = np.random.default_rng([7, n, seed])
+    y = rng.integers(0, 2, n)
+    X = np.column_stack([rng.normal(size=n) + 0.12 * y, rng.integers(0, max(40, n // 4), n)]).astype(float)
+    out = []
+    for name in names:
+        weak, noise = score(X, y, "classification", **CONFIGS[name])
+        out.append(dict(n=n, config=name, wins=float(noise > weak)))
+    return out
 
 
 def load(data, source, n, seed):
@@ -102,7 +124,7 @@ def main(argv=None):
     ap.add_argument("--data", choices=["tuning", "validation"], default="tuning")
     ap.add_argument("--preset", choices=["ci", "full"], default="ci")
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--configs", help="comma-separated subset")
+    ap.add_argument("--configs", help="subset, separated by semicolons")
     args = ap.parse_args(argv)
     os.environ["OMP_NUM_THREADS"] = "1"
     names = args.configs.split(";") if args.configs else list(CONFIGS)
@@ -122,6 +144,11 @@ def main(argv=None):
             table = paired(part, metric, names[0]).reindex(names)
             table = table.join(part.pivot_table(index="config", columns="n", values=metric))
             print(f"\n{label}: {metric}\n{table.round(4).to_string()}")
+    if args.data == "tuning":
+        sizes = (500, 2000, 5000, 20000) if args.preset == "full" else (500,)
+        out = Parallel(n_jobs=args.jobs)(delayed(noise_task)(n, s, names) for n in sizes for s in range(400))
+        wins = pd.DataFrame([r for rs in out for r in rs]).pivot_table(index="config", columns="n", values="wins")
+        print(f"\ninteger noise beats a weak feature\n{wins.reindex(names).round(3).to_string()}")
     print(rows.groupby("config").seconds.mean().reindex(names).round(3).to_string())
     print(f"{len(tasks)} datasets in {time.perf_counter() - t0:.0f}s")
 

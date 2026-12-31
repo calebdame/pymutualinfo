@@ -155,6 +155,8 @@ BIN_RULES = {
     "cbrt": lambda n, ky: np.ceil(n ** (1 / 3)),
     "k=4": lambda n, ky: 4,
     "k=8": lambda n, ky: 8,
+    "k=3": lambda n, ky: 3,
+    "k=5": lambda n, ky: 5,
 }
 
 
@@ -176,12 +178,13 @@ for _c in (0.15, 0.2, 0.3):
 
 
 def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="chi2:3",
-          max_categories=32, alpha=0.01, adaptive=None, start=3):
+          max_categories=32, alpha=0.01, adaptive=None, start=3, target_bins=None):
     """Bias-corrected MI of every column under one combination of rules.
 
     *integers*: ``"chi2:c"`` (current rule), ``"test"`` (refinement test at *alpha*),
     ``"binned"``. *adaptive*: error rate for doubling the bins of a column while the
-    finer bins are informative, starting from *start* bins.
+    finer bins are informative, starting from *start* bins. *target_bins*: rule for a
+    continuous target if it differs from *bins*.
     """
     from pymutualinfo.mutual_information import _category_view_wins, _mi_discrete
 
@@ -189,7 +192,7 @@ def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="c
     if target_type == "continuous":
         ky = None
         k = int(BIN_RULES[bins](n, None))
-        dy = quantile_codes(np.asarray(y, float), k)
+        dy = quantile_codes(np.asarray(y, float), int(BIN_RULES[target_bins or bins](n, None)))
     else:
         dy = _codes(y)
         ky = int(dy.max()) + 1
