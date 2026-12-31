@@ -17,6 +17,14 @@ the estimate got worse. ``test`` now also needs the larger estimate. Because tha
 was made after looking at the validation data, the final comparison uses fresh draws
 (``--confirm``, seeds 20-59).
 
+Bin count, decided on the tuning data (``main``, ``mixed`` and the new ``fine`` scenario)
+before the held-back data was scored: ``refine x2, x4, x8``. It keeps the count
+``half_cbrt`` unless 2, 4 or 8 times as many bins are informative within the first bins
+(error rate 0.01, shared) and have the larger corrected MI. It becomes the default if, on
+the held-back data (``--data holdout``, run once), its 95% interval against ``test 0.01``
+stays above -0.005 in Spearman for the smooth shapes and lies above 0 for the fine ones,
+and if real datasets do not get significantly worse. Otherwise the single count stays.
+
 Usage::
 
     python -m research.run_constants --data tuning|validation [--preset ci|full]
