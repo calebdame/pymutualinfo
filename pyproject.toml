@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pymutualinfo"
-version = "0.3.0"
+version = "0.4.0"
 description = "Fast mutual information estimation and MI-based feature selection (mRMR, CMIM, JMI) for tabular data"
 readme = "README.md"
 license = "BSD-3-Clause"

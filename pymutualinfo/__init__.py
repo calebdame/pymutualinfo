@@ -22,7 +22,7 @@ from .significance import mutual_information_test
 try:
     __version__ = _version("pymutualinfo")
 except _PackageNotFoundError:  # running from a source checkout
-    __version__ = "0.3.0"
+    __version__ = "0.4.0"
 
 _SELECTORS = {"FastMISelector", "MRMRSelector", "CMIMSelector", "JMISelector"}
 

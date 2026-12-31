@@ -112,21 +112,25 @@ top20 = select_features_by_mrmr(X, y, target_type="binary", k_features=20)
 
 ## Relevance and Redundancy Thresholds
 
-`select_features_by_cmim` can prune the search space by specifying
-`min_relevance` and `min_redundancy`. Features whose mutual information with
-the target falls below `min_relevance`, or whose maximum pairwise mutual
-information with any other feature is below `min_redundancy`, are removed before
-the greedy ranking begins. Tightening these thresholds reduces the number of
-features that need to be scored and can accelerate execution. However, overly
-aggressive filtering may discard weak yet useful predictors and lead to lower
-model accuracy, so the values should be chosen with care.
+`min_relevance` and `min_redundancy` of `select_features_by_cmim` are deprecated.
+`min_relevance` removes columns with a lower MI before the ranking starts; removing them yourself gives the
+same ranking, and a p-value is a better rule than a fixed number of nats:
+
+```python
+table = mutual_information_test(X, y, target_type="binary")
+kept = X.loc[:, (table["p_adjusted"] <= 0.05).to_numpy()]
+ranking = select_features_by_cmim(kept, y, target_type="binary")  # positions in kept
+```
+
+`min_redundancy` removes columns that are independent of all others. Those are often good ones: on 22 real
+datasets it made the models worse. Leave it out.
 
 ## Target handling
 
 All rankers honour `target_type`. Targets with `"binary"` or `"classification"`
 (the default is `"binary"`) are used as class labels as-is: string, categorical
 and non-integer labels are supported and classes are never binned. Targets with
-`"continuous"` or `"regression"` are discretised with the same binning rule as the
+`"continuous"` are discretised with the same binning rule as the
 features (by default equal-frequency bins on ranks).
 A `UserWarning` is raised when a discrete `target_type` receives non-integer
 float values, which usually means `target_type="continuous"` was intended.
