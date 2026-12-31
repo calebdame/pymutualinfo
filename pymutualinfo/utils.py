@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .binning import bin_codes, safe_scale
+from ._kernel import code_dtype, factorize
+from .binning import EQUAL_FREQUENCY_METHODS, bin_codes, rank_bin_codes, safe_scale
 
 
 def discretize(
@@ -107,3 +108,37 @@ def discretize_with_missing(values: np.ndarray, **kwargs) -> np.ndarray:
     out[~mask] = codes.reshape(-1)
     out[mask] = codes.max() + 1 if codes.size else 0
     return out
+
+
+def discretize_codes(
+    values: np.ndarray,
+    method: str = "fd",
+    n_bins: int | str | None = None,
+    *,
+    max_bins: int | str | None = None,
+    max_categories: int | None = None,
+) -> tuple[np.ndarray, int, int]:
+    """Discretize a float column into dense codes; NaN is a category of its own.
+
+    Returns the codes ``0..k-1`` as small integers, ``k``, and whether the column
+    has no, one or more distinct non-missing values (0, 1 or 2). The codes split the
+    rows exactly as :func:`discretize_with_missing` does and are numbered in ascending
+    order of its labels. For the equal-frequency rules the column is sorted once; the
+    other rules go through :func:`discretize_with_missing`.
+    """
+    values = np.asarray(values)
+    if method in EQUAL_FREQUENCY_METHODS and values.dtype == np.float64 and values.ndim == 1:
+        codes, levels, n_unique = rank_bin_codes(
+            values,
+            n_bins,
+            separate_point_masses=(method == "hybrid"),
+            max_categories=max_categories,
+        )
+        return codes, levels, min(n_unique, 2)
+    observed = values[~np.isnan(values)] if np.issubdtype(values.dtype, np.floating) else values
+    labels = discretize_with_missing(
+        values, method=method, n_bins=n_bins, max_bins=max_bins, max_categories=max_categories
+    )
+    levels, codes = factorize(labels)
+    spread = 0 if observed.size == 0 else 1 if observed.min() == observed.max() else 2
+    return codes.astype(code_dtype(len(levels))), len(levels), spread

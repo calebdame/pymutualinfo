@@ -31,6 +31,25 @@ def code_dtype(n_levels: int) -> type:
     return np.uint32
 
 
+def factorize(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``np.unique(values, return_inverse=True)``, in O(n) for small-range integers."""
+    values = np.asarray(values)
+    if values.size and values.dtype.kind in "iu":
+        lo = int(values.min())
+        span = int(values.max()) - lo + 1
+        if span <= max(4 * values.size, 1 << 16):
+            # Subtract in a type that cannot overflow: int64 holds every
+            # difference of narrow integers, and unsigned values are >= lo.
+            wide = np.uint64 if values.dtype.kind == "u" else np.int64
+            shifted = (values.astype(wide) - wide(lo)).astype(np.int64)
+            present = np.bincount(shifted, minlength=span) > 0
+            uniq = np.flatnonzero(present).astype(wide) + wide(lo)
+            mapping = np.cumsum(present) - 1
+            return uniq.astype(values.dtype), mapping[shifted]
+    uniq, inv = np.unique(values, return_inverse=True)
+    return uniq, inv.reshape(-1)
+
+
 def xlogx_sum(counts: np.ndarray) -> float:
     """Sum of ``c * log(c)`` over the positive *counts*."""
     c = counts[counts > 0].astype(np.float64)

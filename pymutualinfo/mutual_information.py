@@ -13,6 +13,7 @@ from joblib import cpu_count
 from tqdm import tqdm
 
 from ._inputs import needs_encoding, to_float, to_matrix, warn_user
+from ._kernel import factorize as _factorize
 from ._kernel import (
     BLOCK_CODES,
     CodeTable,
@@ -24,7 +25,7 @@ from ._kernel import (
 )
 from ._polars import as_pandas
 from .encoding import encode_frame
-from .utils import discretize, discretize_with_missing
+from .utils import discretize, discretize_codes, discretize_with_missing
 
 if TYPE_CHECKING:
     import polars as pl
@@ -382,25 +383,6 @@ def _encode_target(
         target = discretize(np.asarray(target, dtype=np.float64), **(binning or {}))
     _, codes = np.unique(target, return_inverse=True)
     return codes.reshape(-1).astype(np.float64)
-
-
-def _factorize(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """``np.unique(values, return_inverse=True)``, in O(n) for small-range integers."""
-    values = np.asarray(values)
-    if values.size and values.dtype.kind in "iu":
-        lo = int(values.min())
-        span = int(values.max()) - lo + 1
-        if span <= max(4 * values.size, 1 << 16):
-            # Subtract in a type that cannot overflow: int64 holds every
-            # difference of narrow integers, and unsigned values are >= lo.
-            wide = np.uint64 if values.dtype.kind == "u" else np.int64
-            shifted = (values.astype(wide) - wide(lo)).astype(np.int64)
-            present = np.bincount(shifted, minlength=span) > 0
-            uniq = np.flatnonzero(present).astype(wide) + wide(lo)
-            mapping = np.cumsum(present) - 1
-            return uniq.astype(values.dtype), mapping[shifted]
-    uniq, inv = np.unique(values, return_inverse=True)
-    return uniq, inv.reshape(-1)
 
 
 def _mi_discrete_counter(
@@ -762,12 +744,10 @@ def _column_codes(column: np.ndarray, binning: dict | None) -> tuple[np.ndarray,
     Missing values are a category of their own, so a constant column with some of
     them does not count as constant.
     """
-    mask = np.isnan(column)
-    observed = column[~mask]
-    if observed.size == 0 or (not mask.any() and observed.min() == observed.max()):
+    codes, levels, n_distinct = discretize_codes(column, **(binning or {}))
+    if n_distinct == 0 or (n_distinct == 1 and not np.isnan(column).any()):
         return None
-    levels, codes = _factorize(discretize_with_missing(column, **(binning or {})))
-    return codes.astype(code_dtype(len(levels))), len(levels)
+    return codes, levels
 
 
 def _route_feature_selection(
@@ -834,10 +814,7 @@ def _code_table(
     """
 
     def encode(i: int) -> tuple[np.ndarray, int]:
-        levels, codes = _factorize(
-            discretize_with_missing(features[:, i], **_binning_for(binning, i))
-        )
-        return codes.astype(code_dtype(len(levels))), len(levels)
+        return discretize_codes(features[:, i], **_binning_for(binning, i))[:2]
 
     coded = list((executor.map if executor else map)(encode, range(features.shape[1])))
     return CodeTable(*zip(*coded)) if coded else CodeTable([], [])
