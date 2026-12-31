@@ -13,7 +13,8 @@ pip install pymutualinfo
 ```
 
 Requires Python 3.10 or newer. Dependencies: NumPy, pandas, scikit-learn, joblib and
-tqdm.
+tqdm. polars is optional (`pip install "pymutualinfo[polars]"`) and is only used when you
+pass polars objects.
 
 ## Quick start
 
@@ -24,7 +25,7 @@ scores = select_features_by_mutual_information(X, y, target_type="binary")  # MI
 order = select_features_by_mrmr(X, y, target_type="binary")                  # column indices, best first
 ```
 
-`X` is a pandas DataFrame or a 2-D NumPy array and `y` the target. Use
+`X` is a pandas or polars DataFrame or a 2-D NumPy array and `y` the target. Use
 `target_type="classification"` for multiclass labels and `"continuous"` for regression
 targets.
 
@@ -51,8 +52,9 @@ signals), the default estimator orders features much closer to the true order:
 | Continuous target, low-cardinality integer features | 45-55x |
 | Continuous target, high-cardinality (ID-like) integer features, n = 1e4 | about 900x (0.006 s vs 5.5 s) |
 
-**Takes real-world data as is.** NaN forms its own category, string and categorical
-columns are encoded for you (`encoding="label"` or `"frequency"`), and integer columns
+**Takes real-world data as is.** pandas and polars tables work directly, including
+nullable, date and duration columns. Missing values form their own category, string and
+categorical columns are encoded when you pass `encoding="label"` or `"frequency"`, and integer columns
 are treated as categories or as ordinal values, whichever carries more information.
 scikit-learn's estimators accept neither NaN nor strings.
 
@@ -84,7 +86,8 @@ pipe = Pipeline([
 pipe.fit(X, y)
 ```
 
-They support `get_feature_names_out` and `set_output(transform="pandas")`.
+They support `get_feature_names_out` and `set_output(transform="pandas")`. Given a polars
+DataFrame, `transform` returns one.
 
 ## Choosing settings
 

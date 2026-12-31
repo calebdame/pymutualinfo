@@ -8,11 +8,13 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
+from sklearn import get_config
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.exceptions import NotFittedError
 from sklearn.utils import check_array, check_consistent_length, column_or_1d
 
 from ._inputs import warn_user
+from ._polars import as_pandas, is_polars_frame, output_frame
 from .mutual_information import _unclipped_scores, select_features_by_mrmr
 from .feature_selection import select_features_by_cmim, select_features_by_jmi
 
@@ -28,12 +30,13 @@ class _SelectorNotFittedError(NotFittedError, RuntimeError):
     """scikit-learn's error, and the ``RuntimeError`` raised up to 0.3.0."""
 
 
-def _check_table(X, estimator_name: str) -> pd.DataFrame | np.ndarray:
+def _check_table(X, estimator_name: str):
     """Return *X* as a DataFrame or 2-D array; raise scikit-learn's usual errors.
 
     A DataFrame stays one, so string, date and nullable columns keep their types.
     """
-    if not isinstance(X, pd.DataFrame):
+    if not (isinstance(X, pd.DataFrame) or is_polars_frame(X)):
+        as_pandas(X)  # a LazyFrame gets its own error
         return check_array(X, dtype=None, estimator=estimator_name, **_ALLOW_NAN)
     for axis, unit in enumerate(["sample", "feature"]):
         if X.shape[axis] == 0:
@@ -121,6 +124,7 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
                 f"This {name} estimator requires y to be passed, but the target y is None."
             )
         X = _check_table(X, name)
+        y = as_pandas(y)
         if not isinstance(y, pd.Series):
             y = column_or_1d(y, warn=True)
         check_consistent_length(X, y)
@@ -180,6 +184,11 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
                 message += "Feature names must be in the same order as they were in fit.\n"
             raise ValueError(message)
 
+    def _pandas_output(self) -> bool:
+        """Whether ``set_output`` or the global configuration asks for pandas."""
+        default = get_config().get("transform_output")
+        return getattr(self, "_sklearn_output_config", {}).get("transform", default) == "pandas"
+
     def transform(self, X):  # type: ignore[override]
         """Return the selected columns of *X*, best first."""
         self._check_fitted()
@@ -193,6 +202,9 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
             )
         self._check_names(X)
         cols = self.ranking_[: self.k_features_]
+        if is_polars_frame(X):
+            selected = X[:, cols.tolist()]
+            return output_frame(selected) if self._pandas_output() else selected
         return X.iloc[:, cols] if isinstance(X, pd.DataFrame) else X[:, cols]
 
     def get_support(self, indices: bool = False) -> np.ndarray:

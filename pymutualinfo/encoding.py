@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 
 from ._inputs import _is_plain, needs_encoding, to_matrix
+from ._polars import as_pandas
 
 
 def encode_frame(
@@ -21,7 +22,7 @@ def encode_frame(
         features = pd.DataFrame(features)
 
     if not isinstance(features, pd.DataFrame):
-        raise ValueError("features must be a pandas DataFrame or NumPy array")
+        raise ValueError("features must be a pandas or polars DataFrame or a NumPy array")
 
     # Numeric columns stored as ``object`` (e.g. from a mixed-type ndarray) are not
     # encoded. By position, not by name: column names may repeat.
@@ -55,7 +56,7 @@ def encode_features(
 
     Parameters
     ----------
-    features : pandas.DataFrame or numpy.ndarray
+    features : pandas.DataFrame, polars.DataFrame or numpy.ndarray
         Input feature matrix. String, categorical and other non-numeric columns are
         encoded. Dates and durations are numbers, not categories: they are converted
         to floats that keep their order, with missing entries as NaN.
@@ -70,7 +71,7 @@ def encode_features(
         Mapping from column names to encoders. If several encoded columns share a
         name, the entry belongs to the last one.
     """
-    encoded, encoders = encode_frame(features, method)
+    encoded, encoders = encode_frame(as_pandas(features), method)
     if all(_is_plain(dtype) for dtype in encoded.dtypes):
         return encoded.to_numpy(), encoders  # keeps an all-integer table integer
     return to_matrix(encoded), encoders

@@ -5,7 +5,7 @@ The `pymutualinfo.encoding` module provides helpers for transforming categorical
 ## `encode_features`
 
 ```python
-encode_features(features: pd.DataFrame | np.ndarray, method: str = "label") -> Tuple[np.ndarray, Dict[str, LabelEncoder | Dict[str, float]]]
+encode_features(features: pd.DataFrame | pl.DataFrame | np.ndarray, method: str = "label") -> Tuple[np.ndarray, Dict[str, LabelEncoder | Dict[str, float]]]
 ```
 
 Encodes all non-numeric columns in `features` using one of two strategies:
@@ -17,7 +17,7 @@ Encodes all non-numeric columns in `features` using one of two strategies:
 
 | Name | Type | Description |
 |------|------|-------------|
-| `features` | `pandas.DataFrame` or `numpy.ndarray` | The input feature matrix. Any non-numeric columns will be encoded. |
+| `features` | `pandas.DataFrame`, `polars.DataFrame` or `numpy.ndarray` | The input feature matrix. String, categorical and other non-numeric columns are encoded. Dates and durations are converted to numbers instead. |
 | `method` | `"label"` or `"frequency"` | Selects the encoding strategy. Defaults to `"label"`. |
 
 ### Returns

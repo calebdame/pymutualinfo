@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- polars DataFrames and Series are accepted wherever pandas ones are, and give the
+  same scores. The selectors read polars column names, and `transform` returns a
+  polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
+  version 1.0 or newer) and is never imported unless you pass a polars object;
+  pyarrow is not needed.
+
 ### Fixed
 
 - `select_features_by_mutual_information` and `FastMISelector` scored 0 for a
@@ -21,6 +29,8 @@
   crashed next to a numeric column, and `encoding="label"` turned every timestamp
   into its own category, which scored about 0. `encode_features` no longer
   returns encoders for them.
+- Columns of Python `Decimal`, `date` and very large integer objects count as
+  numbers, not as categories.
 - A missing date (`NaT`) is a missing value. Before, it counted as the earliest date.
 - Integer columns above 2**53 (snowflake IDs, hashes) keep distinct values
   distinct; before, conversion to float merged neighbouring values.
