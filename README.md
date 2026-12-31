@@ -31,26 +31,35 @@ targets.
 
 ## Why pymutualinfo
 
-**Better rankings than scikit-learn's KSG estimator.** On 800 synthetic datasets with
-exact ground-truth MI (heavy tails, skew, point masses, integer columns, weak and strong
-signals), the default estimator orders features much closer to the true order:
+**Orders features by their information.** 640 synthetic datasets with known MI, drawn for this
+comparison and used for nothing else: heavy tails, point masses, counts, codes, missing values,
+rare classes, 250 to 12,000 rows, half of the columns noise.
 
-| Estimator | Spearman with true MI order | Precision@k |
+| | Spearman with the true order | Precision@k |
 |---|---|---|
-| **pymutualinfo (default)** | **0.85** | **0.90** |
-| scikit-learn KSG (`mutual_info_classif` / `mutual_info_regression`) | 0.67 | 0.74 |
-| scikit-learn KSG on rank-transformed columns | 0.68 | 0.75 |
-| pymutualinfo 0.1 (Freedman-Diaconis bins) | 0.58 | 0.69 |
+| **pymutualinfo (default)** | **0.78** | **0.80** |
+| pymutualinfo 0.3.0 | 0.74 | 0.78 |
+| scikit-learn `mutual_info_*` | 0.63 | 0.72 |
+| scikit-learn on rank-transformed columns | 0.64 | 0.72 |
 
-**Much faster.** Single process unless noted:
+On another 640 datasets with periodic effects and effects in a narrow range, all of them do worse: 0.51,
+0.39, 0.43 and 0.44.
 
-| Case | Speed-up over scikit-learn |
-|---|---|
-| Continuous features, n = 1e3 to 1e6 | 9-31x |
-| Default scoring, p = 50, n = 2e4 | about 50x (0.04 s vs 2.15 s) |
-| n = 1e6, p = 100, 8 processes on both sides | 18x (1.9 s vs 35 s) |
-| Continuous target, low-cardinality integer features | 45-55x |
-| Continuous target, high-cardinality (ID-like) integer features, n = 1e4 | about 900x (0.006 s vs 5.5 s) |
+On 20 real datasets, a model trained on the best 5 or 10 columns does as well with either
+ranking (difference in AUC or R2 0.001 ± 0.002). Choosing the columns with `CMIMSelector` instead
+of a plain ranking improves it by 0.020 ± 0.017.
+
+**Fast.** Against `mutual_info_classif` and `mutual_info_regression`, on an 8-core desktop CPU:
+
+| Case | Time | Speed-up over scikit-learn |
+|---|---|---|
+| 1e4 rows, 100 columns, class target, one core | 0.04 s | 28x |
+| 1e5 rows, 100 columns, class target, one core | 0.21 s | 71x |
+| 1e5 rows, 10 columns, continuous target, one core | 0.026 s | 112x |
+| 1e6 rows, 100 columns, 8 threads against 8 processes | 0.93 s | 32x |
+| Discrete columns and a discrete target | | 1x to 4x |
+
+If you need scikit-learn's own numbers, `ksg_mutual_information` returns them 3 to 9 times faster.
 
 **Takes real-world data as is.** pandas and polars tables work directly, including
 nullable, date and duration columns. Missing values form their own category, string and
@@ -59,17 +68,17 @@ integer columns are treated as ordinal values, or as categories where that clear
 carries more information.
 scikit-learn's estimators accept neither NaN nor strings.
 
-**Selects features, not just scores them.** mRMR, CMIM and JMI penalise redundancy, so
-near-duplicate columns do not crowd out independent signals.
+**Selects features, not just scores them.** mRMR, CMIM and JMI weigh what a column adds to
+the ones already chosen, so near-duplicate columns do not crowd out independent signals.
 `search_feature_pairs` searches all column pairs, also in tables with thousands of
 columns, for patterns such as XOR in which neither column is informative alone, and gives
 p-values that account for the search.
 
-The full results and the commands that reproduce them are in
+The full results, their limits and the commands that reproduce them are in
 [benchmarks/RESULTS.md](https://github.com/calebdame/pymutualinfo/blob/main/benchmarks/RESULTS.md)
-(speed and selection against scikit-learn) and
+(speed and accuracy against scikit-learn) and
 [research/BINNING.md](https://github.com/calebdame/pymutualinfo/blob/main/research/BINNING.md)
-(estimator study: ranking quality, absolute error, speed).
+(how the default estimator was chosen, ranking quality, real data).
 
 ## scikit-learn pipelines
 

@@ -163,7 +163,7 @@ def run_labels(
     return labels
 
 
-class _SortedColumn:
+class SortedColumn:
     """A float column sorted once: its runs of equal values, smallest first; NaN last."""
 
     def __init__(self, column: np.ndarray) -> None:
@@ -179,6 +179,11 @@ class _SortedColumn:
         self.values = ordered[starts]
         #: Rows of each distinct value.
         self.counts = np.diff(np.append(starts, self.n))
+
+    @property
+    def has_repeats(self) -> bool:
+        """Whether some value occurs more than once."""
+        return len(self.counts) < self.n
 
     def write(self, run_codes: np.ndarray | None) -> tuple[np.ndarray, int]:
         """Codes of the rows from ascending codes of the runs (``None``: one per run).
@@ -240,7 +245,7 @@ def rank_bin_codes(
     columns with at most *max_categories* distinct values keep one code per value,
     the others get the labels of :func:`run_labels`.
     """
-    data = _SortedColumn(column)
+    data = SortedColumn(column)
     if data.n == 0:
         return np.zeros(data.n_all, dtype=np.uint8), 1, 0
     n_unique = len(data.counts)
@@ -276,7 +281,8 @@ class NestedBins:
     def __init__(
         self, column: np.ndarray, n_bins, factors: tuple[int, ...], separate_point_masses: bool
     ) -> None:
-        data = _SortedColumn(column)
+        #: The sorted column.
+        self.column = data = SortedColumn(column)
         k = resolve_n_bins(max(data.n, 1), n_bins)
         n_unique = len(data.counts)
         self.refinements = [1] + [f for f in factors if k * f < n_unique]

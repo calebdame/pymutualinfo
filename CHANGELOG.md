@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+### Scores change
+
+Stored scores are not comparable with those of earlier versions. On fresh synthetic data the
+Spearman correlation with the true order rises from 0.74 to 0.78, and from 0.39 to 0.51 for
+periodic and narrow effects.
+
+- The default bias correction, `"expected"`, subtracts the exact mean
+  of the plug-in MI over all permutations of the target. The old default (`"auto"`: a mix
+  of the Miller-Madow formula and 10 random permutations) left much of the bias in
+  tables with a few frequent and many rare levels. A category column with a long tail
+  and no information scored 0.02 nats, and noise integers with a lognormal, Zipf or
+  geometric distribution outranked real features. `"expected"` is exact in such tables,
+  uses no random numbers and no private scikit-learn function, and costs no extra
+  passes over the data. `"auto"` and `"shuffle_mean"` are accepted as other names for it.
+- One test decides whether an integer column is used as categories
+  or in rank bins. Its values must say more about the target than the bins that contain
+  them, with a null distribution that is exact on sparse tables, and must have the larger
+  bias-corrected MI. This replaces the rule of 0.3.0 (the larger estimate won) and its
+  threshold of 32 distinct values: a column with few levels goes through the same test as
+  soon as it has more levels than bins. Weak nominal columns (codes, IDs) at small n
+  score lower than before; list them in `discrete_features` to keep them as categories.
+- A column gets 2, 4 or 8 times as many bins where the same test finds
+  something within the first bins. One bin count for all columns missed effects that are
+  narrower than a bin: a sine with 8 periods scored 0.003 instead of 0.23 nats at 2,000
+  rows (now 0.20), and thresholds near the end of the range got lost. Columns without
+  such effects, noise included, score as before. mRMR, CMIM and JMI use the finer bins for the
+  relevance of a column and the first bins for its redundancy and joint terms.
+  `refine_factors=()` restores one bin count; so does an explicit `n_bins`.
+- A `"hybrid"` bin (the default rule) no longer joins values
+  from both sides of a point mass. In signed data with many zeros (profit and loss,
+  differences, returns), small negative and small positive values could share a bin,
+  which lost up to 40% of the MI. Such columns now get up to one more bin per point
+  mass; columns without point masses, or with point masses only at the ends of
+  their range, score as before.
+- The score of a column with repeated values does not depend on its
+  scale. Only integer-valued columns could be used as categories before, so the same
+  codes times 0.5 got another score.
+- `encoding="frequency"` no longer merges categories of equal size when
+  columns are scored. A category that determines the target scored 0 if all its levels
+  were equally frequent.
+- `select_features_by_mutual_information` and `FastMISelector`
+  keep the row order of columns with missing values, as the rankers do. Before, they
+  moved the missing rows to the end, so a permutation correction gave the two a
+  different score (usually by less than 0.01). The scores of 0.1.x are therefore no
+  longer reproduced exactly for such columns.
+- `binning="hybrid"` without `n_bins` uses `"half_cbrt"`, the same
+  as leaving `binning` out. Before, naming the default rule doubled its bin count.
+  Pass `n_bins="cbrt"` for the old scores.
+- The `"half_cbrt"` rule gives at least 2 bins. With 8 rows or
+  fewer it gave 1, so every continuous column scored 0.
+- Ties: in every ranking, scores closer than 1e-12 nats are tied and the first column wins, at
+  every step. Before, rounding errors of about 1e-16 could decide between copies of a column.
+
 ### Added
 
 - `search_feature_pairs` searches all column pairs for pairs that say more together than
@@ -39,21 +92,12 @@
 
 ### Changed
 
-- Pairwise MI, mRMR, CMIM and JMI are 4 to 7 times faster on one core, and
-  `select_features_by_mutual_information` no longer copies the table per worker. Every
-  column is turned into small integer codes once, and many columns are counted against
-  one variable in a single pass. Scores are unchanged (differences below 1e-13 nats) for
-  every binning rule and bias correction.
-- Binning a column with the default rule (or `"quantile"`) sorts it once and writes
-  small integer codes directly; before, a column was sorted two or three times.
-  `select_features_by_mutual_information` is about 1.5 times as fast. The codes and
-  scores are unchanged.
+- Everything is faster on one core: pairwise MI and the full rankings 4 to 7 times, scores of single
+  columns 1.5 to 3 times. Columns become small integer codes once, and many are counted in one pass.
 - **Behaviour change:** `n_jobs` now sets the number of threads. No worker processes
   start, so a parallel run needs almost no extra memory, has no start-up cost and needs
   no `if __name__ == "__main__":` guard. The scores are the same for every `n_jobs`.
   `backend` is still accepted and has no effect.
-- **Behaviour change:** CMIM, JMI and `FastMISelector` use the same tie rule as mRMR:
-  scores closer than 1e-12 nats are tied and the first column wins.
 - `select_features_by_jmi` computes the joint MI only for the pairs that the ranking
   needs, and uses `n_jobs`; before, it scored all pairs in one process.
 - **Behaviour change:** `MRMRSelector`, `CMIMSelector` and `JMISelector` with
@@ -63,16 +107,12 @@
 - The rankers score pairs on demand. `return_scores=True` without `k_features` still
   returns the full redundancy matrix. The progress bar of `verbose=True` now counts
   ranked features.
-- `select_features_by_mrmr` and `MRMRSelector` rank much faster with many columns: the
-  greedy loop takes 0.02 s instead of 30 s for 2000 columns. Scores do not change.
-- **Behaviour change:** in the mRMR ranking, scores closer than 1e-12 nats count as tied
-  and the first column wins, as documented. Before, rounding errors of about 1e-16 could
-  put a later column first. This shows only where columns have the same score: copies
-  of a column, or very few rows (about 30 or fewer).
 - scikit-learn 1.2 or newer is required (1.1 lacks `set_output`), and SciPy is now a
   declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
 - The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
   supported versions of every dependency.
+- The `n_bins` rules `"mincount20"` and `"sqrt_n_over_5"` are gone. Nothing used them, and a function
+  does the same: `n_bins=lambda n: max(2, int((n / 5) ** 0.5))`.
 
 ### Fixed
 
@@ -118,44 +158,6 @@
   - Using an unfitted selector raises scikit-learn's `NotFittedError` (still a
     `RuntimeError` too).
   - New method `get_support`.
-- **Behaviour change:** a `"hybrid"` bin (the default rule) no longer joins values
-  from both sides of a point mass. In signed data with many zeros (profit and loss,
-  differences, returns), small negative and small positive values could share a bin,
-  which lost up to 40% of the MI. Such columns now get up to one more bin per point
-  mass; columns without point masses, or with point masses only at the ends of
-  their range, score as before.
-- **Behaviour change:** the default bias correction, `"expected"`, subtracts the exact mean
-  of the plug-in MI over all permutations of the target. The old default (`"auto"`: a mix
-  of the Miller-Madow formula and 10 random permutations) left much of the bias in
-  tables with a few frequent and many rare levels. A category column with a long tail
-  and no information scored 0.02 nats, and noise integers with a lognormal, Zipf or
-  geometric distribution outranked real features. `"expected"` is exact in such tables,
-  uses no random numbers and no private scikit-learn function, and costs no extra
-  passes over the data. `"auto"` and `"shuffle_mean"` are accepted as other names for it.
-- **Behaviour change:** one test decides whether an integer column is used as categories
-  or in rank bins. Its values must say more about the target than the bins that contain
-  them, with a null distribution that is exact on sparse tables, and must have the larger
-  bias-corrected MI. This replaces the rule of 0.3.0 (the larger estimate won) and its
-  threshold of 32 distinct values: a column with few levels goes through the same test as
-  soon as it has more levels than bins. Weak nominal columns (codes, IDs) at small n
-  score lower than before; list them in `discrete_features` to keep them as categories.
-- **Behaviour change:** a column gets 2, 4 or 8 times as many bins where the same test finds
-  something within the first bins. One bin count for all columns missed effects that are
-  narrower than a bin: a sine with 8 periods scored 0.003 instead of 0.23 nats at 2,000
-  rows (now 0.20), and thresholds near the end of the range got lost. Columns without
-  such effects, noise included, score as before. mRMR, CMIM and JMI use the finer bins for the
-  relevance of a column and the first bins for its redundancy and joint terms.
-  `refine_factors=()` restores one bin count; so does an explicit `n_bins`.
-- **Behaviour change:** `select_features_by_mutual_information` and `FastMISelector`
-  keep the row order of columns with missing values, as the rankers do. Before, they
-  moved the missing rows to the end, so a permutation correction gave the two a
-  different score (usually by less than 0.01). The scores of 0.1.x are therefore no
-  longer reproduced exactly for such columns.
-- **Behaviour change:** `binning="hybrid"` without `n_bins` uses `"half_cbrt"`, the same
-  as leaving `binning` out. Before, naming the default rule doubled its bin count.
-  Pass `n_bins="cbrt"` for the old scores.
-- **Behaviour change:** the `"half_cbrt"` rule gives at least 2 bins. With 8 rows or
-  fewer it gave 1, so every continuous column scored 0.
 - The equal-width rules work for values near 1e308 and below about 1e-150, where
   widths and variances overflowed or underflowed.
 - Options are checked even when the call does not use them. These now raise a
@@ -164,19 +166,12 @@
   valid indices (`[0.9]` used to mean column 0).
 - `pairwise_interaction_information(candidates=...)` accepts a boolean mask and negative
   indices; it used to read a mask as the indices 0 and 1.
-- **Behaviour change:** `encoding="frequency"` no longer merges categories of equal size when
-  columns are scored. A category that determines the target scored 0 if all its levels
-  were equally frequent.
-- **Behaviour change:** the score of a column with repeated values does not depend on its
-  scale. Only integer-valued columns could be used as categories before, so the same
-  codes times 0.5 got another score.
 - A numeric target with more than two values raises a warning if `target_type` is left out.
   A regression target with integer values used to be treated as classes without one.
 - A warning says when `n_bins` has no effect because the binning rule sets its own count.
 - A class target (`target_type` left out, `"binary"` or `"classification"`) with fewer than
   2 rows per distinct number raises the warning that suggests
   `target_type="continuous"`. Before, only non-integer targets did.
-- mRMR, CMIM and JMI give ties to the first column at every step.
 - Warnings point at the line that called the package.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0

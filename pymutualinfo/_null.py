@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._kernel import dense_limit
+
 #: From this expected count on, a cell uses a Taylor expansion instead of the sum over
 #: its distribution. The error per cell, in ``n * MI``, is below 2e-4 there, while the
 #: estimate itself varies by about 0.7 or more; tests/test_null.py checks both.
@@ -132,7 +134,13 @@ def refinement_p_value(
     n_target = int(target.max()) + 1
     parent = np.zeros(int(fine.max()) + 1, dtype=np.int64)
     parent[fine] = coarse
-    cells, counts = np.unique(fine * n_target + target, return_counts=True)
+    joint = fine * n_target + target
+    if parent.size * n_target <= dense_limit(fine.size):
+        table = np.bincount(joint)
+        cells = np.flatnonzero(table)
+        counts = table[cells]
+    else:
+        cells, counts = np.unique(joint, return_counts=True)
     rows, cols = np.divmod(cells, n_target)
     return _refinement_p(rows, cols, counts, parent, n_target)
 

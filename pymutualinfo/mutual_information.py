@@ -22,7 +22,7 @@ from ._kernel import (
     xlogx_sum,
 )
 from ._null import ExpectedCounts, refinement_p_value, table_refinement_p_value
-from .binning import NestedBins
+from .binning import NestedBins, SortedColumn
 from ._polars import as_pandas
 from .encoding import encode_frame
 from .utils import discretize, discretize_codes, discretize_with_missing
@@ -175,12 +175,6 @@ class _View(dict):
     first: "_View | None" = None
 
 
-def _repeats(column: np.ndarray) -> bool:
-    """Whether some value occurs more than once. Without repeats no value can be a category."""
-    values = np.sort(column[~np.isnan(column)])
-    return bool(np.any(values[1:] == values[:-1]))
-
-
 def _refined_view(
     column: np.ndarray,
     bin_kwargs: dict,
@@ -188,7 +182,7 @@ def _refined_view(
     null: ExpectedCounts,
     alpha: float,
     factors: tuple[int, ...],
-) -> _View:
+) -> tuple[_View, SortedColumn]:
     """The first bins of a column, or finer ones where these say more about the target.
 
     One bin count misses effects that are narrower than its bins (periodic effects,
@@ -196,6 +190,7 @@ def _refined_view(
     effects in noise. Each finer resolution is nested in the first bins and must pass
     the test of :func:`table_refinement_p_value`, with the error rate shared between the
     resolutions tried. The largest bias-corrected MI among those that pass wins.
+    Returns the view and the sorted column.
     """
     nested = NestedBins(column, bin_kwargs.get("n_bins"), factors, bin_kwargs["method"] == "hybrid")
     n_target = null.n_levels
@@ -225,8 +220,8 @@ def _refined_view(
     if best:
         finer = _View(bin_kwargs, refine=nested.refinements[best])
         finer.coded, finer.first = nested.row_codes(best), view
-        return finer
-    return view
+        return finer, nested.column
+    return view, nested.column
 
 
 def _column_views(
@@ -264,13 +259,16 @@ def _column_views(
         if mask[i]:
             return _CATEGORICAL
         col = features_array[:, i]
-        view: dict = bin_kwargs
+        view, data = bin_kwargs, None
         if target_codes is not None and factors and alpha > 0:
-            view = _refined_view(col, bin_kwargs, target_codes, null, alpha, factors)
-        if not choose or not _repeats(col):
+            view, data = _refined_view(col, bin_kwargs, target_codes, null, alpha, factors)
+        if not choose:
+            return view
+        data = data or SortedColumn(col)
+        if not data.has_repeats:  # no value can be a category
             return view
         binned, n_binned = getattr(view, "coded", None) or discretize_codes(col, **view)[:2]
-        raw, n_raw, _ = discretize_codes(col, **_CATEGORICAL)
+        raw, n_raw = data.write(None)
         if n_raw <= n_binned:
             return view
         if target_codes is None:
@@ -521,6 +519,7 @@ def _mi_discrete(
     target: np.ndarray,
     *,
     correction: str = "shuffle",
+    null: ExpectedCounts | None = None,
 ) -> float:
     """Return ``n`` times the bias-corrected MI (nats) of two discrete arrays.
 
@@ -540,6 +539,9 @@ def _mi_discrete(
     ``"grassberger"`` / ``"chao_shen"`` / ``"jackknife"``
         ``H(X) + H(Y) - H(X, Y)`` with the Grassberger (2003), Chao-Shen
         (2003) or delete-one jackknife entropy estimators.
+
+    *null* holds the expected counts for *target*; pass it to score many features
+    against the same target.
     """
     if correction not in BIAS_CORRECTIONS:
         raise ValueError(f"correction must be one of {BIAS_CORRECTIONS}")
@@ -588,7 +590,7 @@ def _mi_discrete(
         xlogx_sum(count_t),
         int(np.count_nonzero(count_t)),
         lambda r, which: np.array([stats(permutations.apply(t_idx, r))[0]]),
-        lambda: np.array([ExpectedCounts(count_t, n).total(count_f)]),
+        lambda: np.array([(null or ExpectedCounts(count_t, n)).total(count_f)]),
     )
     return float(value[0])
 

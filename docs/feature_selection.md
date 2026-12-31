@@ -90,8 +90,9 @@ and conditional MI and always use the histogram estimator.
 `select_features_by_mrmr`, `select_features_by_cmim` and `select_features_by_jmi` accept
 `k_features`. The ranking then stops after that many features. It is the start of the
 full ranking, but only the pairs that these choices need are scored: about
-`k_features * p` pairs instead of `p * p / 2`. For the best 20 of 2000 columns this is
-about 50 times less work.
+`k_features * p` pairs instead of `p * p / 2`. The best 20 of 1,000 columns with 10,000 rows
+take 0.7 s (mRMR), 1.0 s (CMIM) and 1.2 s (JMI) on one core; ranking all of them takes 8, 16
+and 21 s.
 
 ```python
 top20 = select_features_by_mrmr(X, y, target_type="binary", k_features=20)
@@ -161,7 +162,7 @@ Greedy MI criteria start from `I(X; Y)`, so a pair that is only informative join
 `S[i, j] = I(X_i, X_j; Y) - I(X_i; Y) - I(X_j; Y)` in nats, with a zero diagonal. It is
 positive for synergy and negative for redundancy. It uses the same binning, bias
 correction and `discrete_features` options as the other functions. It costs
-`p (p - 1) / 2` joint MI evaluations: for p=30, about 0.03 s at n=2e3 and 0.3 s at
+`p (p - 1) / 2` joint MI evaluations: for p=30, about 0.03 s at n=2e3 and 0.2 s at
 n=2e4. `candidates=` restricts the screen to pairs within the given columns.
 
 ```python
@@ -173,8 +174,9 @@ synergy = pairwise_interaction_information(X, y)
 ranking = np.argsort(-np.maximum(relevance, synergy.max(axis=1)))
 ```
 
-This function scores every pair with the full estimator, which takes minutes for a
-thousand columns. For more than about 100 columns, or for p-values, use the search below.
+This function scores every pair with the full estimator: about 1 s for 100 columns with
+20,000 rows, and 100 times that for 1,000 columns. For many columns, or for p-values, use the
+search below.
 
 ## Searching all pairs
 
@@ -224,6 +226,10 @@ crescents and wave bands were found in all 40 tables each, stripes and wedges in
 misses there had a shape along one axis, which a single column shows. Searches without
 any pair raised a false alarm in 5.0% of 3,200 cases, skewed integers and category
 columns included. Details are in `research/BINNING.md`.
+
+Time and memory, with 8 cores and the default settings (20 permutations): 20,000 rows and 300, 1,000
+and 3,000 columns take 4 s, 24 s and 164 s; 100,000 rows and 1,000 columns take 82 s. Without
+permutations it is 3 to 5 times faster. Besides the table itself it needs up to about 900 MB.
 
 Limits:
 

@@ -202,7 +202,7 @@ theirs = mutual_info_regression(X, y, random_state=0)   # same numbers, slower
 | | Histogram functions (default) | `ksg_mutual_information` |
 |---|---|---|
 | Use for | Ranking and selecting features; large tables | Absolute MI values; small samples; very strong dependence; results that must match scikit-learn |
-| Speed | Fastest | 10 to 30 times slower for continuous columns |
+| Speed | Fastest | 7 (class target) to 40 (continuous target) times slower at n = 1e5 |
 | Ranking quality on mixed tabular data | Better (see the README table) | Worse on heavy tails, point masses and integer columns |
 | Absolute values | Biased low for strong smooth dependence (`n_bins="accurate"` helps from n = 5000) | Close to the true value for smooth continuous data |
 | Missing values | A category of their own | `ValueError` |
@@ -252,8 +252,10 @@ Returns the scores in nats, one per column, clipped at 0.
 `n_jobs` sets the number of threads for binning and counting; the scores are the same for
 every value. Threads share the data, so a parallel run needs almost no extra memory and
 has no start-up cost, and a script needs no `if __name__ == "__main__":` guard. NumPy
-releases the interpreter lock only in part, so expect about 1.5 to 3 times the speed
-from 4 threads, most for `select_features_by_mutual_information` on long tables.
+releases the interpreter lock only in part. With 1,000,000 rows and 40 columns
+`select_features_by_mutual_information` is 2.5 times as fast with 4 threads and gains little
+beyond that. The rankers are up to 1.6 times as fast with 100,000 rows and gain nothing with
+10,000 rows or fewer.
 
 Up to version 0.3, `n_jobs` started worker processes and `backend` chose between
 `multiprocessing` and `joblib`. `backend` is still accepted and has no effect.
@@ -276,15 +278,13 @@ accurate absolute MI values (at the cost of slightly noisier rankings), use
 | Goal | Settings |
 |------|----------|
 | Rank or select features | defaults (`binning="hybrid"`, `n_bins="half_cbrt"`, `bias_correction="expected"`) |
-| Absolute MI values, n >= 5000 | `n_bins="accurate"`: same speed as the default, RMSE about 5x lower |
-| Absolute MI values, small n or very strong dependence | [`ksg_mutual_information`](#ksg_mutual_information), the nearest-neighbour estimator, 10-30x slower than the default |
+| Absolute MI values, n >= 5000 | `n_bins="accurate"`: RMSE 3 to 4 times lower, about 1.5 times the run time |
+| Absolute MI values, small n or very strong dependence | [`ksg_mutual_information`](#ksg_mutual_information), the nearest-neighbour estimator, 7 to 40 times slower than the default at n = 1e5 |
 | The numbers of scikit-learn's `mutual_info_regression` / `mutual_info_classif`, faster | [`ksg_mutual_information`](#ksg_mutual_information) |
 | Scores of earlier versions (FD rule) | `binning="fd", bias_correction="shuffle"` |
 
-The default's coarse bins (`ceil(n^(1/3) / 2)`) rank features best, but they
-underestimate strong smooth dependence: at a Gaussian correlation of 0.9 the bias is
-about -0.13 nats. All continuous features lose the same fraction for a given
-dependence strength, so the order is preserved. `n_bins="accurate"` uses
+The default's coarse bins rank features well, but they underestimate strong smooth
+dependence: at a Gaussian correlation of 0.9 the bias is about -0.09 nats. `n_bins="accurate"` uses
 `ceil(n^(1/3))` bins below 1000 rows and `ceil(2 n^(1/3))` from there on; its bias at
 a correlation of 0.9 is about -0.04.
 
@@ -359,10 +359,18 @@ and a larger bias-corrected MI. Nearly unique amounts can pass the test, but the
 too sparse to show what they know, so they stay binned. The rule looks at repeated values, not
 at the data type: codes stored as floats, or scaled by any factor, get the same score.
 
-- The error rate is per column, so the score of a column never depends on the other
-  columns. In a table with thousands of integer columns, a few noise columns become
-  categories by chance and can score high. Divide the rate yourself to rule that out:
-  `refine_alpha=0.01 / X.shape[1]`.
+- The error rate is per column, so the score of a column never depends on the other columns.
+  In a wide table a few noise columns pass by chance, and those few can score high. In a
+  test with 1,000 rows and 500 integer noise columns, noise took the first place in 40% of
+  the runs. Dividing the rate by the number of columns brought that down to 2%, at the price
+  of missing weak category codes:
+
+  ```python
+  scores = select_features_by_mutual_information(X, y, refine_alpha=0.01 / X.shape[1])
+  ```
+
+  To ask which columns are informative at all, use `mutual_information_test`, which adjusts its
+  p-values for the number of columns.
 - A weak nominal column at small n is binned and scores low. List it in
   `discrete_features` if you know it is nominal, or raise `refine_alpha`.
 - `pairwise_mutual_information` has no target, so it tests each pair.
