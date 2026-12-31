@@ -6,6 +6,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
 from sklearn.utils.estimator_checks import parametrize_with_checks
 
+from pymutualinfo import select_features_by_mutual_information
 from pymutualinfo.sklearn import (
     FastMISelector,
     MRMRSelector,
@@ -180,3 +181,33 @@ def test_warnings_point_at_the_calling_line():
         with pytest.warns(UserWarning, match="target_type='continuous'") as record:
             call(X, np.linspace(0, 1, len(X)))
         assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize("selector_cls", SELECTORS)
+def test_scores_attribute_holds_the_mi_of_every_column(selector_cls):
+    rng = np.random.default_rng(11)
+    X = rng.standard_normal((400, 5))
+    y = (X[:, 3] + 0.5 * X[:, 1] > 0).astype(int)
+    selector = selector_cls(k_features=2, target_type="binary").fit(X, y)
+    np.testing.assert_allclose(
+        selector.scores_, select_features_by_mutual_information(X, y), atol=1e-12
+    )
+
+
+def test_pipeline_with_string_columns():
+    """The README example: the selector passes strings on, the next step encodes them."""
+    from sklearn.compose import make_column_selector, make_column_transformer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import OneHotEncoder
+
+    rng = np.random.default_rng(12)
+    X = pd.DataFrame(rng.standard_normal((300, 3)), columns=list("abc"))
+    X["town"] = rng.choice(["Ulm", "Bonn", "Kiel"], 300)
+    y = ((X.town == "Bonn") ^ (rng.random(300) < 0.1)).astype(int)
+    encode = make_column_transformer(
+        (OneHotEncoder(handle_unknown="ignore"), make_column_selector(dtype_exclude="number")),
+        remainder="passthrough",
+    )
+    selector = CMIMSelector(k_features=2, target_type="binary", encoding="label")
+    pipe = Pipeline([("select", selector), ("encode", encode), ("model", LogisticRegression())])
+    assert pipe.fit(X, y).score(X, y) > 0.8

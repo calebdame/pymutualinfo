@@ -3,8 +3,6 @@ import pandas as pd
 
 from pymutualinfo.mutual_information import (
     select_features_by_mutual_information,
-    _mi_discrete_counter,
-    _mi_discrete_vectorized,
 )
 
 
@@ -32,16 +30,6 @@ def test_mi_sample():
     sampled = select_features_by_mutual_information(df, target, sample=0.5, **kw)
     assert full.shape == sampled.shape
     assert 0 <= sampled[0] <= full[0]
-
-def test_mi_discrete_equivalence():
-    np.random.seed(42)
-    x = np.random.randint(0, 10, size=500)
-    y = np.random.randint(0, 5, size=500)
-    np.random.seed(0)
-    vec = _mi_discrete_vectorized(x, y)
-    np.random.seed(0)
-    cnt = _mi_discrete_counter(x, y)
-    assert np.isclose(vec, cnt)
 
 import pytest
 

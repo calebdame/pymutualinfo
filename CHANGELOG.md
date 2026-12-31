@@ -28,6 +28,7 @@
 - `refine_alpha` (default 0.001) sets the error rate per column of the tests that give a
   column finer bins or, for integers, its own values as categories; 0 turns both off.
   `refine_factors` (default 2, 4, 8) sets the finer resolutions.
+- The selectors have `scores_`, the MI of every column with the target.
 - `n_bins` accepts a function of the number of rows, for example `lambda n: n // 200`.
 - The package ships its type hints (`py.typed`).
 
@@ -158,6 +159,14 @@
   valid indices (`[0.9]` used to mean column 0).
 - `pairwise_interaction_information(candidates=...)` accepts a boolean mask and negative
   indices; it used to read a mask as the indices 0 and 1.
+- **Behaviour change:** `encoding="frequency"` no longer merges categories of equal size when
+  columns are scored. A category that determines the target scored 0 if all its levels
+  were equally frequent.
+- **Behaviour change:** the score of a column with repeated values does not depend on its
+  scale. Only integer-valued columns could be used as categories before, so the same
+  codes times 0.5 got another score.
+- A numeric target with more than two values raises a warning if `target_type` is left out.
+  A regression target with integer values used to be treated as classes without one.
 - A warning says when `n_bins` has no effect because the binning rule sets its own count.
 - A class target (`target_type` left out, `"binary"` or `"classification"`) with fewer than
   2 rows per distinct number raises the warning that suggests

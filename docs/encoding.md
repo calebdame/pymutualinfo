@@ -11,7 +11,9 @@ encode_features(features: pd.DataFrame | pl.DataFrame | np.ndarray, method: str 
 Encodes all non-numeric columns in `features` using one of two strategies:
 
 * `label` – uses scikit‑learn's `LabelEncoder` to convert each unique category to an integer value.
-* `frequency` – replaces each category with its frequency in the column.
+* `frequency` – replaces each category with its frequency in the column. Categories of equal
+  size get the same number. The scoring functions keep them apart, so for them `"label"` and
+  `"frequency"` give the same scores.
 
 ### Parameters
 
