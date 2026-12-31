@@ -26,12 +26,12 @@ RESULTS = HERE / "results"
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
 INK, MUTED, GRID = "#1f1f1e", "#6b6a64", "#e4e3de"
 
-LEGACY = "fd/shuffle (current)"
-PROPOSED = "hybrid[half_cbrt]/auto (proposed)"
+LEGACY = "fd/shuffle (0.1)"
+PROPOSED = "default"
 MAIN = [
-    (LEGACY, "FD + 1 shuffle (current)"),
+    (LEGACY, "FD + 1 shuffle (version 0.1)"),
     ("scott+ints/shuffle", "Scott width"),
-    (PROPOSED, "Hybrid rank bins, k=ceil(n^(1/3)/2), auto correction (proposed)"),
+    (PROPOSED, "Default (hybrid rank bins, k=ceil(n^(1/3)/2))"),
     ("hybrid[cbrt]+ints/miller_madow", "Hybrid rank bins, k=ceil(n^(1/3)), Miller-Madow"),
     ("sklearn_ksg", "sklearn KSG"),
     ("sklearn_ksg_ranks", "sklearn KSG on ranks"),
@@ -81,8 +81,8 @@ def fig_ranking(rank: pd.DataFrame, out: Path):
 
 def fig_marginals(absd: pd.DataFrame, out: Path):
     sub = absd[(absd.rho == 0.6) & (absd.n == 5000) & (absd.target == "continuous")]
-    keys = [(LEGACY, "FD + 1 shuffle (current)"), ("hybrid[cbrt]+ints/miller_madow", "Hybrid k=ceil(n^(1/3)), Miller-Madow"),
-            (PROPOSED, "Hybrid k=ceil(n^(1/3)/2), auto correction (proposed)"), ("sklearn_ksg", "sklearn KSG")]
+    keys = [(LEGACY, "FD + 1 shuffle (version 0.1)"), ("hybrid[cbrt]+ints/miller_madow", "Hybrid k=ceil(n^(1/3)), Miller-Madow"),
+            (PROPOSED, "Default (hybrid, k=ceil(n^(1/3)/2))"), ("sklearn_ksg", "sklearn KSG")]
     ratio = {}
     for key, _ in keys:
         g = sub[sub.estimator == key].groupby("marginal")
@@ -143,7 +143,7 @@ def fig_kbias(loss: pd.DataFrame, null: pd.DataFrame, ksweep: pd.DataFrame, out:
 
 def fig_abs(absd: pd.DataFrame, out: Path):
     absd = absd.assign(err=absd.estimate - absd.truth)
-    keys = [(LEGACY, "FD + 1 shuffle (current)"), (PROPOSED, "Hybrid k=ceil(n^(1/3)/2), auto correction (proposed)"),
+    keys = [(LEGACY, "FD + 1 shuffle (version 0.1)"), (PROPOSED, "Default (hybrid, k=ceil(n^(1/3)/2))"),
             ("hybrid[cbrt]+ints/miller_madow", "Hybrid k=ceil(n^(1/3)), Miller-Madow"),
             ("hybrid[2cbrt]+ints/miller_madow", "Hybrid k=ceil(2 n^(1/3)), Miller-Madow"),
             ("sklearn_ksg", "sklearn KSG"), ("sklearn_ksg_ranks", "sklearn KSG on ranks")]
@@ -190,9 +190,7 @@ def main(argv=None):
 
     out = []
     metrics = ["spearman", "kendall", "spearman_informative", "precision_at_k", "top10_overlap", "ndcg10"]
-    t = rank.groupby("estimator")[metrics + ["seconds"]].mean().sort_values("spearman", ascending=False)
-    t["seconds"] *= 1000
-    t = t.rename(columns={"seconds": "ms/dataset"})
+    t = rank.groupby("estimator")[metrics].mean().sort_values("spearman", ascending=False)
     out += ["## Ranking, all scenarios/targets/n (mean over datasets)", md_table(t)]
     for col in ["n", "scenario", "target"]:
         tt = rank.pivot_table(index="estimator", columns=col, values="spearman")
@@ -229,8 +227,9 @@ def main(argv=None):
     st = sel.pivot_table(index=["config"], columns=["ranker", "n"], values="weighted_coverage")
     st.columns = [f"{a} n={b}" for a, b in st.columns]
     out += ["## Selection by n", md_table(st)]
-    st = sel.pivot_table(index="config", columns="ranker", values="seconds")
-    out += ["## Selection: seconds per run", md_table(st)]
+    if "seconds" in sel:
+        st = sel.pivot_table(index="config", columns="ranker", values="seconds")
+        out += ["## Selection: seconds per run", md_table(st)]
 
     nl = null.copy()
     out += ["## Null calibration (independent, equal-frequency bins)", md_table(nl.set_index("n"), "{:.4f}")]

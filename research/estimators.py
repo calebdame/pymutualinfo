@@ -164,9 +164,27 @@ class DVEstimator:
 
 H = HistogramEstimator
 
-LEGACY = H(label="fd/shuffle (current)")
+@dataclass(frozen=True)
+class DefaultEstimator:
+    """The released default, through the public code path (scores before clipping at 0)."""
+
+    name: str = "default"
+
+    def __call__(self, X, y, target_type):
+        from pymutualinfo.mutual_information import _unclipped_scores
+
+        return _unclipped_scores(
+            X, y, target_type=target_type, n_jobs=None, verbose=None, sample=1.0,
+            random_state=None, encoding=None, backend="joblib", binning=None, n_bins=None,
+            bias_correction=None, discrete_features=None,
+        )
+
+
+DEFAULT = DefaultEstimator()
+LEGACY = H(label="fd/shuffle (0.1)")
 
 BINNING_VARIANTS: list[Callable] = [
+    DEFAULT,
     LEGACY,
     H("fd", max_categories=64, label="fd+ints/shuffle"),
     H("fd", max_bins="2cbrt", max_categories=64),
@@ -206,7 +224,7 @@ CORRECTION_VARIANTS: list[Callable] = [
     H("hybrid", "cbrt", correction="miller_madow"),
     H("hybrid", "cbrt", correction="shuffle"),
     H("hybrid", "half_cbrt", correction="miller_madow", label="hybrid[half_cbrt]/miller_madow"),
-    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto (proposed)"),
+    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto"),
     H("hybrid", "half_cbrt", correction="shuffle_mean", max_categories=64),
 ]
 
