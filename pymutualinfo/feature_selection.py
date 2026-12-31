@@ -12,7 +12,7 @@ import pandas as pd
 from ._kernel import CodeTable, dense_codes, dense_limit, joint_stats, xlogx_sum
 from ._polars import as_pandas
 from .mutual_information import (
-    DEFAULT_CATEGORY_ALPHA,
+    DEFAULT_REFINE_ALPHA,
     _TABLE_CORRECTIONS,
     _Ranker,
     _corrected_mi,
@@ -26,6 +26,7 @@ from .mutual_information import (
     _column_indices,
     _column_views,
     _resolve_estimator_options,
+    _resolve_factors,
     _resolve_n_jobs,
 )
 from .utils import discretize_with_missing
@@ -73,7 +74,8 @@ def select_features_by_cmim(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
+    refine_factors=None,
     k_features: int | None = None,
     backend: str = "multiprocessing",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
@@ -94,7 +96,7 @@ def select_features_by_cmim(
         Minimum maximum pairwise mutual information with other features required
         for a feature to remain.  Features that are largely independent from all
         others can be pruned by setting this threshold.
-    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
+    binning, n_bins, bias_correction, discrete_features, refine_alpha, refine_factors : optional
         Estimator options, as in
         :func:`pymutualinfo.select_features_by_mutual_information`.
     k_features : int, optional
@@ -137,7 +139,9 @@ def select_features_by_cmim(
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     col_binning = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(category_alpha),
+        _check_alpha(refine_alpha),
+        _resolve_factors(refine_factors, bin_kwargs, n_bins),
+        n_jobs,
     )
     with _Ranker(
         features_array, target_codes, col_binning, correction, n_jobs, verbose, k_features
@@ -255,7 +259,8 @@ def select_features_by_jmi(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
+    refine_factors=None,
     k_features: int | None = None,
     backend: str = "multiprocessing",
 ) -> Tuple[np.ndarray, np.ndarray] | np.ndarray:
@@ -269,7 +274,7 @@ def select_features_by_jmi(
         Target vector of shape ``(n_samples,)``.
     return_scores : bool, optional
         If ``True``, also return the cumulative JMI score for each feature.
-    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
+    binning, n_bins, bias_correction, discrete_features, refine_alpha, refine_factors : optional
         Estimator options, as in
         :func:`pymutualinfo.select_features_by_mutual_information`.
     k_features : int, optional
@@ -309,7 +314,9 @@ def select_features_by_jmi(
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     col_binning = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(category_alpha),
+        _check_alpha(refine_alpha),
+        _resolve_factors(refine_factors, bin_kwargs, n_bins),
+        n_jobs,
     )
     # JMI score of a column: its relevance plus I((X, X_s); Y) for every selected
     # X_s. Each round adds the term of the newest selected column.
@@ -348,7 +355,7 @@ def pairwise_interaction_information(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
 ) -> np.ndarray:
     """Interaction information of every feature pair with the target.
 
@@ -385,7 +392,7 @@ def pairwise_interaction_information(
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(category_alpha),
+        _check_alpha(refine_alpha),
     )
     n_samples, n_features = features_array.shape
     cols = (

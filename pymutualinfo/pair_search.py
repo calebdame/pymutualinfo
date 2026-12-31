@@ -17,7 +17,7 @@ from ._polars import as_pandas
 from .binning import equal_frequency_codes
 from .mutual_information import (
     _CONTINUOUS_TARGET_TYPES,
-    DEFAULT_CATEGORY_ALPHA,
+    DEFAULT_REFINE_ALPHA,
     _check_alpha,
     _column_views,
     _discrete_mask,
@@ -387,7 +387,7 @@ def search_feature_pairs(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
 ) -> pd.DataFrame:
     """Search all feature pairs for information that only the pair carries.
 
@@ -429,7 +429,7 @@ def search_feature_pairs(
         fixed seed, like the package's bias corrections.
     verbose : bool, optional
         Display a progress bar.
-    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
+    binning, n_bins, bias_correction, discrete_features, refine_alpha : optional
         Options of the full estimator, as in
         :func:`pymutualinfo.select_features_by_mutual_information`. Columns in
         *discrete_features* are categories in the screen too.
@@ -457,7 +457,7 @@ def search_feature_pairs(
             raise ValueError(f"{name} must be an integer >= {low}")
 
     features, target = as_pandas(features), as_pandas(target)
-    alpha = _check_alpha(category_alpha)
+    alpha = _check_alpha(refine_alpha)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
     names = list(features.columns) if isinstance(features, pd.DataFrame) else None
     matrix, flat_target, target_type = _prepare_inputs(

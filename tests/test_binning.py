@@ -14,11 +14,12 @@ from pymutualinfo import (
 from pymutualinfo.binning import (
     BIN_COUNT_RULES,
     EQUAL_WIDTH_METHODS,
+    NestedBins,
     equal_frequency_codes,
     resolve_n_bins,
 )
 from pymutualinfo.mutual_information import BIAS_CORRECTIONS, _mi_discrete
-from pymutualinfo.utils import discretize, discretize_with_missing
+from pymutualinfo.utils import discretize, discretize_codes, discretize_with_missing
 
 
 def _same_partition(a, b):
@@ -467,3 +468,37 @@ def test_codes_of_the_other_rules_equal_the_labels_of_discretize(method):
             np.testing.assert_array_equal(codes, expected.reshape(-1))
             assert n_levels == expected.max() + 1
             assert spread == (1 if kind == "constant" else 2)
+
+
+@pytest.mark.parametrize("method", ["hybrid", "quantile"])
+@pytest.mark.parametrize("n", [2, 9, 100, 1_237])
+def test_nested_bins_equal_the_refined_labels(method, n):
+    """One pass for all resolutions gives the bins of `discretize(..., refine=f)`."""
+    rng = np.random.default_rng(n)
+    x = rng.standard_normal(n)
+    columns = [
+        x,
+        np.round(x, 1),
+        np.where(rng.random(n) < 0.6, 0.0, x),
+        np.where(rng.random(n) < 0.3, np.nan, x),
+        np.full(n, np.nan),
+        np.ones(n),
+    ]
+    for column in columns:
+        for n_bins in (2, 3, "half_cbrt", "cbrt"):
+            nested = NestedBins(column, n_bins, (2, 3, 8), method == "hybrid")
+            for i, factor in enumerate(nested.refinements):
+                codes, levels = nested.row_codes(i)
+                expected = discretize_codes(column, method, n_bins, refine=factor)
+                assert np.array_equal(codes, expected[0]) and levels == expected[1]
+                labels = discretize_with_missing(column, method=method, n_bins=n_bins, refine=factor)
+                assert _same_partition(codes, np.nan_to_num(labels, nan=-1))
+
+
+def test_refined_bins_lie_inside_the_first_bins():
+    x = _signed_zero_inflated(n=5_000, zeros=0.4)
+    first = discretize(x, "hybrid", n_bins=7)
+    for factor in (2, 5, 8):
+        fine = discretize(x, "hybrid", n_bins=7, refine=factor)
+        assert all(len(np.unique(first[fine == b])) == 1 for b in np.unique(fine))
+        assert len(np.unique(fine)) > len(np.unique(first))

@@ -284,6 +284,71 @@ ranking picks among near-duplicate copies. See
    the same k, MI and significance order are nearly the same. The z-scores are not in
    nats and cost more, so they are not recommended.
 
+## One bin count, or finer bins where they help
+
+The sweep above tuned the factor 1/2 on smooth, mostly monotone effects. A single coarse count
+hides effects that are narrower than a bin. With 2,000 rows and `P(y=1|x)` a sine with 1, 2, 4
+and 8 periods (true MI 0.233 nats), it scored 0.218, 0.163, 0.069 and 0.003.
+
+**Candidates** (`python -m research.run_constants --data tuning|fine --configs bins`): other single
+counts; doubling the bins while a test finds something; and testing 2, 4, 8, ... times as many
+bins, each nested in the first ones, against the first bins. The test is the one for
+integer columns, with its exact null, and the finer estimate must also be the larger one.
+Mean Spearman with the true MI on the tuning data (480 datasets of the ranking and mixed-cardinality
+benchmarks, and 120 with periodic effects, bumps and rare thresholds):
+
+| Rule | Ranking benchmark | Mixed cardinality | Fine effects | RMSE, fine effects |
+|---|---|---|---|---|
+| one count, `n^(1/3) / 2` | 0.827 | 0.935 | 0.686 | 0.0160 |
+| one count, `n^(1/3)` | 0.820 | 0.934 | 0.708 | 0.0122 |
+| one count, `2 n^(1/3)` | 0.778 | 0.933 | 0.709 | 0.0097 |
+| finer bins x2, x4, x8, rate 0.01 | 0.828 | 0.936 | **0.733** | **0.0079** |
+| **finer bins x2, x4, x8, rate 0.001 (default)** | **0.831** | 0.931 | 0.722 | 0.0085 |
+| finer bins, all doublings, rate 0.01 | 0.826 | 0.935 | 0.726 | 0.0084 |
+
+**Held-back data.** The rule was fixed before these data were scored. Shapes, marginals and
+class balances differ from the tuning data (`research/validation.py`): Clayton, Frank, Student
+and X-shaped copulas for "smooth", 2 to 13 waves and effects confined to the lowest 2-8% of the
+values for "fine". 640 datasets each, 250 to 12,000 rows:
+
+| Rule | Smooth: Spearman | precision@k | RMSE | Fine: Spearman | precision@k | RMSE |
+|---|---|---|---|---|---|---|
+| correction and count before this study | 0.742 | 0.787 | 0.0120 | 0.402 | 0.645 | 0.0178 |
+| one count, `n^(1/3) / 2` | 0.766 | 0.801 | 0.0110 | 0.434 | 0.649 | 0.0165 |
+| one count, `n^(1/3)` | 0.765 | 0.796 | 0.0092 | 0.498 | 0.674 | 0.0130 |
+| one count, `"accurate"` | 0.762 | 0.791 | 0.0092 | **0.512** | **0.676** | 0.0111 |
+| **finer bins where they help** | 0.766 | **0.801** | 0.0101 | 0.492 | 0.667 | **0.0088** |
+
+- Finer bins cost nothing on smooth effects and recover most of the fine ones. The 95%
+  intervals of the Spearman differences to the first row are about 0.005 (smooth) and 0.01 (fine).
+- `n^(1/3)` for all columns ranks almost as well here. It was worse on the tuning data, and it
+  still misses effects narrower than its bins: 8 periods at 2,000 rows score 0.05 instead of
+  0.20.
+- A continuous target keeps the first count. Finer target bins lowered the Spearman
+  correlation on the ranking benchmark by 0.005 to 0.013.
+
+**Real data** (`python -m research.run_real`, 18 datasets, gradient boosting on the top 5 and 10
+columns, 5-fold). Finer bins against one count, mean difference in AUC or R2: MI +0.019 ± 0.041, mRMR
++0.023 ± 0.042, CMIM 0.000 ± 0.002, JMI -0.001 ± 0.002. One dataset makes the difference: on
+cpu_act the top 10 by MI reach R2 0.98 instead of 0.24, because `freeswap` matters only in a narrow range.
+Without it the means are between -0.002 and +0.002.
+
+**In the rankers**, finer bins are used for the relevance of a column only. In a first version the
+joint tables used them too; JMI lost up to 0.7 in R2 on cpu_act, because tables of two finely
+binned columns are too sparse. The real datasets showed this, so they are no longer
+independent evidence for the rankers. Source coverage of the first 10 picks
+(`python -m research.run_selection --preset full`) with finer bins and with one count: 0.89 and 0.85 (CMIM),
+0.91 and 0.83 (JMI), 0.95 and 0.85 (mRMR) for fine effects; within 0.004 of each other, or
+better by up to 0.01, in the other scenarios.
+
+**Error rate.** The rate is per column, so that a score does not depend on the other columns of the
+table. `python -m research.run_table_alpha` has tables with 5 real float columns, 5 weak nominal ones
+and up to 500 integer noise columns. At 1,000 rows and 500 noise columns, noise takes the first place in 98% of
+the runs with a rate of 0.01, in 40% with 0.001, and in 2% if 0.01 is divided by the number of
+columns. The division costs weak category codes (0.1 instead of 0.5 of 5 in the top 10). The default
+0.001 is the compromise that keeps scores independent; the documentation tells users of very
+wide tables to divide it.
+
 ## Integer columns: ordinal or nominal?
 
 Integer-valued columns with more distinct values than bins are ambiguous. They may be
@@ -308,7 +373,7 @@ Three rules were used so far:
    nearly unique amounts can pass the test and still be better off in bins.
 
 The third rule needs no threshold on the number of levels. Its one constant,
-`category_alpha=0.01`, is an error rate that users can set.
+`refine_alpha=0.001`, is an error rate that users can set.
 
 **Real signals against integer noise.** 2,600 rows, binary target, 5 real float columns, 100
 float noise and 100 integer noise columns. Real columns among the top 15 (three seeds):
@@ -334,7 +399,7 @@ gradient boosting on the top 10 columns by MI, 5-fold cross-validation):
 | pol (R2) | 0.862 | 0.953 | 0.938 |
 
 Madelon has 500 integer columns, all ordinal, 480 of them noise; about 1% of the noise columns
-still pass the test. `category_alpha=0.001` gives 0.893 there.
+passed the test at the rate of 0.01 used for this table. The default is 0.001 now, which gives 0.893.
 
 ## 4. Selection (mRMR, CMIM, JMI)
 

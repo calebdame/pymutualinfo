@@ -133,7 +133,7 @@ def test_nearly_unique_amounts_stay_binned():
     assert score[0] == binned[0] > 0.8
 
 
-def test_category_alpha_sets_the_error_rate():
+def test_refine_alpha_sets_the_error_rate():
     n, chosen = 2_000, {0.0: 0, 0.01: 0, 0.2: 0}
     for seed in range(100):
         rng = np.random.default_rng(seed)

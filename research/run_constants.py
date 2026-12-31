@@ -17,6 +17,20 @@ the estimate got worse. ``test`` now also needs the larger estimate. Because tha
 was made after looking at the validation data, the final comparison uses fresh draws
 (``--confirm``, seeds 20-59).
 
+Bin count, decided on the tuning data (``main``, ``mixed`` and the new ``fine`` scenario)
+before the held-back data was scored: ``refine x2, x4, x8``. It keeps the count
+``half_cbrt`` unless 2, 4 or 8 times as many bins are informative within the first bins
+(error rate 0.01, shared) and have the larger corrected MI. It becomes the default if, on
+the held-back data (``--data holdout``, run once), its 95% interval against ``test 0.01``
+stays above -0.005 in Spearman for the smooth shapes and lies above 0 for the fine ones,
+and if real datasets do not get significantly worse. Otherwise the single count stays.
+
+Outcome on the held-back data: +0.003 +- 0.002 (smooth) and +0.085 +- 0.009 (fine), so the
+rule became the default. ``run_table_alpha`` then showed that an error rate of 0.01 per
+column lets noise take the first place in tables with hundreds of integer columns; the
+default is 0.001, fewer than one false refinement in 1000 columns. ``--data holdout
+--confirm`` (seeds 300-339) is the check of that final rule on fresh draws, run once.
+
 Usage::
 
     python -m research.run_constants --data tuning|validation [--preset ci|full]
@@ -61,6 +75,28 @@ CONFIGS = {
 }
 
 
+#: The study of the bin count: one count for all columns, or finer bins where a test
+#: finds something in them.
+CONFIGS.update({
+    "refine": dict(NEW, refine=0.01),
+    "refine 0.001": dict(NEW, refine=0.001),
+    "refine 0.05": dict(NEW, refine=0.05),
+    "refine x4": dict(NEW, refine=0.01, factors=(4,)),
+    "refine x2, x4": dict(NEW, refine=0.01, factors=(2, 4)),
+    "refine x4, x16": dict(NEW, refine=0.01, factors=(4, 16)),
+    "refine x2, x4, x8": dict(NEW, refine=0.01, factors=(2, 4, 8)),
+    "refine x2, x4, x8 at 0.001": dict(NEW, refine=0.001, alpha=0.001, factors=(2, 4, 8)),
+    "refine, target cbrt": dict(NEW, refine=0.01, target_bins="cbrt"),
+    "refine, target 2cbrt": dict(NEW, refine=0.01, target_bins="2cbrt"),
+    "refine from k=4": dict(NEW, refine=0.01, bins="k=4"),
+    "refine from cbrt": dict(NEW, refine=0.01, bins="cbrt"),
+})
+BIN_STUDY = ["test 0.01", "bins k=8", "bins cbrt", "bins 2cbrt", "bins accurate", "refine", "refine 0.001",
+             "refine 0.05", "refine x4", "refine x2, x4", "refine x4, x16", "refine x2, x4, x8",
+             "refine, target cbrt", "refine, target 2cbrt", "refine from k=4", "refine from cbrt",
+             "adaptive 0.01, from 4"]
+
+
 def noise_task(n, seed, names):
     """Does an integer noise column with many levels outrank a weak real feature?"""
     rng = np.random.default_rng([7, n, seed])
@@ -74,10 +110,11 @@ def noise_task(n, seed, names):
 
 
 def load(data, source, n, seed):
-    if data == "validation":
+    if data in {"validation", "holdout"}:
         from .validation import make_validation
 
-        d = make_validation(source, n, seed)
+        family, _, target = source.rpartition("/")
+        d = make_validation(target, n, seed, family=family or "smooth")
         return d.X, d.y, d.target_type, d.truth
     if source.startswith("mixed "):
         from .run_discrete import make_nb_dataset
@@ -107,6 +144,14 @@ def task(data, source, n, seed, names):
 
 
 def sources(data, full, confirm=False):
+    if data == "fine":
+        sizes, seeds = ((300, 1000, 3000, 10000), range(10)) if full else ((1000,), range(2))
+        return [(f"fine/{t}", n, s) for n in sizes for t in ("continuous", "binary", "multiclass") for s in seeds]
+    if data == "holdout":
+        from .validation import TARGETS
+
+        sizes, seeds = ((250, 800, 3000, 12000), range(300, 340) if confirm else range(200, 225)) if full else ((800,), range(200, 202))
+        return [(f"{f}/{t}", n, s) for n in sizes for f in ("smooth", "fine") for t in TARGETS for s in seeds]
     if data == "validation":
         from .validation import SEEDS, SIZES, TARGETS
 
@@ -129,7 +174,7 @@ def paired(rows, metric, reference, by=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", choices=["tuning", "validation"], default="tuning")
+    ap.add_argument("--data", choices=["tuning", "validation", "fine", "holdout"], default="tuning")
     ap.add_argument("--preset", choices=["ci", "full"], default="ci")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--confirm", action="store_true", help="fresh validation draws (seeds 20-59)")
@@ -137,18 +182,24 @@ def main(argv=None):
     args = ap.parse_args(argv)
     os.environ["OMP_NUM_THREADS"] = "1"
     names = args.configs.split(";") if args.configs else list(CONFIGS)
+    if names == ["bins"]:
+        names = BIN_STUDY
     t0 = time.perf_counter()
     tasks = sorted(sources(args.data, args.preset == "full", args.confirm), key=lambda t: -t[1])
     out = Parallel(n_jobs=args.jobs)(delayed(task)(args.data, *t, names) for t in tasks)
     rows = pd.DataFrame([r for rs in out for r in rs])
     RESULTS.mkdir(exist_ok=True)
-    tag = "confirmation" if args.confirm else args.data
+    tag = args.data + "_confirm" * args.confirm
+    if names == BIN_STUDY:
+        tag += "_bins"
     rows.round(6).to_csv(RESULTS / f"constants_{tag}_{args.preset}.csv.gz", index=False)
     pd.set_option("display.width", 220)
     groups = {"all": rows}
     if args.data == "tuning":
         mixed = rows.source.str.startswith("mixed ")
         groups = {"main": rows[~mixed], "mixed-cardinality": rows[mixed]}
+    if args.data == "holdout":
+        groups = {f: rows[rows.source.str.startswith(f)] for f in ("smooth", "fine")}
     for label, part in groups.items():
         for metric in ("spearman", "precision", "rmse"):
             table = paired(part, metric, names[0]).reindex(names)

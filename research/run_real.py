@@ -25,11 +25,12 @@ RESULTS = Path(__file__).parent / "results"
 
 CONFIGS = {
     "default": {},
+    "one bin count": dict(refine_factors=()),
+    "one bin count, cbrt": dict(n_bins="cbrt"),
+    "one bin count, 2cbrt": dict(n_bins="2cbrt"),
     "integers binned": dict(discrete_features="binned"),
-    "alpha 0.001": dict(category_alpha=0.001),
-    "alpha 0.05": dict(category_alpha=0.05),
-    "bins cbrt": dict(n_bins="cbrt"),
-    "bins 2cbrt": dict(n_bins="2cbrt"),
+    "alpha 0.001": dict(refine_alpha=0.001),
+    "alpha 0.05": dict(refine_alpha=0.05),
 }
 KS = (5, 10)
 

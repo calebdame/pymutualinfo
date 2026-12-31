@@ -95,6 +95,8 @@ class ExpectedCounts:
     """
 
     def __init__(self, margin: np.ndarray, n: int) -> None:
+        #: Number of codes of the shared margin, occupied or not.
+        self.n_levels = len(margin)
         margin = margin[margin > 0]
         self.n = n
         self._counts, self._repeats = np.unique(margin, return_counts=True)
@@ -126,20 +128,39 @@ def refinement_p_value(
     gives the p-value. Unlike the chi-square distribution this holds when most fine
     levels have only a few rows.
     """
-    from scipy.stats import gamma
-
     coarse, fine, target = (np.asarray(v).astype(np.int64) for v in (coarse, fine, target))
-    n_coarse, n_target = int(coarse.max()) + 1, int(target.max()) + 1
-    fine_counts = np.bincount(fine)
-    parent = np.zeros(fine_counts.size, dtype=np.int64)
+    n_target = int(target.max()) + 1
+    parent = np.zeros(int(fine.max()) + 1, dtype=np.int64)
     parent[fine] = coarse
-    size = np.bincount(coarse, minlength=n_coarse).astype(np.float64)
-    target_counts = np.bincount(coarse * n_target + target, minlength=n_coarse * n_target)
     cells, counts = np.unique(fine * n_target + target, return_counts=True)
     rows, cols = np.divmod(cells, n_target)
+    return _refinement_p(rows, cols, counts, parent, n_target)
+
+
+def table_refinement_p_value(table: np.ndarray, parent: np.ndarray) -> float:
+    """:func:`refinement_p_value` from the count table (fine level, target).
+
+    *parent* holds the coarse level of each row of the table.
+    """
+    rows, cols = np.nonzero(table)
+    return _refinement_p(rows, cols, table[rows, cols], np.asarray(parent), table.shape[1])
+
+
+def _refinement_p(
+    rows: np.ndarray, cols: np.ndarray, counts: np.ndarray, parent: np.ndarray, n_target: int
+) -> float:
+    """The test, from the occupied cells of the table (fine level, target)."""
+    from scipy.stats import gamma
+
+    n_coarse = int(parent.max()) + 1
+    fine_counts = np.bincount(rows, weights=counts, minlength=parent.size)
+    size = np.bincount(parent, weights=fine_counts, minlength=n_coarse)
+    target_counts = np.bincount(
+        parent[rows] * n_target + cols, weights=counts, minlength=n_coarse * n_target
+    )
     strata = parent[rows]
     shares = counts.astype(np.float64) ** 2 / (
-        fine_counts[rows] * target_counts[strata * n_target + cols].astype(np.float64)
+        fine_counts[rows] * target_counts[strata * n_target + cols]
     )
     statistic = size * (np.bincount(strata, weights=shares, minlength=n_coarse) - 1.0)
 
