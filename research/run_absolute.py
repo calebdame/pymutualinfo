@@ -27,12 +27,13 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 from .datasets import MARGINALS
-from .estimators import H, KSGEstimator, DVEstimator, LEGACY
+from .estimators import H, KSGEstimator, DEFAULT, DVEstimator, LEGACY
 from .truth import AdditiveModel
 
 RESULTS = Path(__file__).parent / "results"
 
 ESTIMATORS = [
+    DEFAULT,
     LEGACY,
     H("fd", max_categories=64, label="fd+ints/shuffle"),
     H("doane", max_categories=64),
@@ -48,7 +49,7 @@ ESTIMATORS = [
     H("hybrid", "2cbrt", max_categories=64),
     H("hybrid", "sqrt", max_categories=64),
     H("hybrid", "half_cbrt", correction="miller_madow", label="hybrid[half_cbrt]/miller_madow"),
-    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto (proposed)"),
+    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="hybrid[half_cbrt]/auto"),
     H("hybrid", "cbrt", correction="miller_madow", max_categories=64),
     H("hybrid", "2cbrt", correction="miller_madow", max_categories=64),
     H("hybrid", "sqrt", correction="miller_madow", max_categories=64),
@@ -59,7 +60,7 @@ ESTIMATORS = [
 
 #: Estimators of the --suite accurate run (absolute values; written as a summary).
 ACCURATE = [
-    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="default (half_cbrt, auto)"),
+    H("hybrid", "half_cbrt", correction="auto", max_categories=32, label="half_cbrt, auto"),
     H("hybrid", "accurate", correction="auto", max_categories=32, label="accurate, auto"),
     H("hybrid", "accurate", correction="miller_madow", max_categories=32, label="accurate, miller_madow"),
     H("hybrid", "cbrt", correction="auto", max_categories=32, label="cbrt, auto"),

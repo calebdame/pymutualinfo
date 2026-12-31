@@ -58,21 +58,19 @@ BIN_COUNT_RULES: dict[str, Callable[[int], int]] = {
     "half_cbrt": lambda n: max(2, math.ceil(0.5 * n ** (1.0 / 3.0))),
     "sqrt": lambda n: math.ceil(math.sqrt(n)),
     "sturges": lambda n: math.ceil(math.log2(n)) + 1,
-    # For absolute MI values rather than rankings: finer bins once there is
-    # enough data for the bias correction to stay reliable.
+    # For absolute MI values rather than rankings: finer bins once there is enough data.
     "accurate": lambda n: math.ceil((1.0 if n < 1000 else 2.0) * n ** (1.0 / 3.0)),
-    # At least about 20 rows per bin on average, between 2 and 64 bins.
-    "mincount20": lambda n: int(min(64, max(2, n // 20))),
-    # sqrt(n / 5) bins: a k x k table then has about 5 rows per cell, the usual
-    # chi-square rule of thumb, which keeps the plug-in bias bounded.
-    "sqrt_n_over_5": lambda n: max(2, math.floor(math.sqrt(n / 5.0))),
 }
 
 
-def resolve_n_bins(n: int, n_bins: int | str | None, default: str = "cbrt") -> int:
-    """Return the bin count for *n* rows from an integer or a rule name."""
+def resolve_n_bins(
+    n: int, n_bins: int | str | Callable[[int], int] | None, default: str = "cbrt"
+) -> int:
+    """Return the bin count for *n* rows from an integer, a rule name or a function of n."""
     if n_bins is None:
         n_bins = default
+    if callable(n_bins):
+        n_bins = n_bins(n)
     if isinstance(n_bins, str):
         try:
             k = BIN_COUNT_RULES[n_bins](n)
@@ -84,7 +82,9 @@ def resolve_n_bins(n: int, n_bins: int | str | None, default: str = "cbrt") -> i
     elif isinstance(n_bins, (int, np.integer)) and not isinstance(n_bins, bool):
         k = int(n_bins)
     else:
-        raise ValueError("n_bins must be a positive int, a rule name or None")
+        raise ValueError(
+            "n_bins must be a positive int, a rule name, a function that returns one, or None"
+        )
     if k < 1:
         raise ValueError("n_bins must be at least 1")
     return max(1, k)

@@ -1,0 +1,961 @@
+dataset,fold,config,ranker,k,score
+madelon,0,default,mi,5,0.83052
+madelon,0,default,mi,10,0.86911
+madelon,0,default,mrmr,5,0.56189
+madelon,0,default,mrmr,10,0.61169
+madelon,0,default,cmim,5,0.88188
+madelon,0,default,cmim,10,0.9499
+madelon,0,default,jmi,5,0.85345
+madelon,0,default,jmi,10,0.89525
+madelon,0,integers binned,mi,5,0.73763
+madelon,0,integers binned,mi,10,0.89525
+madelon,0,integers binned,mrmr,5,0.56635
+madelon,0,integers binned,mrmr,10,0.67719
+madelon,0,integers binned,cmim,5,0.88188
+madelon,0,integers binned,cmim,10,0.9499
+madelon,0,integers binned,jmi,5,0.85686
+madelon,0,integers binned,jmi,10,0.89525
+madelon,0,alpha 0.001,mi,5,0.73763
+madelon,0,alpha 0.001,mi,10,0.89525
+madelon,0,alpha 0.001,mrmr,5,0.56635
+madelon,0,alpha 0.001,mrmr,10,0.67719
+madelon,0,alpha 0.001,cmim,5,0.88188
+madelon,0,alpha 0.001,cmim,10,0.9499
+madelon,0,alpha 0.001,jmi,5,0.85686
+madelon,0,alpha 0.001,jmi,10,0.89525
+madelon,0,alpha 0.05,mi,5,0.83052
+madelon,0,alpha 0.05,mi,10,0.86911
+madelon,0,alpha 0.05,mrmr,5,0.59978
+madelon,0,alpha 0.05,mrmr,10,0.70086
+madelon,0,alpha 0.05,cmim,5,0.88188
+madelon,0,alpha 0.05,cmim,10,0.9499
+madelon,0,alpha 0.05,jmi,5,0.87463
+madelon,0,alpha 0.05,jmi,10,0.93141
+madelon,1,default,mi,5,0.83749
+madelon,1,default,mi,10,0.81229
+madelon,1,default,mrmr,5,0.58936
+madelon,1,default,mrmr,10,0.64327
+madelon,1,default,cmim,5,0.85249
+madelon,1,default,cmim,10,0.9383
+madelon,1,default,jmi,5,0.84991
+madelon,1,default,jmi,10,0.88209
+madelon,1,integers binned,mi,5,0.74865
+madelon,1,integers binned,mi,10,0.88209
+madelon,1,integers binned,mrmr,5,0.65562
+madelon,1,integers binned,mrmr,10,0.7388
+madelon,1,integers binned,cmim,5,0.85249
+madelon,1,integers binned,cmim,10,0.94124
+madelon,1,integers binned,jmi,5,0.84991
+madelon,1,integers binned,jmi,10,0.88209
+madelon,1,alpha 0.001,mi,5,0.74865
+madelon,1,alpha 0.001,mi,10,0.87062
+madelon,1,alpha 0.001,mrmr,5,0.56501
+madelon,1,alpha 0.001,mrmr,10,0.7757
+madelon,1,alpha 0.001,cmim,5,0.85249
+madelon,1,alpha 0.001,cmim,10,0.9383
+madelon,1,alpha 0.001,jmi,5,0.84991
+madelon,1,alpha 0.001,jmi,10,0.88209
+madelon,1,alpha 0.05,mi,5,0.83749
+madelon,1,alpha 0.05,mi,10,0.82717
+madelon,1,alpha 0.05,mrmr,5,0.59104
+madelon,1,alpha 0.05,mrmr,10,0.60572
+madelon,1,alpha 0.05,cmim,5,0.85249
+madelon,1,alpha 0.05,cmim,10,0.9383
+madelon,1,alpha 0.05,jmi,5,0.84991
+madelon,1,alpha 0.05,jmi,10,0.88209
+madelon,2,default,mi,5,0.85611
+madelon,2,default,mi,10,0.88164
+madelon,2,default,mrmr,5,0.66828
+madelon,2,default,mrmr,10,0.63959
+madelon,2,default,cmim,5,0.84436
+madelon,2,default,cmim,10,0.94377
+madelon,2,default,jmi,5,0.84274
+madelon,2,default,jmi,10,0.89086
+madelon,2,integers binned,mi,5,0.74599
+madelon,2,integers binned,mi,10,0.89086
+madelon,2,integers binned,mrmr,5,0.59396
+madelon,2,integers binned,mrmr,10,0.77783
+madelon,2,integers binned,cmim,5,0.84436
+madelon,2,integers binned,cmim,10,0.94377
+madelon,2,integers binned,jmi,5,0.84509
+madelon,2,integers binned,jmi,10,0.89086
+madelon,2,alpha 0.001,mi,5,0.85611
+madelon,2,alpha 0.001,mi,10,0.89086
+madelon,2,alpha 0.001,mrmr,5,0.59396
+madelon,2,alpha 0.001,mrmr,10,0.68417
+madelon,2,alpha 0.001,cmim,5,0.84436
+madelon,2,alpha 0.001,cmim,10,0.94377
+madelon,2,alpha 0.001,jmi,5,0.84274
+madelon,2,alpha 0.001,jmi,10,0.89086
+madelon,2,alpha 0.05,mi,5,0.84428
+madelon,2,alpha 0.05,mi,10,0.85385
+madelon,2,alpha 0.05,mrmr,5,0.55688
+madelon,2,alpha 0.05,mrmr,10,0.66278
+madelon,2,alpha 0.05,cmim,5,0.84436
+madelon,2,alpha 0.05,cmim,10,0.9383
+madelon,2,alpha 0.05,jmi,5,0.84274
+madelon,2,alpha 0.05,jmi,10,0.90027
+madelon,3,default,mi,5,0.83259
+madelon,3,default,mi,10,0.87476
+madelon,3,default,mrmr,5,0.59212
+madelon,3,default,mrmr,10,0.62629
+madelon,3,default,cmim,5,0.87725
+madelon,3,default,cmim,10,0.93781
+madelon,3,default,jmi,5,0.85373
+madelon,3,default,jmi,10,0.90133
+madelon,3,integers binned,mi,5,0.78534
+madelon,3,integers binned,mi,10,0.90133
+madelon,3,integers binned,mrmr,5,0.56056
+madelon,3,integers binned,mrmr,10,0.77425
+madelon,3,integers binned,cmim,5,0.88315
+madelon,3,integers binned,cmim,10,0.93802
+madelon,3,integers binned,jmi,5,0.85373
+madelon,3,integers binned,jmi,10,0.90133
+madelon,3,alpha 0.001,mi,5,0.83259
+madelon,3,alpha 0.001,mi,10,0.90133
+madelon,3,alpha 0.001,mrmr,5,0.56056
+madelon,3,alpha 0.001,mrmr,10,0.77425
+madelon,3,alpha 0.001,cmim,5,0.87725
+madelon,3,alpha 0.001,cmim,10,0.93781
+madelon,3,alpha 0.001,jmi,5,0.85373
+madelon,3,alpha 0.001,jmi,10,0.90133
+madelon,3,alpha 0.05,mi,5,0.83259
+madelon,3,alpha 0.05,mi,10,0.86994
+madelon,3,alpha 0.05,mrmr,5,0.59337
+madelon,3,alpha 0.05,mrmr,10,0.577
+madelon,3,alpha 0.05,cmim,5,0.87725
+madelon,3,alpha 0.05,cmim,10,0.93781
+madelon,3,alpha 0.05,jmi,5,0.85373
+madelon,3,alpha 0.05,jmi,10,0.90133
+madelon,4,default,mi,5,0.86018
+madelon,4,default,mi,10,0.87966
+madelon,4,default,mrmr,5,0.62141
+madelon,4,default,mrmr,10,0.61602
+madelon,4,default,cmim,5,0.88786
+madelon,4,default,cmim,10,0.95207
+madelon,4,default,jmi,5,0.85942
+madelon,4,default,jmi,10,0.91115
+madelon,4,integers binned,mi,5,0.80376
+madelon,4,integers binned,mi,10,0.90586
+madelon,4,integers binned,mrmr,5,0.69673
+madelon,4,integers binned,mrmr,10,0.73077
+madelon,4,integers binned,cmim,5,0.88786
+madelon,4,integers binned,cmim,10,0.94793
+madelon,4,integers binned,jmi,5,0.85845
+madelon,4,integers binned,jmi,10,0.91115
+madelon,4,alpha 0.001,mi,5,0.86018
+madelon,4,alpha 0.001,mi,10,0.90586
+madelon,4,alpha 0.001,mrmr,5,0.69673
+madelon,4,alpha 0.001,mrmr,10,0.73077
+madelon,4,alpha 0.001,cmim,5,0.88786
+madelon,4,alpha 0.001,cmim,10,0.94793
+madelon,4,alpha 0.001,jmi,5,0.85942
+madelon,4,alpha 0.001,jmi,10,0.91115
+madelon,4,alpha 0.05,mi,5,0.86018
+madelon,4,alpha 0.05,mi,10,0.86865
+madelon,4,alpha 0.05,mrmr,5,0.69741
+madelon,4,alpha 0.05,mrmr,10,0.70543
+madelon,4,alpha 0.05,cmim,5,0.87738
+madelon,4,alpha 0.05,cmim,10,0.93277
+madelon,4,alpha 0.05,jmi,5,0.87562
+madelon,4,alpha 0.05,jmi,10,0.9304
+madeline,0,default,mi,5,0.85206
+madeline,0,default,mi,10,0.9091
+madeline,0,default,mrmr,5,0.68545
+madeline,0,default,mrmr,10,0.68425
+madeline,0,default,cmim,5,0.87078
+madeline,0,default,cmim,10,0.93257
+madeline,0,default,jmi,5,0.87907
+madeline,0,default,jmi,10,0.94872
+madeline,0,integers binned,mi,5,0.76353
+madeline,0,integers binned,mi,10,0.9084
+madeline,0,integers binned,mrmr,5,0.67183
+madeline,0,integers binned,mrmr,10,0.80434
+madeline,0,integers binned,cmim,5,0.86859
+madeline,0,integers binned,cmim,10,0.94559
+madeline,0,integers binned,jmi,5,0.87907
+madeline,0,integers binned,jmi,10,0.9084
+madeline,0,alpha 0.001,mi,5,0.85206
+madeline,0,alpha 0.001,mi,10,0.9084
+madeline,0,alpha 0.001,mrmr,5,0.67183
+madeline,0,alpha 0.001,mrmr,10,0.80434
+madeline,0,alpha 0.001,cmim,5,0.86859
+madeline,0,alpha 0.001,cmim,10,0.94559
+madeline,0,alpha 0.001,jmi,5,0.87445
+madeline,0,alpha 0.001,jmi,10,0.9084
+madeline,0,alpha 0.05,mi,5,0.8094
+madeline,0,alpha 0.05,mi,10,0.9091
+madeline,0,alpha 0.05,mrmr,5,0.7297
+madeline,0,alpha 0.05,mrmr,10,0.70229
+madeline,0,alpha 0.05,cmim,5,0.91492
+madeline,0,alpha 0.05,cmim,10,0.93474
+madeline,0,alpha 0.05,jmi,5,0.86894
+madeline,0,alpha 0.05,jmi,10,0.94464
+madeline,1,default,mi,5,0.86027
+madeline,1,default,mi,10,0.90491
+madeline,1,default,mrmr,5,0.62982
+madeline,1,default,mrmr,10,0.74806
+madeline,1,default,cmim,5,0.71299
+madeline,1,default,cmim,10,0.85026
+madeline,1,default,jmi,5,0.86523
+madeline,1,default,jmi,10,0.90491
+madeline,1,integers binned,mi,5,0.78639
+madeline,1,integers binned,mi,10,0.90491
+madeline,1,integers binned,mrmr,5,0.62409
+madeline,1,integers binned,mrmr,10,0.80539
+madeline,1,integers binned,cmim,5,0.88965
+madeline,1,integers binned,cmim,10,0.94375
+madeline,1,integers binned,jmi,5,0.87567
+madeline,1,integers binned,jmi,10,0.90491
+madeline,1,alpha 0.001,mi,5,0.86129
+madeline,1,alpha 0.001,mi,10,0.90491
+madeline,1,alpha 0.001,mrmr,5,0.67489
+madeline,1,alpha 0.001,mrmr,10,0.6754
+madeline,1,alpha 0.001,cmim,5,0.88965
+madeline,1,alpha 0.001,cmim,10,0.94375
+madeline,1,alpha 0.001,jmi,5,0.86827
+madeline,1,alpha 0.001,jmi,10,0.90491
+madeline,1,alpha 0.05,mi,5,0.86027
+madeline,1,alpha 0.05,mi,10,0.90491
+madeline,1,alpha 0.05,mrmr,5,0.64968
+madeline,1,alpha 0.05,mrmr,10,0.62917
+madeline,1,alpha 0.05,cmim,5,0.66111
+madeline,1,alpha 0.05,cmim,10,0.8562
+madeline,1,alpha 0.05,jmi,5,0.86523
+madeline,1,alpha 0.05,jmi,10,0.90491
+madeline,2,default,mi,5,0.85054
+madeline,2,default,mi,10,0.89532
+madeline,2,default,mrmr,5,0.68104
+madeline,2,default,mrmr,10,0.66279
+madeline,2,default,cmim,5,0.93808
+madeline,2,default,cmim,10,0.94368
+madeline,2,default,jmi,5,0.86501
+madeline,2,default,jmi,10,0.89532
+madeline,2,integers binned,mi,5,0.72381
+madeline,2,integers binned,mi,10,0.89532
+madeline,2,integers binned,mrmr,5,0.6217
+madeline,2,integers binned,mrmr,10,0.77229
+madeline,2,integers binned,cmim,5,0.88569
+madeline,2,integers binned,cmim,10,0.9483
+madeline,2,integers binned,jmi,5,0.86501
+madeline,2,integers binned,jmi,10,0.89532
+madeline,2,alpha 0.001,mi,5,0.85054
+madeline,2,alpha 0.001,mi,10,0.89532
+madeline,2,alpha 0.001,mrmr,5,0.6217
+madeline,2,alpha 0.001,mrmr,10,0.77229
+madeline,2,alpha 0.001,cmim,5,0.87524
+madeline,2,alpha 0.001,cmim,10,0.9474
+madeline,2,alpha 0.001,jmi,5,0.86493
+madeline,2,alpha 0.001,jmi,10,0.89532
+madeline,2,alpha 0.05,mi,5,0.85054
+madeline,2,alpha 0.05,mi,10,0.86845
+madeline,2,alpha 0.05,mrmr,5,0.66692
+madeline,2,alpha 0.05,mrmr,10,0.68936
+madeline,2,alpha 0.05,cmim,5,0.93808
+madeline,2,alpha 0.05,cmim,10,0.94713
+madeline,2,alpha 0.05,jmi,5,0.86501
+madeline,2,alpha 0.05,jmi,10,0.89532
+madeline,3,default,mi,5,0.86069
+madeline,3,default,mi,10,0.89821
+madeline,3,default,mrmr,5,0.67095
+madeline,3,default,mrmr,10,0.66704
+madeline,3,default,cmim,5,0.89017
+madeline,3,default,cmim,10,0.95757
+madeline,3,default,jmi,5,0.87908
+madeline,3,default,jmi,10,0.91122
+madeline,3,integers binned,mi,5,0.77177
+madeline,3,integers binned,mi,10,0.91122
+madeline,3,integers binned,mrmr,5,0.58736
+madeline,3,integers binned,mrmr,10,0.78519
+madeline,3,integers binned,cmim,5,0.88112
+madeline,3,integers binned,cmim,10,0.96002
+madeline,3,integers binned,jmi,5,0.87908
+madeline,3,integers binned,jmi,10,0.91122
+madeline,3,alpha 0.001,mi,5,0.86069
+madeline,3,alpha 0.001,mi,10,0.91122
+madeline,3,alpha 0.001,mrmr,5,0.6538
+madeline,3,alpha 0.001,mrmr,10,0.6613
+madeline,3,alpha 0.001,cmim,5,0.89017
+madeline,3,alpha 0.001,cmim,10,0.95757
+madeline,3,alpha 0.001,jmi,5,0.87908
+madeline,3,alpha 0.001,jmi,10,0.91122
+madeline,3,alpha 0.05,mi,5,0.86069
+madeline,3,alpha 0.05,mi,10,0.89821
+madeline,3,alpha 0.05,mrmr,5,0.70404
+madeline,3,alpha 0.05,mrmr,10,0.6704
+madeline,3,alpha 0.05,cmim,5,0.94894
+madeline,3,alpha 0.05,cmim,10,0.9322
+madeline,3,alpha 0.05,jmi,5,0.87676
+madeline,3,alpha 0.05,jmi,10,0.91122
+madeline,4,default,mi,5,0.85285
+madeline,4,default,mi,10,0.91532
+madeline,4,default,mrmr,5,0.57587
+madeline,4,default,mrmr,10,0.79457
+madeline,4,default,cmim,5,0.87488
+madeline,4,default,cmim,10,0.95707
+madeline,4,default,jmi,5,0.85457
+madeline,4,default,jmi,10,0.91532
+madeline,4,integers binned,mi,5,0.73512
+madeline,4,integers binned,mi,10,0.91532
+madeline,4,integers binned,mrmr,5,0.66139
+madeline,4,integers binned,mrmr,10,0.78079
+madeline,4,integers binned,cmim,5,0.86615
+madeline,4,integers binned,cmim,10,0.95637
+madeline,4,integers binned,jmi,5,0.85457
+madeline,4,integers binned,jmi,10,0.91532
+madeline,4,alpha 0.001,mi,5,0.85285
+madeline,4,alpha 0.001,mi,10,0.91532
+madeline,4,alpha 0.001,mrmr,5,0.66139
+madeline,4,alpha 0.001,mrmr,10,0.78079
+madeline,4,alpha 0.001,cmim,5,0.87488
+madeline,4,alpha 0.001,cmim,10,0.95707
+madeline,4,alpha 0.001,jmi,5,0.85457
+madeline,4,alpha 0.001,jmi,10,0.91532
+madeline,4,alpha 0.05,mi,5,0.85285
+madeline,4,alpha 0.05,mi,10,0.89089
+madeline,4,alpha 0.05,mrmr,5,0.57931
+madeline,4,alpha 0.05,mrmr,10,0.61836
+madeline,4,alpha 0.05,cmim,5,0.87488
+madeline,4,alpha 0.05,cmim,10,0.95707
+madeline,4,alpha 0.05,jmi,5,0.85457
+madeline,4,alpha 0.05,jmi,10,0.91532
+pol,0,default,mi,5,0.80531
+pol,0,default,mi,10,0.91062
+pol,0,default,mrmr,5,0.76708
+pol,0,default,mrmr,10,0.90043
+pol,0,default,cmim,5,0.81277
+pol,0,default,cmim,10,0.94737
+pol,0,default,jmi,5,0.80531
+pol,0,default,jmi,10,0.94127
+pol,0,integers binned,mi,5,0.80531
+pol,0,integers binned,mi,10,0.94127
+pol,0,integers binned,mrmr,5,0.83476
+pol,0,integers binned,mrmr,10,0.84476
+pol,0,integers binned,cmim,5,0.81277
+pol,0,integers binned,cmim,10,0.94737
+pol,0,integers binned,jmi,5,0.80531
+pol,0,integers binned,jmi,10,0.94127
+pol,0,alpha 0.001,mi,5,0.80531
+pol,0,alpha 0.001,mi,10,0.97122
+pol,0,alpha 0.001,mrmr,5,0.89196
+pol,0,alpha 0.001,mrmr,10,0.90067
+pol,0,alpha 0.001,cmim,5,0.81277
+pol,0,alpha 0.001,cmim,10,0.94737
+pol,0,alpha 0.001,jmi,5,0.80531
+pol,0,alpha 0.001,jmi,10,0.94127
+pol,0,alpha 0.05,mi,5,0.80531
+pol,0,alpha 0.05,mi,10,0.91062
+pol,0,alpha 0.05,mrmr,5,0.76708
+pol,0,alpha 0.05,mrmr,10,0.90043
+pol,0,alpha 0.05,cmim,5,0.81277
+pol,0,alpha 0.05,cmim,10,0.94737
+pol,0,alpha 0.05,jmi,5,0.80531
+pol,0,alpha 0.05,jmi,10,0.94127
+pol,1,default,mi,5,0.82397
+pol,1,default,mi,10,0.95381
+pol,1,default,mrmr,5,0.90515
+pol,1,default,mrmr,10,0.91072
+pol,1,default,cmim,5,0.84351
+pol,1,default,cmim,10,0.93359
+pol,1,default,jmi,5,0.82397
+pol,1,default,jmi,10,0.97427
+pol,1,integers binned,mi,5,0.82397
+pol,1,integers binned,mi,10,0.93148
+pol,1,integers binned,mrmr,5,0.85614
+pol,1,integers binned,mrmr,10,0.86477
+pol,1,integers binned,cmim,5,0.84351
+pol,1,integers binned,cmim,10,0.93345
+pol,1,integers binned,jmi,5,0.82191
+pol,1,integers binned,jmi,10,0.93545
+pol,1,alpha 0.001,mi,5,0.82397
+pol,1,alpha 0.001,mi,10,0.96008
+pol,1,alpha 0.001,mrmr,5,0.90515
+pol,1,alpha 0.001,mrmr,10,0.91072
+pol,1,alpha 0.001,cmim,5,0.84351
+pol,1,alpha 0.001,cmim,10,0.93359
+pol,1,alpha 0.001,jmi,5,0.82397
+pol,1,alpha 0.001,jmi,10,0.93148
+pol,1,alpha 0.05,mi,5,0.82397
+pol,1,alpha 0.05,mi,10,0.95381
+pol,1,alpha 0.05,mrmr,5,0.90515
+pol,1,alpha 0.05,mrmr,10,0.91072
+pol,1,alpha 0.05,cmim,5,0.84351
+pol,1,alpha 0.05,cmim,10,0.93359
+pol,1,alpha 0.05,jmi,5,0.82397
+pol,1,alpha 0.05,jmi,10,0.97427
+pol,2,default,mi,5,0.83733
+pol,2,default,mi,10,0.97272
+pol,2,default,mrmr,5,0.78724
+pol,2,default,mrmr,10,0.91321
+pol,2,default,cmim,5,0.90792
+pol,2,default,cmim,10,0.9387
+pol,2,default,jmi,5,0.83733
+pol,2,default,jmi,10,0.92935
+pol,2,integers binned,mi,5,0.83733
+pol,2,integers binned,mi,10,0.92935
+pol,2,integers binned,mrmr,5,0.87964
+pol,2,integers binned,mrmr,10,0.93782
+pol,2,integers binned,cmim,5,0.90792
+pol,2,integers binned,cmim,10,0.9387
+pol,2,integers binned,jmi,5,0.83733
+pol,2,integers binned,jmi,10,0.93383
+pol,2,alpha 0.001,mi,5,0.83733
+pol,2,alpha 0.001,mi,10,0.97496
+pol,2,alpha 0.001,mrmr,5,0.9056
+pol,2,alpha 0.001,mrmr,10,0.90984
+pol,2,alpha 0.001,cmim,5,0.90792
+pol,2,alpha 0.001,cmim,10,0.9387
+pol,2,alpha 0.001,jmi,5,0.83733
+pol,2,alpha 0.001,jmi,10,0.92935
+pol,2,alpha 0.05,mi,5,0.83733
+pol,2,alpha 0.05,mi,10,0.97272
+pol,2,alpha 0.05,mrmr,5,0.78724
+pol,2,alpha 0.05,mrmr,10,0.91321
+pol,2,alpha 0.05,cmim,5,0.90792
+pol,2,alpha 0.05,cmim,10,0.9387
+pol,2,alpha 0.05,jmi,5,0.83733
+pol,2,alpha 0.05,jmi,10,0.92935
+pol,3,default,mi,5,0.82059
+pol,3,default,mi,10,0.97413
+pol,3,default,mrmr,5,0.89027
+pol,3,default,mrmr,10,0.89342
+pol,3,default,cmim,5,0.92453
+pol,3,default,cmim,10,0.97046
+pol,3,default,jmi,5,0.81343
+pol,3,default,jmi,10,0.94451
+pol,3,integers binned,mi,5,0.82059
+pol,3,integers binned,mi,10,0.94451
+pol,3,integers binned,mrmr,5,0.85401
+pol,3,integers binned,mrmr,10,0.86009
+pol,3,integers binned,cmim,5,0.92453
+pol,3,integers binned,cmim,10,0.95422
+pol,3,integers binned,jmi,5,0.82059
+pol,3,integers binned,jmi,10,0.9459
+pol,3,alpha 0.001,mi,5,0.82059
+pol,3,alpha 0.001,mi,10,0.94451
+pol,3,alpha 0.001,mrmr,5,0.85401
+pol,3,alpha 0.001,mrmr,10,0.93466
+pol,3,alpha 0.001,cmim,5,0.92453
+pol,3,alpha 0.001,cmim,10,0.95257
+pol,3,alpha 0.001,jmi,5,0.8176
+pol,3,alpha 0.001,jmi,10,0.94451
+pol,3,alpha 0.05,mi,5,0.82059
+pol,3,alpha 0.05,mi,10,0.93901
+pol,3,alpha 0.05,mrmr,5,0.76943
+pol,3,alpha 0.05,mrmr,10,0.91601
+pol,3,alpha 0.05,cmim,5,0.92453
+pol,3,alpha 0.05,cmim,10,0.96533
+pol,3,alpha 0.05,jmi,5,0.81343
+pol,3,alpha 0.05,jmi,10,0.93977
+pol,4,default,mi,5,0.85635
+pol,4,default,mi,10,0.95351
+pol,4,default,mrmr,5,0.8291
+pol,4,default,mrmr,10,0.92715
+pol,4,default,cmim,5,0.94032
+pol,4,default,cmim,10,0.95444
+pol,4,default,jmi,5,0.85635
+pol,4,default,jmi,10,0.97209
+pol,4,integers binned,mi,5,0.85635
+pol,4,integers binned,mi,10,0.9454
+pol,4,integers binned,mrmr,5,0.87359
+pol,4,integers binned,mrmr,10,0.93716
+pol,4,integers binned,cmim,5,0.94032
+pol,4,integers binned,cmim,10,0.95444
+pol,4,integers binned,jmi,5,0.85635
+pol,4,integers binned,jmi,10,0.95031
+pol,4,alpha 0.001,mi,5,0.85635
+pol,4,alpha 0.001,mi,10,0.97209
+pol,4,alpha 0.001,mrmr,5,0.91212
+pol,4,alpha 0.001,mrmr,10,0.91901
+pol,4,alpha 0.001,cmim,5,0.94032
+pol,4,alpha 0.001,cmim,10,0.95444
+pol,4,alpha 0.001,jmi,5,0.85635
+pol,4,alpha 0.001,jmi,10,0.9454
+pol,4,alpha 0.05,mi,5,0.85635
+pol,4,alpha 0.05,mi,10,0.95351
+pol,4,alpha 0.05,mrmr,5,0.80574
+pol,4,alpha 0.05,mrmr,10,0.93673
+pol,4,alpha 0.05,cmim,5,0.94032
+pol,4,alpha 0.05,cmim,10,0.96158
+pol,4,alpha 0.05,jmi,5,0.85079
+pol,4,alpha 0.05,jmi,10,0.97209
+cpu_act,0,default,mi,5,0.16074
+cpu_act,0,default,mi,10,0.28234
+cpu_act,0,default,mrmr,5,0.17733
+cpu_act,0,default,mrmr,10,0.97921
+cpu_act,0,default,cmim,5,0.97493
+cpu_act,0,default,cmim,10,0.98148
+cpu_act,0,default,jmi,5,0.16074
+cpu_act,0,default,jmi,10,0.97605
+cpu_act,0,integers binned,mi,5,0.16074
+cpu_act,0,integers binned,mi,10,0.28234
+cpu_act,0,integers binned,mrmr,5,0.17733
+cpu_act,0,integers binned,mrmr,10,0.97921
+cpu_act,0,integers binned,cmim,5,0.97493
+cpu_act,0,integers binned,cmim,10,0.98148
+cpu_act,0,integers binned,jmi,5,0.16074
+cpu_act,0,integers binned,jmi,10,0.97605
+cpu_act,0,alpha 0.001,mi,5,0.16074
+cpu_act,0,alpha 0.001,mi,10,0.28234
+cpu_act,0,alpha 0.001,mrmr,5,0.17733
+cpu_act,0,alpha 0.001,mrmr,10,0.97921
+cpu_act,0,alpha 0.001,cmim,5,0.97493
+cpu_act,0,alpha 0.001,cmim,10,0.98148
+cpu_act,0,alpha 0.001,jmi,5,0.16074
+cpu_act,0,alpha 0.001,jmi,10,0.97605
+cpu_act,0,alpha 0.05,mi,5,0.16074
+cpu_act,0,alpha 0.05,mi,10,0.28234
+cpu_act,0,alpha 0.05,mrmr,5,0.17733
+cpu_act,0,alpha 0.05,mrmr,10,0.97921
+cpu_act,0,alpha 0.05,cmim,5,0.97493
+cpu_act,0,alpha 0.05,cmim,10,0.98148
+cpu_act,0,alpha 0.05,jmi,5,0.16074
+cpu_act,0,alpha 0.05,jmi,10,0.97605
+cpu_act,1,default,mi,5,0.23859
+cpu_act,1,default,mi,10,0.27861
+cpu_act,1,default,mrmr,5,0.26438
+cpu_act,1,default,mrmr,10,0.96678
+cpu_act,1,default,cmim,5,0.96052
+cpu_act,1,default,cmim,10,0.96869
+cpu_act,1,default,jmi,5,0.23859
+cpu_act,1,default,jmi,10,0.9797
+cpu_act,1,integers binned,mi,5,0.23859
+cpu_act,1,integers binned,mi,10,0.27861
+cpu_act,1,integers binned,mrmr,5,0.26438
+cpu_act,1,integers binned,mrmr,10,0.96678
+cpu_act,1,integers binned,cmim,5,0.96052
+cpu_act,1,integers binned,cmim,10,0.96869
+cpu_act,1,integers binned,jmi,5,0.23859
+cpu_act,1,integers binned,jmi,10,0.9797
+cpu_act,1,alpha 0.001,mi,5,0.23859
+cpu_act,1,alpha 0.001,mi,10,0.27861
+cpu_act,1,alpha 0.001,mrmr,5,0.26438
+cpu_act,1,alpha 0.001,mrmr,10,0.96678
+cpu_act,1,alpha 0.001,cmim,5,0.96052
+cpu_act,1,alpha 0.001,cmim,10,0.96869
+cpu_act,1,alpha 0.001,jmi,5,0.23859
+cpu_act,1,alpha 0.001,jmi,10,0.9797
+cpu_act,1,alpha 0.05,mi,5,0.23859
+cpu_act,1,alpha 0.05,mi,10,0.27861
+cpu_act,1,alpha 0.05,mrmr,5,0.26438
+cpu_act,1,alpha 0.05,mrmr,10,0.96678
+cpu_act,1,alpha 0.05,cmim,5,0.96052
+cpu_act,1,alpha 0.05,cmim,10,0.96869
+cpu_act,1,alpha 0.05,jmi,5,0.23859
+cpu_act,1,alpha 0.05,jmi,10,0.9797
+cpu_act,2,default,mi,5,0.20295
+cpu_act,2,default,mi,10,0.22837
+cpu_act,2,default,mrmr,5,0.19935
+cpu_act,2,default,mrmr,10,0.98081
+cpu_act,2,default,cmim,5,0.97377
+cpu_act,2,default,cmim,10,0.98239
+cpu_act,2,default,jmi,5,0.20295
+cpu_act,2,default,jmi,10,0.97508
+cpu_act,2,integers binned,mi,5,0.20295
+cpu_act,2,integers binned,mi,10,0.22837
+cpu_act,2,integers binned,mrmr,5,0.19935
+cpu_act,2,integers binned,mrmr,10,0.98081
+cpu_act,2,integers binned,cmim,5,0.97377
+cpu_act,2,integers binned,cmim,10,0.98239
+cpu_act,2,integers binned,jmi,5,0.20295
+cpu_act,2,integers binned,jmi,10,0.97508
+cpu_act,2,alpha 0.001,mi,5,0.20295
+cpu_act,2,alpha 0.001,mi,10,0.22837
+cpu_act,2,alpha 0.001,mrmr,5,0.19935
+cpu_act,2,alpha 0.001,mrmr,10,0.98081
+cpu_act,2,alpha 0.001,cmim,5,0.97377
+cpu_act,2,alpha 0.001,cmim,10,0.98239
+cpu_act,2,alpha 0.001,jmi,5,0.20295
+cpu_act,2,alpha 0.001,jmi,10,0.97508
+cpu_act,2,alpha 0.05,mi,5,0.20295
+cpu_act,2,alpha 0.05,mi,10,0.22837
+cpu_act,2,alpha 0.05,mrmr,5,0.19935
+cpu_act,2,alpha 0.05,mrmr,10,0.98081
+cpu_act,2,alpha 0.05,cmim,5,0.97377
+cpu_act,2,alpha 0.05,cmim,10,0.98239
+cpu_act,2,alpha 0.05,jmi,5,0.20295
+cpu_act,2,alpha 0.05,jmi,10,0.97508
+cpu_act,3,default,mi,5,0.18215
+cpu_act,3,default,mi,10,0.19886
+cpu_act,3,default,mrmr,5,0.18422
+cpu_act,3,default,mrmr,10,0.96863
+cpu_act,3,default,cmim,5,0.98073
+cpu_act,3,default,cmim,10,0.98405
+cpu_act,3,default,jmi,5,0.18215
+cpu_act,3,default,jmi,10,0.9827
+cpu_act,3,integers binned,mi,5,0.18215
+cpu_act,3,integers binned,mi,10,0.19886
+cpu_act,3,integers binned,mrmr,5,0.18422
+cpu_act,3,integers binned,mrmr,10,0.96863
+cpu_act,3,integers binned,cmim,5,0.98073
+cpu_act,3,integers binned,cmim,10,0.98405
+cpu_act,3,integers binned,jmi,5,0.18215
+cpu_act,3,integers binned,jmi,10,0.9827
+cpu_act,3,alpha 0.001,mi,5,0.18215
+cpu_act,3,alpha 0.001,mi,10,0.19886
+cpu_act,3,alpha 0.001,mrmr,5,0.18422
+cpu_act,3,alpha 0.001,mrmr,10,0.96863
+cpu_act,3,alpha 0.001,cmim,5,0.98073
+cpu_act,3,alpha 0.001,cmim,10,0.98405
+cpu_act,3,alpha 0.001,jmi,5,0.18215
+cpu_act,3,alpha 0.001,jmi,10,0.9827
+cpu_act,3,alpha 0.05,mi,5,0.18215
+cpu_act,3,alpha 0.05,mi,10,0.19886
+cpu_act,3,alpha 0.05,mrmr,5,0.18422
+cpu_act,3,alpha 0.05,mrmr,10,0.96863
+cpu_act,3,alpha 0.05,cmim,5,0.98073
+cpu_act,3,alpha 0.05,cmim,10,0.98405
+cpu_act,3,alpha 0.05,jmi,5,0.18215
+cpu_act,3,alpha 0.05,jmi,10,0.9827
+cpu_act,4,default,mi,5,0.2432
+cpu_act,4,default,mi,10,0.22426
+cpu_act,4,default,mrmr,5,0.19276
+cpu_act,4,default,mrmr,10,0.9815
+cpu_act,4,default,cmim,5,0.97561
+cpu_act,4,default,cmim,10,0.98273
+cpu_act,4,default,jmi,5,0.2432
+cpu_act,4,default,jmi,10,0.98074
+cpu_act,4,integers binned,mi,5,0.2432
+cpu_act,4,integers binned,mi,10,0.22426
+cpu_act,4,integers binned,mrmr,5,0.19276
+cpu_act,4,integers binned,mrmr,10,0.9815
+cpu_act,4,integers binned,cmim,5,0.97561
+cpu_act,4,integers binned,cmim,10,0.98273
+cpu_act,4,integers binned,jmi,5,0.2432
+cpu_act,4,integers binned,jmi,10,0.98074
+cpu_act,4,alpha 0.001,mi,5,0.2432
+cpu_act,4,alpha 0.001,mi,10,0.22426
+cpu_act,4,alpha 0.001,mrmr,5,0.19276
+cpu_act,4,alpha 0.001,mrmr,10,0.9815
+cpu_act,4,alpha 0.001,cmim,5,0.97561
+cpu_act,4,alpha 0.001,cmim,10,0.98273
+cpu_act,4,alpha 0.001,jmi,5,0.2432
+cpu_act,4,alpha 0.001,jmi,10,0.98074
+cpu_act,4,alpha 0.05,mi,5,0.2432
+cpu_act,4,alpha 0.05,mi,10,0.22426
+cpu_act,4,alpha 0.05,mrmr,5,0.19276
+cpu_act,4,alpha 0.05,mrmr,10,0.9815
+cpu_act,4,alpha 0.05,cmim,5,0.97561
+cpu_act,4,alpha 0.05,cmim,10,0.98273
+cpu_act,4,alpha 0.05,jmi,5,0.2432
+cpu_act,4,alpha 0.05,jmi,10,0.98074
+adult,0,default,mi,5,0.88317
+adult,0,default,mi,10,0.90133
+adult,0,default,mrmr,5,0.89352
+adult,0,default,mrmr,10,0.89582
+adult,0,default,cmim,5,0.88861
+adult,0,default,cmim,10,0.90432
+adult,0,default,jmi,5,0.89389
+adult,0,default,jmi,10,0.90133
+adult,0,integers binned,mi,5,0.86443
+adult,0,integers binned,mi,10,0.8983
+adult,0,integers binned,mrmr,5,0.89352
+adult,0,integers binned,mrmr,10,0.89353
+adult,0,integers binned,cmim,5,0.89014
+adult,0,integers binned,cmim,10,0.90432
+adult,0,integers binned,jmi,5,0.86443
+adult,0,integers binned,jmi,10,0.8983
+adult,0,alpha 0.001,mi,5,0.88317
+adult,0,alpha 0.001,mi,10,0.90133
+adult,0,alpha 0.001,mrmr,5,0.89352
+adult,0,alpha 0.001,mrmr,10,0.89582
+adult,0,alpha 0.001,cmim,5,0.88861
+adult,0,alpha 0.001,cmim,10,0.90432
+adult,0,alpha 0.001,jmi,5,0.89513
+adult,0,alpha 0.001,jmi,10,0.90133
+adult,0,alpha 0.05,mi,5,0.88317
+adult,0,alpha 0.05,mi,10,0.90133
+adult,0,alpha 0.05,mrmr,5,0.89352
+adult,0,alpha 0.05,mrmr,10,0.89582
+adult,0,alpha 0.05,cmim,5,0.88861
+adult,0,alpha 0.05,cmim,10,0.90432
+adult,0,alpha 0.05,jmi,5,0.89389
+adult,0,alpha 0.05,jmi,10,0.90133
+adult,1,default,mi,5,0.89731
+adult,1,default,mi,10,0.91138
+adult,1,default,mrmr,5,0.9008
+adult,1,default,mrmr,10,0.90931
+adult,1,default,cmim,5,0.8961
+adult,1,default,cmim,10,0.91155
+adult,1,default,jmi,5,0.90046
+adult,1,default,jmi,10,0.91138
+adult,1,integers binned,mi,5,0.87641
+adult,1,integers binned,mi,10,0.91373
+adult,1,integers binned,mrmr,5,0.9008
+adult,1,integers binned,mrmr,10,0.91078
+adult,1,integers binned,cmim,5,0.9028
+adult,1,integers binned,cmim,10,0.9164
+adult,1,integers binned,jmi,5,0.87832
+adult,1,integers binned,jmi,10,0.91373
+adult,1,alpha 0.001,mi,5,0.89731
+adult,1,alpha 0.001,mi,10,0.91138
+adult,1,alpha 0.001,mrmr,5,0.9008
+adult,1,alpha 0.001,mrmr,10,0.90931
+adult,1,alpha 0.001,cmim,5,0.8961
+adult,1,alpha 0.001,cmim,10,0.91155
+adult,1,alpha 0.001,jmi,5,0.90046
+adult,1,alpha 0.001,jmi,10,0.91138
+adult,1,alpha 0.05,mi,5,0.89731
+adult,1,alpha 0.05,mi,10,0.91138
+adult,1,alpha 0.05,mrmr,5,0.9008
+adult,1,alpha 0.05,mrmr,10,0.90931
+adult,1,alpha 0.05,cmim,5,0.8961
+adult,1,alpha 0.05,cmim,10,0.91155
+adult,1,alpha 0.05,jmi,5,0.90046
+adult,1,alpha 0.05,jmi,10,0.91138
+adult,2,default,mi,5,0.90854
+adult,2,default,mi,10,0.92283
+adult,2,default,mrmr,5,0.90594
+adult,2,default,mrmr,10,0.91654
+adult,2,default,cmim,5,0.9087
+adult,2,default,cmim,10,0.92012
+adult,2,default,jmi,5,0.91343
+adult,2,default,jmi,10,0.92283
+adult,2,integers binned,mi,5,0.86273
+adult,2,integers binned,mi,10,0.91688
+adult,2,integers binned,mrmr,5,0.90594
+adult,2,integers binned,mrmr,10,0.92034
+adult,2,integers binned,cmim,5,0.9087
+adult,2,integers binned,cmim,10,0.92012
+adult,2,integers binned,jmi,5,0.86796
+adult,2,integers binned,jmi,10,0.91688
+adult,2,alpha 0.001,mi,5,0.89893
+adult,2,alpha 0.001,mi,10,0.92283
+adult,2,alpha 0.001,mrmr,5,0.90594
+adult,2,alpha 0.001,mrmr,10,0.91654
+adult,2,alpha 0.001,cmim,5,0.9087
+adult,2,alpha 0.001,cmim,10,0.92012
+adult,2,alpha 0.001,jmi,5,0.91343
+adult,2,alpha 0.001,jmi,10,0.92283
+adult,2,alpha 0.05,mi,5,0.89893
+adult,2,alpha 0.05,mi,10,0.92283
+adult,2,alpha 0.05,mrmr,5,0.90539
+adult,2,alpha 0.05,mrmr,10,0.91823
+adult,2,alpha 0.05,cmim,5,0.9087
+adult,2,alpha 0.05,cmim,10,0.92012
+adult,2,alpha 0.05,jmi,5,0.91015
+adult,2,alpha 0.05,jmi,10,0.92283
+adult,3,default,mi,5,0.90101
+adult,3,default,mi,10,0.9079
+adult,3,default,mrmr,5,0.90929
+adult,3,default,mrmr,10,0.8961
+adult,3,default,cmim,5,0.89465
+adult,3,default,cmim,10,0.90836
+adult,3,default,jmi,5,0.90039
+adult,3,default,jmi,10,0.9079
+adult,3,integers binned,mi,5,0.87216
+adult,3,integers binned,mi,10,0.90374
+adult,3,integers binned,mrmr,5,0.91063
+adult,3,integers binned,mrmr,10,0.90192
+adult,3,integers binned,cmim,5,0.89465
+adult,3,integers binned,cmim,10,0.90836
+adult,3,integers binned,jmi,5,0.87216
+adult,3,integers binned,jmi,10,0.90374
+adult,3,alpha 0.001,mi,5,0.90101
+adult,3,alpha 0.001,mi,10,0.9079
+adult,3,alpha 0.001,mrmr,5,0.91063
+adult,3,alpha 0.001,mrmr,10,0.90154
+adult,3,alpha 0.001,cmim,5,0.89465
+adult,3,alpha 0.001,cmim,10,0.90836
+adult,3,alpha 0.001,jmi,5,0.90246
+adult,3,alpha 0.001,jmi,10,0.9079
+adult,3,alpha 0.05,mi,5,0.90101
+adult,3,alpha 0.05,mi,10,0.9079
+adult,3,alpha 0.05,mrmr,5,0.90929
+adult,3,alpha 0.05,mrmr,10,0.8961
+adult,3,alpha 0.05,cmim,5,0.89465
+adult,3,alpha 0.05,cmim,10,0.90836
+adult,3,alpha 0.05,jmi,5,0.90039
+adult,3,alpha 0.05,jmi,10,0.9079
+adult,4,default,mi,5,0.88823
+adult,4,default,mi,10,0.91357
+adult,4,default,mrmr,5,0.90856
+adult,4,default,mrmr,10,0.9127
+adult,4,default,cmim,5,0.90011
+adult,4,default,cmim,10,0.91531
+adult,4,default,jmi,5,0.90084
+adult,4,default,jmi,10,0.91357
+adult,4,integers binned,mi,5,0.87554
+adult,4,integers binned,mi,10,0.90493
+adult,4,integers binned,mrmr,5,0.90856
+adult,4,integers binned,mrmr,10,0.91295
+adult,4,integers binned,cmim,5,0.89815
+adult,4,integers binned,cmim,10,0.91531
+adult,4,integers binned,jmi,5,0.86932
+adult,4,integers binned,jmi,10,0.90493
+adult,4,alpha 0.001,mi,5,0.88823
+adult,4,alpha 0.001,mi,10,0.91357
+adult,4,alpha 0.001,mrmr,5,0.90856
+adult,4,alpha 0.001,mrmr,10,0.9127
+adult,4,alpha 0.001,cmim,5,0.89708
+adult,4,alpha 0.001,cmim,10,0.91228
+adult,4,alpha 0.001,jmi,5,0.89683
+adult,4,alpha 0.001,jmi,10,0.91357
+adult,4,alpha 0.05,mi,5,0.88823
+adult,4,alpha 0.05,mi,10,0.91357
+adult,4,alpha 0.05,mrmr,5,0.90856
+adult,4,alpha 0.05,mrmr,10,0.9127
+adult,4,alpha 0.05,cmim,5,0.90011
+adult,4,alpha 0.05,cmim,10,0.91531
+adult,4,alpha 0.05,jmi,5,0.90084
+adult,4,alpha 0.05,jmi,10,0.91357
+bank-marketing,0,default,mi,5,0.86393
+bank-marketing,0,default,mi,10,0.90156
+bank-marketing,0,default,mrmr,5,0.84355
+bank-marketing,0,default,mrmr,10,0.86954
+bank-marketing,0,default,cmim,5,0.86393
+bank-marketing,0,default,cmim,10,0.88635
+bank-marketing,0,default,jmi,5,0.86393
+bank-marketing,0,default,jmi,10,0.90156
+bank-marketing,0,integers binned,mi,5,0.87871
+bank-marketing,0,integers binned,mi,10,0.88843
+bank-marketing,0,integers binned,mrmr,5,0.83542
+bank-marketing,0,integers binned,mrmr,10,0.85037
+bank-marketing,0,integers binned,cmim,5,0.88846
+bank-marketing,0,integers binned,cmim,10,0.88714
+bank-marketing,0,integers binned,jmi,5,0.87129
+bank-marketing,0,integers binned,jmi,10,0.88843
+bank-marketing,0,alpha 0.001,mi,5,0.86393
+bank-marketing,0,alpha 0.001,mi,10,0.90156
+bank-marketing,0,alpha 0.001,mrmr,5,0.84355
+bank-marketing,0,alpha 0.001,mrmr,10,0.86954
+bank-marketing,0,alpha 0.001,cmim,5,0.86393
+bank-marketing,0,alpha 0.001,cmim,10,0.88635
+bank-marketing,0,alpha 0.001,jmi,5,0.86393
+bank-marketing,0,alpha 0.001,jmi,10,0.90156
+bank-marketing,0,alpha 0.05,mi,5,0.86393
+bank-marketing,0,alpha 0.05,mi,10,0.90156
+bank-marketing,0,alpha 0.05,mrmr,5,0.84355
+bank-marketing,0,alpha 0.05,mrmr,10,0.86954
+bank-marketing,0,alpha 0.05,cmim,5,0.86393
+bank-marketing,0,alpha 0.05,cmim,10,0.88635
+bank-marketing,0,alpha 0.05,jmi,5,0.86393
+bank-marketing,0,alpha 0.05,jmi,10,0.90156
+bank-marketing,1,default,mi,5,0.87399
+bank-marketing,1,default,mi,10,0.89281
+bank-marketing,1,default,mrmr,5,0.86227
+bank-marketing,1,default,mrmr,10,0.87837
+bank-marketing,1,default,cmim,5,0.87399
+bank-marketing,1,default,cmim,10,0.88344
+bank-marketing,1,default,jmi,5,0.87399
+bank-marketing,1,default,jmi,10,0.90136
+bank-marketing,1,integers binned,mi,5,0.88071
+bank-marketing,1,integers binned,mi,10,0.89281
+bank-marketing,1,integers binned,mrmr,5,0.85687
+bank-marketing,1,integers binned,mrmr,10,0.87418
+bank-marketing,1,integers binned,cmim,5,0.88071
+bank-marketing,1,integers binned,cmim,10,0.89966
+bank-marketing,1,integers binned,jmi,5,0.88071
+bank-marketing,1,integers binned,jmi,10,0.89281
+bank-marketing,1,alpha 0.001,mi,5,0.88376
+bank-marketing,1,alpha 0.001,mi,10,0.89281
+bank-marketing,1,alpha 0.001,mrmr,5,0.86227
+bank-marketing,1,alpha 0.001,mrmr,10,0.87837
+bank-marketing,1,alpha 0.001,cmim,5,0.88376
+bank-marketing,1,alpha 0.001,cmim,10,0.89754
+bank-marketing,1,alpha 0.001,jmi,5,0.87667
+bank-marketing,1,alpha 0.001,jmi,10,0.90136
+bank-marketing,1,alpha 0.05,mi,5,0.87399
+bank-marketing,1,alpha 0.05,mi,10,0.89281
+bank-marketing,1,alpha 0.05,mrmr,5,0.86227
+bank-marketing,1,alpha 0.05,mrmr,10,0.87837
+bank-marketing,1,alpha 0.05,cmim,5,0.87399
+bank-marketing,1,alpha 0.05,cmim,10,0.88344
+bank-marketing,1,alpha 0.05,jmi,5,0.87399
+bank-marketing,1,alpha 0.05,jmi,10,0.90136
+bank-marketing,2,default,mi,5,0.89106
+bank-marketing,2,default,mi,10,0.91266
+bank-marketing,2,default,mrmr,5,0.87281
+bank-marketing,2,default,mrmr,10,0.88064
+bank-marketing,2,default,cmim,5,0.90048
+bank-marketing,2,default,cmim,10,0.90994
+bank-marketing,2,default,jmi,5,0.89614
+bank-marketing,2,default,jmi,10,0.91465
+bank-marketing,2,integers binned,mi,5,0.8946
+bank-marketing,2,integers binned,mi,10,0.90714
+bank-marketing,2,integers binned,mrmr,5,0.85614
+bank-marketing,2,integers binned,mrmr,10,0.88132
+bank-marketing,2,integers binned,cmim,5,0.89845
+bank-marketing,2,integers binned,cmim,10,0.901
+bank-marketing,2,integers binned,jmi,5,0.8946
+bank-marketing,2,integers binned,jmi,10,0.90714
+bank-marketing,2,alpha 0.001,mi,5,0.89106
+bank-marketing,2,alpha 0.001,mi,10,0.91266
+bank-marketing,2,alpha 0.001,mrmr,5,0.87281
+bank-marketing,2,alpha 0.001,mrmr,10,0.88064
+bank-marketing,2,alpha 0.001,cmim,5,0.90048
+bank-marketing,2,alpha 0.001,cmim,10,0.90994
+bank-marketing,2,alpha 0.001,jmi,5,0.89614
+bank-marketing,2,alpha 0.001,jmi,10,0.91465
+bank-marketing,2,alpha 0.05,mi,5,0.89106
+bank-marketing,2,alpha 0.05,mi,10,0.91266
+bank-marketing,2,alpha 0.05,mrmr,5,0.87281
+bank-marketing,2,alpha 0.05,mrmr,10,0.88064
+bank-marketing,2,alpha 0.05,cmim,5,0.89106
+bank-marketing,2,alpha 0.05,cmim,10,0.90466
+bank-marketing,2,alpha 0.05,jmi,5,0.89106
+bank-marketing,2,alpha 0.05,jmi,10,0.91465
+bank-marketing,3,default,mi,5,0.90437
+bank-marketing,3,default,mi,10,0.92447
+bank-marketing,3,default,mrmr,5,0.88828
+bank-marketing,3,default,mrmr,10,0.89986
+bank-marketing,3,default,cmim,5,0.90437
+bank-marketing,3,default,cmim,10,0.92083
+bank-marketing,3,default,jmi,5,0.90437
+bank-marketing,3,default,jmi,10,0.9289
+bank-marketing,3,integers binned,mi,5,0.90807
+bank-marketing,3,integers binned,mi,10,0.92447
+bank-marketing,3,integers binned,mrmr,5,0.88536
+bank-marketing,3,integers binned,mrmr,10,0.90678
+bank-marketing,3,integers binned,cmim,5,0.9151
+bank-marketing,3,integers binned,cmim,10,0.92217
+bank-marketing,3,integers binned,jmi,5,0.9151
+bank-marketing,3,integers binned,jmi,10,0.92447
+bank-marketing,3,alpha 0.001,mi,5,0.90686
+bank-marketing,3,alpha 0.001,mi,10,0.92447
+bank-marketing,3,alpha 0.001,mrmr,5,0.88828
+bank-marketing,3,alpha 0.001,mrmr,10,0.89986
+bank-marketing,3,alpha 0.001,cmim,5,0.90686
+bank-marketing,3,alpha 0.001,cmim,10,0.925
+bank-marketing,3,alpha 0.001,jmi,5,0.9177
+bank-marketing,3,alpha 0.001,jmi,10,0.9289
+bank-marketing,3,alpha 0.05,mi,5,0.90437
+bank-marketing,3,alpha 0.05,mi,10,0.92447
+bank-marketing,3,alpha 0.05,mrmr,5,0.88828
+bank-marketing,3,alpha 0.05,mrmr,10,0.89986
+bank-marketing,3,alpha 0.05,cmim,5,0.90437
+bank-marketing,3,alpha 0.05,cmim,10,0.92083
+bank-marketing,3,alpha 0.05,jmi,5,0.90437
+bank-marketing,3,alpha 0.05,jmi,10,0.9289
+bank-marketing,4,default,mi,5,0.89853
+bank-marketing,4,default,mi,10,0.91665
+bank-marketing,4,default,mrmr,5,0.88441
+bank-marketing,4,default,mrmr,10,0.8992
+bank-marketing,4,default,cmim,5,0.91373
+bank-marketing,4,default,cmim,10,0.92591
+bank-marketing,4,default,jmi,5,0.90961
+bank-marketing,4,default,jmi,10,0.92966
+bank-marketing,4,integers binned,mi,5,0.9114
+bank-marketing,4,integers binned,mi,10,0.91665
+bank-marketing,4,integers binned,mrmr,5,0.8769
+bank-marketing,4,integers binned,mrmr,10,0.89843
+bank-marketing,4,integers binned,cmim,5,0.90761
+bank-marketing,4,integers binned,cmim,10,0.91529
+bank-marketing,4,integers binned,jmi,5,0.9114
+bank-marketing,4,integers binned,jmi,10,0.91665
+bank-marketing,4,alpha 0.001,mi,5,0.89853
+bank-marketing,4,alpha 0.001,mi,10,0.91665
+bank-marketing,4,alpha 0.001,mrmr,5,0.88441
+bank-marketing,4,alpha 0.001,mrmr,10,0.8992
+bank-marketing,4,alpha 0.001,cmim,5,0.91373
+bank-marketing,4,alpha 0.001,cmim,10,0.92591
+bank-marketing,4,alpha 0.001,jmi,5,0.90961
+bank-marketing,4,alpha 0.001,jmi,10,0.92966
+bank-marketing,4,alpha 0.05,mi,5,0.89853
+bank-marketing,4,alpha 0.05,mi,10,0.91665
+bank-marketing,4,alpha 0.05,mrmr,5,0.88441
+bank-marketing,4,alpha 0.05,mrmr,10,0.8992
+bank-marketing,4,alpha 0.05,cmim,5,0.89853
+bank-marketing,4,alpha 0.05,cmim,10,0.91311
+bank-marketing,4,alpha 0.05,jmi,5,0.89853
+bank-marketing,4,alpha 0.05,jmi,10,0.92966

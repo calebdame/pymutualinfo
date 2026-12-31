@@ -7,7 +7,7 @@ multiplications. The best pairs are then scored with the package's full estimato
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING, Callable, Iterable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -17,6 +17,8 @@ from ._polars import as_pandas
 from .binning import equal_frequency_codes
 from .mutual_information import (
     _CONTINUOUS_TARGET_TYPES,
+    DEFAULT_CATEGORY_ALPHA,
+    _check_alpha,
     _column_views,
     _discrete_mask,
     _encode_target,
@@ -30,7 +32,8 @@ if TYPE_CHECKING:
     import polars as pl
 
 #: Columns with at most this many distinct values keep them as levels in the screen;
-#: categorical columns with more keep the most frequent ones and pool the rest.
+#: categorical columns with more keep the most frequent ones and pool the rest. Default of
+#: the argument ``max_category_levels``.
 MAX_CATEGORY_LEVELS = 8
 #: One-hot columns per block and rows per chunk; they bound the memory of the screen.
 _BLOCK_LEVELS = 1024
@@ -49,9 +52,10 @@ _RESULT_COLUMNS = [
 # ---------------------------------------------------------------------------
 
 
-def _coarse_codes(column: np.ndarray, n_levels: int, categorical: bool = False) -> np.ndarray:
+def _coarse_codes(
+    column: np.ndarray, n_levels: int, categorical: bool = False, keep: int = MAX_CATEGORY_LEVELS
+) -> np.ndarray:
     """Codes ``0..k-1`` of *column* for the screen; missing values get their own code."""
-    keep = MAX_CATEGORY_LEVELS
     missing = np.isnan(column)
     observed = column[~missing]
     codes = np.zeros(column.size, dtype=np.int64)
@@ -81,12 +85,12 @@ def _half_codes(column: np.ndarray) -> np.ndarray:
 
 
 def _coarse_matrix(
-    features: np.ndarray, categorical: np.ndarray, n_levels: int
+    features: np.ndarray, categorical: np.ndarray, n_levels: int, keep: int = MAX_CATEGORY_LEVELS
 ) -> tuple[np.ndarray, np.ndarray]:
     """Level codes of all columns and the number of levels of each."""
     codes = np.empty(features.shape, dtype=np.int16)
     for j in range(features.shape[1]):
-        codes[:, j] = _coarse_codes(features[:, j], n_levels, bool(categorical[j]))
+        codes[:, j] = _coarse_codes(features[:, j], n_levels, bool(categorical[j]), keep)
     return codes, codes.max(axis=0).astype(np.int64) + 1
 
 
@@ -374,14 +378,16 @@ def search_feature_pairs(
     screen: str = "table",
     n_levels: int = 4,
     n_permutations: int = 20,
+    max_category_levels: int = MAX_CATEGORY_LEVELS,
     sample: float = 1.0,
     random_state: int | np.random.Generator | np.random.RandomState | None = None,
     encoding: str | None = None,
     verbose: bool | None = None,
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
 ) -> pd.DataFrame:
     """Search all feature pairs for information that only the pair carries.
 
@@ -409,9 +415,12 @@ def search_feature_pairs(
         but only sees patterns that such a split shows, ignores missing values and
         supports only ``rank_by="synergy"``.
     n_levels : int, optional
-        Quantile bins per column in the ``"table"`` screen. Columns with at most
-        ``MAX_CATEGORY_LEVELS`` (8) distinct values keep them; categorical columns with
-        more keep the 7 most frequent categories and pool the rest.
+        Quantile bins per column in the ``"table"`` screen. More bins resolve finer
+        patterns but weaken the evidence for coarse ones.
+    max_category_levels : int, optional
+        Columns with at most this many distinct values keep them in the ``"table"``
+        screen; categorical columns with more keep the most frequent ones and pool the
+        rest in one level.
     n_permutations : int, optional
         Permutations of the target for the p-values. Each costs one more screen. With 0
         the p-values come from the chi-square approximation and the number of pairs.
@@ -420,7 +429,7 @@ def search_feature_pairs(
         fixed seed, like the package's bias corrections.
     verbose : bool, optional
         Display a progress bar.
-    binning, n_bins, bias_correction, discrete_features : optional
+    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
         Options of the full estimator, as in
         :func:`pymutualinfo.select_features_by_mutual_information`. Columns in
         *discrete_features* are categories in the screen too.
@@ -441,12 +450,14 @@ def search_feature_pairs(
     if screen == "sign" and rank_by == "gain":
         raise ValueError("screen='sign' only supports rank_by='synergy'")
     for name, value, low in (
-        ("n_pairs", n_pairs, 1), ("n_levels", n_levels, 2), ("n_permutations", n_permutations, 0)
+        ("n_pairs", n_pairs, 1), ("n_levels", n_levels, 2), ("n_permutations", n_permutations, 0),
+        ("max_category_levels", max_category_levels, 2),
     ):  # fmt: skip
         if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < low:
             raise ValueError(f"{name} must be an integer >= {low}")
 
     features, target = as_pandas(features), as_pandas(target)
+    alpha = _check_alpha(category_alpha)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
     names = list(features.columns) if isinstance(features, pd.DataFrame) else None
     matrix, flat_target, target_type = _prepare_inputs(
@@ -461,7 +472,7 @@ def search_feature_pairs(
     categorical = _discrete_mask(features, discrete_features, encoding)
     continuous = target_type in _CONTINUOUS_TARGET_TYPES
     if continuous:
-        coarse_target = _coarse_codes(flat_target, n_levels)
+        coarse_target = _coarse_codes(flat_target, n_levels, keep=max_category_levels)
     else:
         coarse_target = _encode_target(flat_target, target_type).astype(np.int64)
     n_classes = int(coarse_target.max()) + 1
@@ -478,7 +489,7 @@ def search_feature_pairs(
         permute = np.random.default_rng(0 if random_state is None else random_state).permutation
     targets = np.stack([coarse_target] + [permute(coarse_target) for _ in range(n_permutations)])
     if screen == "table":
-        codes, levels = _coarse_matrix(matrix, categorical, n_levels)
+        codes, levels = _coarse_matrix(matrix, categorical, n_levels, max_category_levels)
         scan = _TableScreen(codes, levels, coarse_target, n_classes)
     else:
         scan = _SignScreen(matrix, n_classes, ordered=continuous)
@@ -491,7 +502,7 @@ def search_feature_pairs(
     explicit = discrete_features is not None and not isinstance(discrete_features, str)
     views = _column_views(
         matrix[:, used], subset, categorical[used] if explicit else discrete_features,
-        encoding, bin_kwargs, correction, target_codes,
+        encoding, bin_kwargs, target_codes, alpha,
     )  # fmt: skip
     views = dict(zip(used, views))
     single, joint = _score_pairs(matrix, target_codes, pairs, views, correction)

@@ -38,6 +38,7 @@ select_features_by_mutual_information(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = 0.01,
 ) -> np.ndarray
 ```
 
@@ -60,6 +61,7 @@ Scores each feature column against a target vector and returns the MI values. St
 | `n_bins` | `int` or `str` | Bin count for the equal-frequency and uniform rules. |
 | `bias_correction` | `str` | Bias correction of the plug-in estimate; see [Estimator options](#estimator-options). |
 | `discrete_features` | `"auto"`, `bool`, indices or mask | Columns whose values are categories and are never binned; see [Estimator options](#estimator-options). |
+| `category_alpha` | `float` | Error rate of the test that turns an integer column into categories; see [Integer columns](#integer-columns). |
 
 ### Returns
 
@@ -105,6 +107,7 @@ pairwise_mutual_information(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = 0.01,
 ) -> np.ndarray
 ```
 
@@ -134,6 +137,7 @@ select_features_by_mrmr(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = 0.01,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray
 ```
 
@@ -158,6 +162,7 @@ ksg_mutual_information(
     *,
     target_type: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    category_alpha: float = 0.01,
     n_neighbors: int = 3,
     random_state: int | np.random.RandomState | np.random.Generator | None = None,
     n_jobs: int | None = None,
@@ -256,7 +261,7 @@ Scores closer than 1e-12 nats count as tied in every ranking (mRMR, CMIM, JMI an
 
 Every function and selector accepts `binning`, `n_bins`, `bias_correction` and
 `discrete_features`. `None` uses the module defaults: `binning="hybrid"`,
-`n_bins="half_cbrt"` and `bias_correction="auto"`. They were chosen for ranking
+`n_bins="half_cbrt"` and `bias_correction="expected"`. They were chosen for ranking
 quality; see `research/BINNING.md`. `binning="fd", bias_correction="shuffle"`
 reproduces the scores of version 0.1, except for columns with missing values. For more
 accurate absolute MI values (at the cost of slightly noisier rankings), use
@@ -266,7 +271,7 @@ accurate absolute MI values (at the cost of slightly noisier rankings), use
 
 | Goal | Settings |
 |------|----------|
-| Rank or select features | defaults (`binning="hybrid"`, `n_bins="half_cbrt"`, `bias_correction="auto"`) |
+| Rank or select features | defaults (`binning="hybrid"`, `n_bins="half_cbrt"`, `bias_correction="expected"`) |
 | Absolute MI values, n >= 5000 | `n_bins="accurate"`: same speed as the default, RMSE about 5x lower |
 | Absolute MI values, small n or very strong dependence | [`ksg_mutual_information`](#ksg_mutual_information), the nearest-neighbour estimator, 10-30x slower than the default |
 | The numbers of scikit-learn's `mutual_info_regression` / `mutual_info_classif`, faster | [`ksg_mutual_information`](#ksg_mutual_information) |
@@ -294,7 +299,7 @@ mi = ksg_mutual_information(
 
 `discrete_features` lists columns whose values are categories, never binned:
 `"auto"` (default; the non-numeric columns encoded by `encoding`, plus the
-integer-view choice described under [Integer columns](#integer-columns)),
+integer test described under [Integer columns](#integer-columns)),
 `True`/`False`, column indices or a boolean mask. With an explicit value, integer
 columns that are not listed are binned.
 
@@ -310,7 +315,8 @@ columns that are not listed are binned.
 | `"quantile"` | `n_bins` equal-frequency bins (rank-based, so invariant to monotone transforms). Ties are never split. |
 | `"hybrid"` | Like `"quantile"`, but every value repeated at least `n / n_bins` times (the zero of zero-inflated data, a censoring cap) gets a bin of its own, and no bin joins values from both sides of it. |
 
-`n_bins` is an integer or a rule from `pymutualinfo.binning.BIN_COUNT_RULES`, such as
+`n_bins` is an integer, a function of the number of rows, or a rule from
+`pymutualinfo.binning.BIN_COUNT_RULES`, such as
 `"cbrt"` (`ceil(n ** (1/3))`) or `"half_cbrt"` (`ceil(n ** (1/3) / 2)`, at least 2). Only
 `"uniform"`, `"quantile"` and `"hybrid"` use it. Left out, `"hybrid"` takes `"half_cbrt"`
 and the other two take `"cbrt"`. Columns with no more distinct values than `n_bins` are never merged. Class labels of a discrete
@@ -318,28 +324,31 @@ target are never binned.
 
 ### Integer columns
 
-Except for `"fd"`, integer-valued columns with at most 32 distinct values
-(`DEFAULT_MAX_CATEGORIES`) are used as categories. A column with more may be ordinal
-(counts, amounts: rank bins keep the signal) or nominal (codes, IDs: rank bins mix
-unrelated codes). With `discrete_features="auto"`, such a column is used as categories if
-that view's bias-corrected MI with the target is larger by more than 3 standard
-deviations of the estimate for independent data, and in rank bins otherwise. Without
-that margin, chance alone would lift the scores of integer noise columns. The price: a
-weak nominal column at small n is binned and scores low; list it in
-`discrete_features` if you know it is nominal. `pairwise_mutual_information` has no
-target, so it chooses per pair. The choice needs a correction that stays unbiased on very sparse
-tables (`"auto"`, `"shuffle"`, `"shuffle_mean"` or `"expected"`); with the others,
-such columns are binned.
+An integer-valued column may be ordinal (counts, amounts: rank bins keep the signal) or
+nominal (codes, IDs: rank bins mix unrelated codes). With `discrete_features="auto"`, an
+integer column with more distinct values than bins is used as categories only if
+
+1. its values say more about the target than the bins that contain them, by a
+   chi-square test at error rate `category_alpha=0.01`. The null distribution uses the exact
+   mean and variance over all permutations, so it holds for columns with hundreds of rare
+   levels; and
+2. its bias-corrected MI as categories is larger. Nearly unique amounts can pass the test,
+   but their table is too sparse to show what they know, so they stay binned.
+
+Otherwise it gets rank bins. About 1% of noise columns become categories by chance, and
+those few score higher than binned noise. In a table with hundreds of integer columns, use
+`category_alpha=0.001`, or `category_alpha=0` to bin them all. The price of the test is that a
+weak nominal column at small n is binned and scores low; list it in `discrete_features`
+if you know it is nominal. `pairwise_mutual_information` has no target, so it tests each
+pair. `binning="fd"` never bins integers.
 
 `bias_correction` (see `pymutualinfo.mutual_information.BIAS_CORRECTIONS`):
 
 | Value | Correction |
 |-------|------------|
-| `"shuffle"` | Subtract the plug-in MI of one fixed-seed permutation of the target. |
-| `"shuffle_mean"` | Subtract the mean over 10 fixed-seed permutations. |
-| `"auto"` | `"miller_madow"` when the joint table has at least 8 rows per occupied cell, `"shuffle_mean"` at 3 or fewer, and a linear blend in between (`AUTO_RULE`). |
-| `"miller_madow"` | Subtract `(m_xy - m_x - m_y + 1) / (2n)` (occupied cells); deterministic and free. |
-| `"expected"` | Subtract the exact expectation under permutation (slow for large tables). |
+| `"expected"` | Default. Subtract the exact mean of the plug-in MI over all permutations of one variable. Unbiased for independent variables in tables of any shape. `"auto"` and `"shuffle_mean"`, which approximated it in earlier versions, are other names for it. |
+| `"miller_madow"` | Subtract `(m_xy - m_x - m_y + 1) / (2n)` (occupied cells). Close to `"expected"` when every cell has 5 or more expected rows; leaves much of the bias in sparse tables. |
+| `"shuffle"` | Subtract the plug-in MI of one fixed-seed permutation of the target: the same mean as `"expected"`, with extra noise. The correction of version 0.1. |
 | `"grassberger"`, `"chao_shen"` | Entropy-estimator based MI. |
 | `"jackknife"` | Delete-one jackknife of the plug-in entropies (closed form, no resampling). |
 | `"none"` | Plug-in estimate. |

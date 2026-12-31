@@ -99,22 +99,20 @@ def test_cmim_thresholds():
     assert set(ranking2) == {0, 1}
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_cmim_parallel_consistency(backend):
+def test_cmim_parallel_consistency():
     df, target = _make_dataset()
     serial = select_features_by_cmim(df, target, target_type="binary", n_jobs=1)
     parallel = select_features_by_cmim(
-        df, target, target_type="binary", n_jobs=2, backend=backend
+        df, target, target_type="binary", n_jobs=2
     )
     assert tuple(serial) == tuple(parallel)
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_jmi_parallel_consistency(backend):
+def test_jmi_parallel_consistency():
     df, target = _make_dataset()
     serial = select_features_by_jmi(df, target, target_type="binary", n_jobs=1)
     parallel = select_features_by_jmi(
-        df, target, target_type="binary", n_jobs=2, backend=backend
+        df, target, target_type="binary", n_jobs=2
     )
     assert tuple(serial) == tuple(parallel)
 
@@ -127,7 +125,7 @@ def _cmim_reference(X, y):
 
     X = np.asarray(X, dtype=np.float64)
     # Rankings use the unclipped estimates.
-    full = _route_pairwise_mi(np.column_stack([X, y]).astype(float), 1, False, "joblib")
+    full = _route_pairwise_mi(np.column_stack([X, y]).astype(float), 1, False)
     p = X.shape[1]
     relevance, redundancy = full[:p, p], full[:p, :p]
     disc = np.column_stack([discretize(X[:, i]) for i in range(p)])

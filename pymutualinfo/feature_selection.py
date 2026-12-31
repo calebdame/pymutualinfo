@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING, Callable, Tuple
 
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
 
-from ._kernel import CodeTable, dense_codes, joint_stats, xlogx_sum
+from ._kernel import CodeTable, dense_codes, dense_limit, joint_stats, xlogx_sum
 from ._polars import as_pandas
 from .mutual_information import (
+    DEFAULT_CATEGORY_ALPHA,
     _TABLE_CORRECTIONS,
     _Ranker,
     _corrected_mi,
@@ -21,6 +22,7 @@ from .mutual_information import (
     _prepare_inputs,
     _resolve_k,
     _binning_for,
+    _check_alpha,
     _column_indices,
     _column_views,
     _resolve_estimator_options,
@@ -64,15 +66,16 @@ def select_features_by_cmim(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     return_scores: bool = False,
     min_relevance: float | None = None,
     min_redundancy: float | None = None,
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
     k_features: int | None = None,
+    backend: str = "multiprocessing",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the Conditional Mutual Information Maximisation (CMIM) criterion.
 
@@ -91,7 +94,7 @@ def select_features_by_cmim(
         Minimum maximum pairwise mutual information with other features required
         for a feature to remain.  Features that are largely independent from all
         others can be pruned by setting this threshold.
-    binning, n_bins, bias_correction, discrete_features : optional
+    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
         Estimator options, as in
         :func:`pymutualinfo.select_features_by_mutual_information`.
     k_features : int, optional
@@ -133,7 +136,8 @@ def select_features_by_cmim(
     _resolve_k(k_features, n_features)  # validates before the work starts
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     col_binning = _column_views(
-        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
+        features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
+        _check_alpha(category_alpha),
     )
     with _Ranker(
         features_array, target_codes, col_binning, correction, n_jobs, verbose, k_features
@@ -200,6 +204,21 @@ def _joint_mi_with_target(ranker: _Ranker, columns: np.ndarray, partner: int) ->
     )
     count_target = np.bincount(target, minlength=ranker.n_target)
 
+    def expected() -> np.ndarray:
+        partner_codes = table.codes[:, partner].astype(np.int64)
+        totals = []
+        for j in columns:
+            levels = int(table.levels[j])
+            cells = int(table.levels[partner]) * levels
+            pair = partner_codes * levels + table.codes[:, j]
+            counts = (
+                np.bincount(pair, minlength=cells)
+                if cells <= dense_limit(ranker.n)
+                else np.unique(pair, return_counts=True)[1]
+            )
+            totals.append(ranker.target_null.total(counts))
+        return np.array(totals)
+
     def permuted(r: int, which: np.ndarray) -> np.ndarray:
         shuffled = ranker.permutations.apply(target, r)
         return stats(*_target_with_column(table, shuffled, partner), which)[0]
@@ -215,6 +234,7 @@ def _joint_mi_with_target(ranker: _Ranker, columns: np.ndarray, partner: int) ->
             xlogx_sum(count_target),
             int(np.count_nonzero(count_target)),
             permuted,
+            expected,
         )
         / ranker.n
     )
@@ -230,13 +250,14 @@ def select_features_by_jmi(
     encoding: str | None = None,
     n_jobs: int | None = None,
     verbose: bool | None = None,
-    backend: str = "multiprocessing",
     return_scores: bool = False,
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
     k_features: int | None = None,
+    backend: str = "multiprocessing",
 ) -> Tuple[np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the Joint Mutual Information (JMI) criterion.
 
@@ -248,7 +269,7 @@ def select_features_by_jmi(
         Target vector of shape ``(n_samples,)``.
     return_scores : bool, optional
         If ``True``, also return the cumulative JMI score for each feature.
-    binning, n_bins, bias_correction, discrete_features : optional
+    binning, n_bins, bias_correction, discrete_features, category_alpha : optional
         Estimator options, as in
         :func:`pymutualinfo.select_features_by_mutual_information`.
     k_features : int, optional
@@ -287,7 +308,8 @@ def select_features_by_jmi(
     _resolve_k(k_features, n_features)  # validates before the work starts
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     col_binning = _column_views(
-        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
+        features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
+        _check_alpha(category_alpha),
     )
     # JMI score of a column: its relevance plus I((X, X_s); Y) for every selected
     # X_s. Each round adds the term of the newest selected column.
@@ -323,9 +345,10 @@ def pairwise_interaction_information(
     encoding: str | None = None,
     candidates: np.ndarray | list[int] | None = None,
     binning: str | None = None,
-    n_bins: int | str | None = None,
+    n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features=None,
+    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
 ) -> np.ndarray:
     """Interaction information of every feature pair with the target.
 
@@ -361,7 +384,8 @@ def pairwise_interaction_information(
     )
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
-        features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
+        features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
+        _check_alpha(category_alpha),
     )
     n_samples, n_features = features_array.shape
     cols = (

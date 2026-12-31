@@ -34,7 +34,7 @@ from pymutualinfo.binning import METHODS
 #: Largest accepted difference between a score and the reference, in nats. Observed: 2e-14.
 TOLERANCE = 1e-12
 
-FAST = ("none", "miller_madow", "shuffle", "shuffle_mean", "auto")
+FAST = ("none", "miller_madow", "shuffle", "expected")
 
 
 def _table(x, y):
@@ -49,7 +49,7 @@ def _plugin(x, y):
     return float((t[t > 0] * np.log(t[t > 0] / expected[t > 0])).sum())
 
 
-def reference(x, y, correction, n_shuffles=10):
+def reference(x, y, correction):
     """``n`` times the corrected MI of two code vectors; *y* is the permuted one."""
     t = _table(x, y)
     n = len(x)
@@ -63,17 +63,10 @@ def reference(x, y, correction, n_shuffles=10):
         return miller_madow
     if correction == "shuffle":
         return plugin - _plugin(x, rng.permutation(y))
-    if correction == "shuffle_mean":
-        return plugin - np.mean([_plugin(x, rng.permutation(y)) for _ in range(n_shuffles)])
-    assert correction == "auto"
-    kind, lo, hi = mi.AUTO_RULE.split(":")
-    assert kind == "blend"
-    weight = min(1.0, max(0.0, (n / occupied - float(lo)) / (float(hi) - float(lo))))
-    if weight >= 1.0:
-        return miller_madow
-    n_perm = max(1, int(np.ceil(n_shuffles * (1.0 - weight))))
-    null = np.mean([_plugin(x, rng.permutation(y)) for _ in range(n_perm)])
-    return weight * miller_madow + (1.0 - weight) * (plugin - null)
+    assert correction == "expected"
+    from sklearn.metrics.cluster import expected_mutual_information
+
+    return plugin - n * expected_mutual_information(t.astype(np.int64), n)
 
 
 def _codes(rng, n, p, max_levels):
@@ -161,10 +154,11 @@ def test_batched_corrections_equal_the_reference(correction, n, p, max_levels):
         for j in columns:
             x, y = (other, table.codes[:, j]) if permute_columns else (table.codes[:, j], other)
             expected = reference(x, y, correction)
-            assert got[j] / n == pytest.approx(expected / n, abs=TOLERANCE)
-            assert mi._mi_discrete(x, y, correction=correction) / n == pytest.approx(
-                expected / n, abs=TOLERANCE
-            )
+            single = mi._mi_discrete(x, y, correction=correction)
+            assert got[j] / n == pytest.approx(single / n, abs=TOLERANCE)
+            # The exact expectation uses an expansion for well-filled cells.
+            tolerance = 2e-3 / n if correction == "expected" else TOLERANCE
+            assert single / n == pytest.approx(expected / n, abs=tolerance)
 
 
 @pytest.mark.parametrize("correction", sorted(mi._TABLE_CORRECTIONS))
@@ -193,7 +187,7 @@ def _mixed_table(n, seed=0):
 def _pairwise_reference(X, y_codes, bin_kwargs, correction):
     """Relevance and redundancy from one `_mi_discrete` call per pair, as before the kernel."""
     n, p = X.shape
-    views = mi._column_views(X, X, None, None, bin_kwargs, correction, y_codes)
+    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
     codes = [
         np.unique(mi.discretize_with_missing(X[:, j], **views[j]), return_inverse=True)[1].reshape(-1)
         for j in range(p)
@@ -241,7 +235,7 @@ def _cmim_reference(X, y_codes, bin_kwargs, correction):
     """CMIM ranking from single `_mi_discrete` calls."""
     n, p = X.shape
     relevance, redundancy = _pairwise_reference(X, y_codes, bin_kwargs, correction)
-    views = mi._column_views(X, X, None, None, bin_kwargs, correction, y_codes)
+    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
     disc = [mi.discretize_with_missing(X[:, j], **views[j]) for j in range(p)]
     selected, remaining, score = [], list(range(p)), relevance.copy()
     while remaining:
@@ -261,7 +255,7 @@ def _jmi_reference(X, y_codes, bin_kwargs, correction):
     """JMI ranking and scores from single `_mi_discrete` calls."""
     n, p = X.shape
     relevance, _ = _pairwise_reference(X, y_codes, bin_kwargs, correction)
-    views = mi._column_views(X, X, None, None, bin_kwargs, correction, y_codes)
+    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
     disc = [mi.discretize_with_missing(X[:, j], **views[j]) for j in range(p)]
     selected, remaining, score = [], list(range(p)), relevance.copy()
     while remaining:

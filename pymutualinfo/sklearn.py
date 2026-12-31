@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import warnings
 from numbers import Integral
-from typing import Optional
+from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -17,7 +17,12 @@ from sklearn.utils import check_array, check_consistent_length, column_or_1d
 from ._inputs import warn_user
 from ._polars import as_pandas, is_polars_frame, output_frame
 from .ksg import ksg_mutual_information
-from .mutual_information import TIE_TOLERANCE, _unclipped_scores, select_features_by_mrmr
+from .mutual_information import (
+    DEFAULT_CATEGORY_ALPHA,
+    TIE_TOLERANCE,
+    _unclipped_scores,
+    select_features_by_mrmr,
+)
 from .feature_selection import select_features_by_cmim, select_features_by_jmi
 
 # scikit-learn 1.6 renamed the argument.
@@ -87,9 +92,10 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
         verbose: bool | None = None,
         backend: str = "multiprocessing",
         binning: str | None = None,
-        n_bins: int | str | None = None,
+        n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
+        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
     ) -> None:
         self.k_features = k_features
         self.target_type = target_type
@@ -103,6 +109,7 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
         self.n_bins = n_bins
         self.bias_correction = bias_correction
         self.discrete_features = discrete_features
+        self.category_alpha = category_alpha
 
     def _select(self, X, y):
         raise NotImplementedError
@@ -257,6 +264,7 @@ class FastMISelector(_BaseSelector):
         ``"ksg"`` ranks by :func:`pymutualinfo.ksg_mutual_information`, the
         nearest-neighbour estimator with scikit-learn's numbers. It is slower, rejects
         missing values and does not use ``binning``, ``n_bins``, ``bias_correction``,
+        ``category_alpha``,
         ``backend`` or ``verbose``.
     n_neighbors : int, default 3
         Number of neighbours for ``estimator="ksg"``.
@@ -276,9 +284,10 @@ class FastMISelector(_BaseSelector):
         verbose: bool | None = None,
         backend: str = "multiprocessing",
         binning: str | None = None,
-        n_bins: int | str | None = None,
+        n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
+        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
         estimator: str = "histogram",
         n_neighbors: int = 3,
     ) -> None:
@@ -295,6 +304,7 @@ class FastMISelector(_BaseSelector):
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
+            category_alpha=category_alpha,
         )
         self.estimator = estimator
         self.n_neighbors = n_neighbors
@@ -336,14 +346,15 @@ class FastMISelector(_BaseSelector):
                 target_type=self.target_type,
                 n_jobs=self.n_jobs,
                 verbose=self.verbose,
+                backend=self.backend,
                 sample=self.sample,
                 random_state=self.random_state,
                 encoding=self.encoding,
-                backend=self.backend,
                 binning=self.binning,
                 n_bins=self.n_bins,
                 bias_correction=self.bias_correction,
                 discrete_features=self.discrete_features,
+                category_alpha=self.category_alpha,
             )
         # Stable, so tied columns keep their order as in the other rankers; scores
         # closer than the tolerance are tied.
@@ -368,6 +379,7 @@ class MRMRSelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
+            category_alpha=self.category_alpha,
             k_features=self.k_features,
         )
 
@@ -387,9 +399,10 @@ class CMIMSelector(_BaseSelector):
         verbose: bool | None = None,
         backend: str = "multiprocessing",
         binning: str | None = None,
-        n_bins: int | str | None = None,
+        n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
+        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
         min_relevance: float | None = None,
         min_redundancy: float | None = None,
     ) -> None:
@@ -406,6 +419,7 @@ class CMIMSelector(_BaseSelector):
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
+            category_alpha=category_alpha,
         )
         self.min_relevance = min_relevance
         self.min_redundancy = min_redundancy
@@ -425,6 +439,7 @@ class CMIMSelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
+            category_alpha=self.category_alpha,
             min_relevance=self.min_relevance,
             min_redundancy=self.min_redundancy,
             k_features=self.k_features,
@@ -449,5 +464,6 @@ class JMISelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
+            category_alpha=self.category_alpha,
             k_features=self.k_features,
         )

@@ -24,7 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from pymutualinfo.binning import equal_frequency_codes
-from pymutualinfo.mutual_information import _mi_discrete
+from .legacy import legacy_mi
 from pymutualinfo.utils import discretize
 
 from .datasets import MARGINALS
@@ -44,7 +44,7 @@ def null_calibration(ns, ks, reps):
                 x = equal_frequency_codes(rng.standard_normal(n), kx)
                 y = equal_frequency_codes(rng.standard_normal(n), ky)
                 for c in CORRECTIONS:
-                    vals[c].append(_mi_discrete(x, y, correction=c) / n)
+                    vals[c].append(legacy_mi(x, y, c) / n)
             for c in CORRECTIONS:
                 v = np.array(vals[c])
                 rows.append(dict(n=n, kx=kx, ky=ky, correction=c, mean=v.mean(), sd=v.std(ddof=1),
@@ -67,7 +67,7 @@ def pairwise_order(ns, reps, rho=0.4, k_lo=4, k_hi=32, target_bins=8):
             a = equal_frequency_codes(z1, k_lo)
             b = equal_frequency_codes(z2, k_hi)
             for c in CORRECTIONS:
-                wins[c] += _mi_discrete(b, yb, correction=c) > _mi_discrete(a, yb, correction=c)
+                wins[c] += legacy_mi(b, yb, c) > legacy_mi(a, yb, c)
         for c in CORRECTIONS:
             rows.append(dict(n=n, k_lo=k_lo, k_hi=k_hi, correction=c, p_more_bins_wins=wins[c] / reps))
     return rows

@@ -41,6 +41,7 @@ from scipy import stats
 
 from pymutualinfo import select_features_by_mutual_information
 
+from .legacy import legacy_mi
 from .run_ranking import ranking_metrics
 
 RESULTS = Path(__file__).parent / "results"
@@ -109,17 +110,12 @@ def make_nb_dataset(n, seed, n_classes):
 
 
 CORRECTIONS = [
-    "none", "shuffle", "shuffle_mean", "miller_madow", "grassberger", "chao_shen",
-    "jackknife", "expected",
+    "expected", "none", "shuffle", "shuffle_mean", "auto", "miller_madow", "grassberger",
+    "chao_shen", "jackknife",
 ]
-#: Rules for bias_correction="auto" (see pymutualinfo.mutual_information.AUTO_RULE).
-AUTO_RULES = ["occupied:5", "occupied:10", "cells:5", "blend:2:6", "blend:3:8", "blend:3:12", "blend:4:16"]
 
 
 def correction_task(case, k, strength, n, seed):
-    import pymutualinfo.mutual_information as mi
-    from pymutualinfo.mutual_information import _mi_discrete
-
     rng = np.random.default_rng(seed)
     if case == "channel":
         eps = strength
@@ -134,17 +130,10 @@ def correction_task(case, k, strength, n, seed):
         y = rng.integers(0, 2, n)
         x = (rng.random(n)[:, None] > np.cumsum(pis, axis=1)[y]).sum(axis=1)
     rows = []
-    for c in CORRECTIONS + [f"auto={r}" for r in AUTO_RULES]:
-        if c == "expected" and n * k > 2e5:
-            continue
-        if c.startswith("auto="):
-            mi.AUTO_RULE = c.split("=", 1)[1]
-            est = _mi_discrete(x, y, correction="auto")
-        else:
-            est = _mi_discrete(x, y, correction=c)
+    for c in CORRECTIONS:
+        est = legacy_mi(x, y, c)
         rows.append(dict(case=case, k=k, strength=strength, n=n, seed=seed, correction=c,
                          error=est / n - truth))
-    mi.AUTO_RULE = "blend:3:8"
     return rows
 
 
@@ -156,21 +145,16 @@ RANK_CONFIGS = {
     "default, integer columns always binned": dict(_numeric=True),
     "default + discrete_features (oracle)": dict(_cats=True),
 }
-for _c in ["shuffle", "shuffle_mean", "miller_madow", "grassberger", "chao_shen", "jackknife"]:
+for _c in ["shuffle", "miller_madow", "grassberger", "chao_shen", "jackknife"]:
     RANK_CONFIGS[f"oracle mask, {_c}"] = dict(_cats=True, bias_correction=_c)
-for _r in AUTO_RULES:
-    RANK_CONFIGS[f"oracle mask, auto={_r}"] = dict(_cats=True, _rule=_r)
 
 
 def rank_task(n, seed, n_classes, with_ksg):
-    import pymutualinfo.mutual_information as mi
-
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     X, y, truth, is_cat = make_nb_dataset(n, seed, n_classes)
     rows = []
     for name, kw in RANK_CONFIGS.items():
         kw = dict(kw)
-        mi.AUTO_RULE = kw.pop("_rule", "blend:3:8")
         if kw.pop("_cats", False):
             kw["discrete_features"] = is_cat
         if kw.pop("_numeric", False):

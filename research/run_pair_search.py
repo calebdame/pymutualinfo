@@ -11,12 +11,18 @@ Parts:
     zero-inflated and partly missing columns, ``correlated`` has blocks of correlated
     noise, ``main effects`` has five strong independent main effects (only pairs with at
     least one noise column count as false alarms).
+``levels``
+    Power by number of quantile levels in the screen, for patterns of different fineness
+    at a strength where detection is uncertain, and for the best of several level counts
+    with a Bonferroni factor for trying them.
+``permutations``
+    Spread of the p-value over permutation seeds, by number of permutations.
 ``time``
     Seconds for one screen and for the p-values, by table size. Keep the machine idle.
 
 Usage::
 
-    python -m research.run_pair_search --preset ci|full [--part power|null|time|all]
+    python -m research.run_pair_search --preset ci|full [--part power|null|levels|permutations|time|all]
 """
 
 from __future__ import annotations
@@ -132,6 +138,68 @@ def null_task(kind, target, screen, n, p, n_permutations, seed):
     return rows
 
 
+def level_patterns(n, p, rng):
+    """Name, table, target and criterion; the pair is always columns 0 and 1."""
+    X = rng.standard_normal((n, p))
+    a, b = X[:, 0], X[:, 1]
+    u, v = (np.argsort(np.argsort(c)) / n for c in (a, b))
+
+    def noisy(rule, accuracy):
+        return (rule ^ (rng.random(n) > accuracy)).astype(int)
+
+    yield "XOR at the medians", X, noisy((a > 0) ^ (b > 0), 0.54), "binary", "synergy"
+    yield "XOR off centre", X, noisy((a > 0.8) ^ (b > 0.8), 0.575), "binary", "synergy"
+    yield "3 x 3 checkerboard", X, noisy((np.floor(3 * u) + np.floor(3 * v)) % 2 > 0, 0.56), "binary", "synergy"
+    yield "5 x 5 checkerboard", X, noisy((np.floor(5 * u) + np.floor(5 * v)) % 2 > 0, 0.62), "binary", "synergy"
+    yield "ring", X, noisy(a**2 + b**2 > 2 * np.log(2), 0.62), "binary", "gain"
+    yield "same sign and size", X, noisy(np.abs(a - b) < 0.67, 0.56), "binary", "synergy"
+    yield "product", X, a * b + 9.0 * rng.standard_normal(n), "continuous", "synergy"
+    yield "difference", X, np.abs(a - b) + 5.0 * rng.standard_normal(n), "continuous", "synergy"
+
+
+def level_task(n, p, seed, all_levels=(2, 3, 4, 5, 6, 8)):
+    rows = []
+    for name, X, y, target_type, criterion in level_patterns(n, p, np.random.default_rng([3, seed])):
+        for k in all_levels:
+            found = search_feature_pairs(X, y, target_type=target_type, rank_by=criterion,
+                                         n_levels=k, n_pairs=1, random_state=seed)
+            hit = found.index_1[0] == 0 and found.index_2[0] == 1
+            rows.append(dict(pattern=name, n=n, seed=seed, levels=k,
+                             p=found[f"p_{criterion}"][0] if hit else 1.0))
+    return rows
+
+
+def levels_part(full, jobs):
+    runs = 100 if full else 4
+    out = Parallel(n_jobs=jobs)(delayed(level_task)(n, 100, s) for n in ((4000,) if full else (2000,)) for s in range(runs))
+    wide = pd.DataFrame([r for rs in out for r in rs]).pivot(index=["pattern", "seed"], columns="levels", values="p")
+    power = pd.DataFrame({str(k): wide[k] < 0.05 for k in wide})
+    for combo in [(2, 4), (3, 4), (2, 3, 4), (3, 6), (2, 3, 5), (2, 4, 8), (3, 4, 6)]:
+        power["+".join(map(str, combo))] = wide[list(combo)].min(axis=1) * len(combo) < 0.05
+    table = power.groupby("pattern", sort=False).mean()
+    table.loc["mean"], table.loc["worst"] = table.mean(), table.min()
+    return table
+
+
+def permutation_task(n_permutations, table_seed, seed):
+    rng = np.random.default_rng([5, table_seed])
+    X = rng.standard_normal((1000, 60))
+    y = ((X[:, 0] > 0) ^ (X[:, 1] > 0) ^ (rng.random(1000) > 0.57)).astype(int)
+    found = search_feature_pairs(X, y, n_pairs=1, n_permutations=n_permutations, random_state=seed)
+    return dict(permutations=n_permutations, table=table_seed, p=found.p_synergy[0])
+
+
+def permutations_part(full, jobs):
+    tables, seeds = (20, 40) if full else (3, 4)
+    rows = pd.DataFrame(Parallel(n_jobs=jobs)(
+        delayed(permutation_task)(b, t, s) for b in (5, 10, 20, 50, 100) for t in range(tables) for s in range(seeds)))
+    spread = rows.assign(log_p=np.log(rows.p)).groupby(["permutations", "table"]).log_p.agg(["mean", "std"])
+    out = spread.groupby("permutations").mean()
+    # Location of a unit Gumbel fitted by the mean of B maxima: sd pi / sqrt(6 B).
+    out["theory"] = np.pi / np.sqrt(6 * out.index.to_numpy(float))
+    return out
+
+
 def timing(full):
     rows = []
     rng = np.random.default_rng(0)
@@ -154,7 +222,7 @@ def timing(full):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="ci", choices=["ci", "full"])
-    ap.add_argument("--part", default="all", choices=["power", "null", "time", "all"])
+    ap.add_argument("--part", default="all", choices=["power", "null", "levels", "permutations", "time", "all"])
     ap.add_argument("--jobs", type=int, default=4)
     args = ap.parse_args(argv)
     full = args.preset == "full"
@@ -191,6 +259,11 @@ def main(argv=None):
         summary = pd.DataFrame(rows).groupby(keys, sort=False)[cols].mean()
         summary.round(5).reset_index().to_csv(RESULTS / f"pair_search_power_{args.preset}.csv", index=False)
         print(summary.round(4).to_string())
+    for part, run in (("levels", levels_part), ("permutations", permutations_part)):
+        if args.part in {part, "all"}:
+            table = run(full, args.jobs)
+            table.round(4).to_csv(RESULTS / f"pair_search_{part}_{args.preset}.csv")
+            print(table.round(3).to_string())
     if args.part in {"time", "all"}:
         timing(full).round(2).to_csv(RESULTS / f"pair_search_time_{args.preset}.csv", index=False)
     print(f"done in {time.perf_counter() - t0:.0f}s")

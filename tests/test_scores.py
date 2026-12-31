@@ -9,7 +9,11 @@ from pymutualinfo import (
     select_features_by_mrmr,
     select_features_by_mutual_information,
 )
-from pymutualinfo.mutual_information import _resolve_estimator_options, _route_pairwise_mi
+from pymutualinfo.mutual_information import (
+    _column_views,
+    _resolve_estimator_options,
+    _route_pairwise_mi,
+)
 
 
 def _independent():
@@ -29,7 +33,8 @@ def test_mi_scores_are_clipped_at_zero():
 def test_pairwise_matrix_is_clipped_but_rankers_use_raw_estimates():
     X, y = _independent()
     binning, correction = _resolve_estimator_options(None, None, None)
-    raw = _route_pairwise_mi(X, 1, False, "joblib", binning=binning, correction=correction)
+    views = _column_views(X, X, None, None, binning)
+    raw = _route_pairwise_mi(X, 1, False, binning=views, correction=correction)
     assert (raw < 0).any()
     clipped = pairwise_mutual_information(X)
     assert np.array_equal(clipped, np.maximum(raw, 0.0))

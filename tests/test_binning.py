@@ -251,7 +251,7 @@ def test_scores_with_rank_binning_ignore_marginal_shape():
 def test_public_functions_accept_estimator_options():
     X, y = _dataset(n=800)
     yb = (y > 0).astype(int)
-    kw = dict(binning="quantile", n_bins=6, bias_correction="shuffle_mean")
+    kw = dict(binning="quantile", n_bins=6, bias_correction="expected")
     assert pairwise_mutual_information(X, **kw).shape == (4, 4)
     for fn in (select_features_by_mrmr, select_features_by_cmim, select_features_by_jmi):
         assert sorted(fn(X, yb, **kw)) == [0, 1, 2, 3]
@@ -286,31 +286,34 @@ def test_selectors_expose_estimator_options():
 # --- defaults and categorical columns -----------------------------------------
 
 
-def test_defaults_are_rank_binning_with_auto_correction():
+def test_defaults_are_rank_binning_with_the_exact_expectation():
     from pymutualinfo import mutual_information as mi
 
     assert (mi.DEFAULT_BINNING, mi.DEFAULT_N_BINS, mi.DEFAULT_BIAS_CORRECTION) == (
         "hybrid",
         "half_cbrt",
-        "auto",
+        "expected",
     )
     kwargs, correction = mi._resolve_estimator_options(None, None, None)
-    assert kwargs == {"method": "hybrid", "n_bins": "half_cbrt", "max_categories": 32}
-    assert correction == "auto"
+    assert kwargs == {"method": "hybrid", "n_bins": "half_cbrt"}
+    assert correction == "expected"
     # Choosing a rule without n_bins uses that rule's own default bin count.
-    assert mi._resolve_estimator_options("quantile", None, None)[0] == {
-        "method": "quantile",
-        "max_categories": 32,
-    }
+    assert mi._resolve_estimator_options("quantile", None, None)[0] == {"method": "quantile"}
     assert mi._resolve_estimator_options("fd", None, "shuffle") == ({"method": "fd"}, "shuffle")
 
 
-def test_auto_correction_switches_on_table_fill():
+def test_bin_count_from_a_function_of_the_number_of_rows():
     rng = np.random.default_rng(8)
-    x, y = rng.integers(0, 4, 2_000), rng.integers(0, 4, 2_000)
-    assert _mi_discrete(x, y, correction="auto") == _mi_discrete(x, y, correction="miller_madow")
-    x, y = rng.integers(0, 30, 300), rng.integers(0, 30, 300)
-    assert _mi_discrete(x, y, correction="auto") == _mi_discrete(x, y, correction="shuffle_mean")
+    X = rng.standard_normal((900, 2))
+    y = (X[:, 0] > 0).astype(int)
+    assert resolve_n_bins(900, lambda n: n // 100) == 9
+    assert np.array_equal(
+        select_features_by_mutual_information(X, y, n_bins=lambda n: n // 100),
+        select_features_by_mutual_information(X, y, n_bins=9),
+    )
+    for bad in (lambda n: 2.5, lambda n: 0):
+        with pytest.raises(ValueError, match="n_bins"):
+            select_features_by_mutual_information(X, y, n_bins=bad)
 
 
 def test_default_scores_handle_heavy_tails_and_integer_counts():

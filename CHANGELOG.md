@@ -25,6 +25,9 @@
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
   version 1.0 or newer) and is never imported unless you pass a polars object;
   pyarrow is not needed.
+- `category_alpha` in every function and selector sets the error rate of the test that
+  turns an integer column into categories; 0 always bins.
+- `n_bins` accepts a function of the number of rows, for example `lambda n: n // 200`.
 - The package ships its type hints (`py.typed`).
 
 ### Changed
@@ -114,13 +117,22 @@
   which lost up to 40% of the MI. Such columns now get up to one more bin per point
   mass; columns without point masses, or with point masses only at the ends of
   their range, score as before.
-- **Behaviour change:** an integer column with more than 32 distinct values is used as
-  categories only if that view beats rank bins by more than 3 null standard
-  deviations; before, the larger estimate always won. Integer noise columns
-  outranked a weak real feature in 26% of runs at n = 20000 and 40% at n = 5000; now
-  in 1% and 6%. Weak nominal columns (codes, IDs) at small n score lower; list them in
-  `discrete_features` to keep them as categories. The same margin applies to every
-  pair in `pairwise_mutual_information`.
+- **Behaviour change:** the default bias correction, `"expected"`, subtracts the exact mean
+  of the plug-in MI over all permutations of the target. The old default (`"auto"`: a mix
+  of the Miller-Madow formula and 10 random permutations) left much of the bias in
+  tables with a few frequent and many rare levels. A category column with a long tail
+  and no information scored 0.02 nats, and noise integers with a lognormal, Zipf or
+  geometric distribution outranked real features. `"expected"` is exact in such tables,
+  uses no random numbers and no private scikit-learn function, and costs no extra
+  passes over the data. `"auto"` and `"shuffle_mean"` are accepted as other names for it.
+- **Behaviour change:** one test decides whether an integer column is used as categories
+  or in rank bins. Its values must say more about the target than the bins that contain
+  them, at error rate `category_alpha=0.01` and with a null distribution that is exact
+  on sparse tables, and must have the larger bias-corrected MI. This replaces the rule of
+  0.3.0 (the larger estimate won) and its threshold of 32 distinct values: a column with
+  few levels goes through the same test as soon as it has more levels than bins. Weak
+  nominal columns (codes, IDs) at small n score lower than before; list them in
+  `discrete_features` to keep them as categories.
 - **Behaviour change:** `select_features_by_mutual_information` and `FastMISelector`
   keep the row order of columns with missing values, as the rankers do. Before, they
   moved the missing rows to the end, so a permutation correction gave the two a
@@ -140,8 +152,8 @@
 - `pairwise_interaction_information(candidates=...)` accepts a boolean mask and negative
   indices; it used to read a mask as the indices 0 and 1.
 - A warning says when `n_bins` has no effect because the binning rule sets its own count.
-- A class target (`target_type` left out, `"binary"` or `"classification"`) with more than
-  32 distinct numbers and fewer than 2 rows per number raises the warning that suggests
+- A class target (`target_type` left out, `"binary"` or `"classification"`) with fewer than
+  2 rows per distinct number raises the warning that suggests
   `target_type="continuous"`. Before, only non-integer targets did.
 - mRMR, CMIM and JMI give ties to the first column at every step.
 - Warnings point at the line that called the package.

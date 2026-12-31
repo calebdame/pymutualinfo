@@ -12,11 +12,10 @@ def test_pairwise_matrix_shape():
     assert np.allclose(matrix, matrix.T)
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_pairwise_parallel_consistency(backend):
+def test_pairwise_parallel_consistency():
     df = pd.DataFrame(np.random.randint(0, 5, size=(100, 4)), columns=list("abcd"))
     serial = pairwise_mutual_information(df, n_jobs=1)
-    parallel = pairwise_mutual_information(df, n_jobs=2, backend=backend)
+    parallel = pairwise_mutual_information(df, n_jobs=2)
     assert serial.shape == parallel.shape == (4, 4)
     assert np.allclose(serial, serial.T)
     assert np.allclose(parallel, parallel.T)
@@ -39,14 +38,13 @@ def test_mrmr_ranking():
     assert ranking2[0] in (0, 1) and rel.shape == (3,) and red.shape == (3, 3)
 
 
-@pytest.mark.parametrize("backend", ["multiprocessing", "joblib"])
-def test_mrmr_parallel_consistency(backend):
+def test_mrmr_parallel_consistency():
     np.random.seed(0)
     df = pd.DataFrame(np.random.randint(0, 5, size=(150, 3)), columns=list("xyz"))
     target = (df["x"] > 2).astype(int)
     serial = select_features_by_mrmr(df, target, target_type="binary", n_jobs=1)
     parallel = select_features_by_mrmr(
-        df, target, target_type="binary", n_jobs=2, backend=backend
+        df, target, target_type="binary", n_jobs=2
     )
     assert tuple(serial) == tuple(parallel)
 

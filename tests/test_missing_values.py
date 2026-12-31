@@ -118,7 +118,7 @@ def test_frequency_encoding_of_one_category_and_missing_values():
         assert select_features_by_mutual_information(X, y, encoding=encoding)[0] > 0.55
 
 
-@pytest.mark.parametrize("correction", ["shuffle", "shuffle_mean", "auto"])
+@pytest.mark.parametrize("correction", ["shuffle", "expected", "miller_madow"])
 def test_scores_match_the_rankers_relevance(correction):
     """Every function sees the same labels in the same row order."""
     rng = np.random.default_rng(7)
