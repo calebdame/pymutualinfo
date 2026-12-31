@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from ._kernel import CodeTable, dense_codes, dense_limit, joint_stats, xlogx_sum
+from ._inputs import warn_deprecated
 from ._null import ExpectedCounts
 from ._polars import as_pandas
 from .mutual_information import (
@@ -65,7 +66,7 @@ def select_features_by_cmim(
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
     refine_factors=None,
     k_features: int | None = None,
-    backend: str = "multiprocessing",
+    backend: str | None = None,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the Conditional Mutual Information Maximisation (CMIM) criterion.
 
@@ -157,6 +158,14 @@ def _cmim(
     keep_pairs=False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """Ranking, MI of every column with the target and, with *keep_pairs*, redundancy."""
+    if min_relevance is not None:
+        warn_deprecated(
+            "min_relevance",
+            "Remove columns before the ranking by their score or by p_adjusted of "
+            "mutual_information_test.",
+        )
+    if min_redundancy is not None:
+        warn_deprecated("min_redundancy", "Leave it out: it removes good columns too.")
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs, backend)
@@ -300,7 +309,7 @@ def select_features_by_jmi(
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
     refine_factors=None,
     k_features: int | None = None,
-    backend: str = "multiprocessing",
+    backend: str | None = None,
 ) -> Tuple[np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the Joint Mutual Information (JMI) criterion.
 
