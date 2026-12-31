@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
+from sklearn.utils.estimator_checks import parametrize_with_checks
 
 from pymutualinfo.sklearn import (
     FastMISelector,
@@ -108,3 +110,73 @@ def test_pipeline_set_output_pandas_uses_feature_names():
     pipe.set_output(transform="pandas")
     out = pipe.fit_transform(X, y)
     assert list(out.columns) == list(pipe.named_steps["sel"].get_feature_names_out())
+
+
+SELECTORS = [FastMISelector, MRMRSelector, CMIMSelector, JMISelector]
+
+
+@parametrize_with_checks(
+    [cls() for cls in SELECTORS]
+    + [cls(k_features=1, encoding="label") for cls in SELECTORS]
+    + [cls(target_type="continuous") for cls in SELECTORS]
+)
+def test_scikit_learn_compatibility(estimator, check):
+    check(estimator)
+
+
+@pytest.mark.parametrize("selector_cls", SELECTORS)
+def test_transform_rejects_reordered_and_renamed_columns(selector_cls):
+    X, y = _make_dataset()
+    selector = selector_cls(k_features=1).fit(X, y)
+    with pytest.raises(ValueError, match="same order"):
+        selector.transform(X[["x3", "x2", "x1"]])
+    with pytest.raises(ValueError, match="unseen at fit time:\n- other"):
+        selector.transform(X.rename(columns={"x1": "other"}))
+
+
+def test_unfitted_selector_raises_not_fitted_error():
+    X, _ = _make_dataset()
+    with pytest.raises(NotFittedError):
+        FastMISelector().transform(X)
+
+
+@pytest.mark.parametrize("as_frame", [True, False])
+@pytest.mark.parametrize("threshold", ["min_relevance", "min_redundancy"])
+def test_cmim_selector_with_every_feature_removed(as_frame, threshold):
+    X, y = _make_dataset()
+    data = X if as_frame else X.to_numpy()
+    selector = CMIMSelector(**{threshold: 9.0}).fit(data, y)
+    assert selector.ranking_.dtype.kind == "i"
+    assert selector.transform(data).shape == (len(X), 0)
+    assert selector.get_feature_names_out().tolist() == []
+    assert selector.get_support().tolist() == [False] * 3
+
+
+def test_fast_mi_selector_keeps_column_order_for_ties_and_ranks_unclipped_scores():
+    y = np.tile([0, 1], 200)
+    constant = np.column_stack([np.ones(400)] * 4)
+    assert FastMISelector().fit(constant, y).ranking_.tolist() == [0, 1, 2, 3]
+    # Noise features: the ranking follows the unclipped estimates, as in mRMR.
+    X = np.random.default_rng(0).standard_normal((400, 8))
+    ranking = FastMISelector().fit(X, y).ranking_
+    assert ranking[0] == MRMRSelector().fit(X, y).ranking_[0]
+    from pymutualinfo import select_features_by_mutual_information
+
+    scores = select_features_by_mutual_information(X, y)
+    zero = np.flatnonzero(scores == 0)
+    assert len(zero) > 1 and set(ranking[-len(zero):]) == set(zero)
+
+
+def test_get_support_marks_the_selected_columns():
+    X, y = _make_dataset()
+    selector = MRMRSelector(k_features=2).fit(X, y)
+    assert selector.get_support(indices=True).tolist() == sorted(selector.ranking_[:2].tolist())
+    assert selector.get_support().sum() == 2
+
+
+def test_warnings_point_at_the_calling_line():
+    X, _ = _make_dataset()
+    for call in (FastMISelector().fit, MRMRSelector().fit):
+        with pytest.warns(UserWarning, match="target_type='continuous'") as record:
+            call(X, np.linspace(0, 1, len(X)))
+        assert record[0].filename == __file__

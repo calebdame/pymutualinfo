@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import multiprocessing
-import warnings
 from collections import Counter
 from typing import Iterable, Tuple, Dict
 
@@ -12,7 +11,7 @@ import pandas as pd
 from joblib import cpu_count, Parallel, delayed
 from tqdm import tqdm
 
-from ._inputs import needs_encoding, to_float, to_matrix
+from ._inputs import needs_encoding, to_float, to_matrix, warn_user
 from .encoding import encode_frame
 from .utils import discretize, discretize_with_missing
 
@@ -250,12 +249,10 @@ def _prepare_inputs(
         and np.issubdtype(np.asarray(target_copy).dtype, np.floating)
         and not np.array_equal(target_copy, np.round(target_copy))
     ):
-        warnings.warn(
+        warn_user(
             f"target has non-integer float values but target_type={target_type!r}; "
             "each distinct value is treated as a class. Pass "
-            "target_type='continuous' for a continuous target.",
-            UserWarning,
-            stacklevel=3,
+            "target_type='continuous' for a continuous target."
         )
 
     if not (0.0 < sample <= 1.0):
@@ -278,11 +275,9 @@ def _prepare_inputs(
     inf_mask = np.isinf(features_array)
     if inf_mask.any():
         cols = np.flatnonzero(inf_mask.any(axis=0)).tolist()
-        warnings.warn(
+        warn_user(
             f"features contain +/-inf in columns {cols}; these values are treated "
-            "as missing (grouped with NaN as one extra category).",
-            UserWarning,
-            stacklevel=3,
+            "as missing (grouped with NaN as one extra category)."
         )
         # np.where copies, so the caller's array is never modified.
         features_array = np.where(inf_mask, np.nan, features_array)
@@ -840,6 +835,45 @@ def select_features_by_mutual_information(
     numpy.ndarray
         Mutual information scores for each feature.
     """
+    # The bias-corrected estimate can dip below zero for independent variables;
+    # MI itself is non-negative, so report max(estimate, 0).
+    return np.maximum(
+        _unclipped_scores(
+            features,
+            target,
+            target_type=target_type,
+            n_jobs=n_jobs,
+            verbose=verbose,
+            sample=sample,
+            random_state=random_state,
+            encoding=encoding,
+            backend=backend,
+            binning=binning,
+            n_bins=n_bins,
+            bias_correction=bias_correction,
+            discrete_features=discrete_features,
+        ),
+        0.0,
+    )
+
+
+def _unclipped_scores(
+    features,
+    target,
+    *,
+    target_type,
+    n_jobs,
+    verbose,
+    sample,
+    random_state,
+    encoding,
+    backend,
+    binning,
+    n_bins,
+    bias_correction,
+    discrete_features,
+) -> np.ndarray:
+    """Scores before clipping at 0, which would tie most noise features."""
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
 
@@ -857,7 +891,7 @@ def select_features_by_mutual_information(
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, correction, target_codes
     )
-    scores = _route_feature_selection(
+    return _route_feature_selection(
         features_array,
         target_codes,
         n_jobs,
@@ -866,9 +900,6 @@ def select_features_by_mutual_information(
         binning=views,
         correction=correction,
     )
-    # The shuffle-corrected estimator can dip below zero for independent
-    # variables; MI itself is non-negative, so report max(estimate, 0).
-    return np.maximum(scores, 0.0)
 
 
 def pairwise_mutual_information(
@@ -1017,7 +1048,7 @@ def select_features_by_mrmr(
         selected.append(best_idx)  # type: ignore[arg-type]
         remaining.remove(best_idx)  # type: ignore[arg-type]
 
-    ranking = np.array(selected)
+    ranking = np.array(selected, dtype=np.intp)
 
     if return_scores:
         return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)

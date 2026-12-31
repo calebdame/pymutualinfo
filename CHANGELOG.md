@@ -27,6 +27,21 @@
 - Encoding a table with repeated column names no longer crashes.
 - A string column without `encoding` raises an error that names the column and the
   option to use.
+- `CMIMSelector` works when `min_relevance` or `min_redundancy` removes every
+  feature: `transform` returns 0 columns. The rankers always return integer arrays.
+- `FastMISelector` ranks by the unclipped scores, as documented, and keeps the
+  column order for ties. Before, all columns with a clipped score of 0 were
+  ranked last column first.
+- **Behaviour change:** the selectors follow scikit-learn's conventions and pass
+  `check_estimator`:
+  - `transform` raises an error for a DataFrame whose column names differ from the
+    ones seen in `fit`, in name or order. Before, it silently returned other columns.
+  - They accept lists and other array-likes, and reject sparse, complex, empty and
+    1-D input with scikit-learn's messages.
+  - Using an unfitted selector raises scikit-learn's `NotFittedError` (still a
+    `RuntimeError` too).
+  - New method `get_support`.
+- Warnings point at the line that called the package.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0
   with the equal-width rules.

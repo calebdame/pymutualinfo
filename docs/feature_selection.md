@@ -73,6 +73,11 @@ pipe.fit(X, y)
 Here `CMIMSelector` performs feature ranking before passing the selected
 columns to the classifier.
 
+`transform` returns the selected columns best first. `ranking_` holds the full ranking
+as column indices, and `get_support()` gives the usual mask in column order. After
+fitting on a DataFrame, `transform` checks that the column names and their order match
+and raises an error otherwise.
+
 ## Relevance and Redundancy Thresholds
 
 `select_features_by_cmim` can prune the search space by specifying

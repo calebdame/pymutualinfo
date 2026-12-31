@@ -2,22 +2,72 @@
 
 from __future__ import annotations
 
+import inspect
 import warnings
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.exceptions import NotFittedError
+from sklearn.utils import check_array, check_consistent_length, column_or_1d
 
-from .mutual_information import (
-    select_features_by_mutual_information,
-    select_features_by_mrmr,
-)
+from ._inputs import warn_user
+from .mutual_information import _unclipped_scores, select_features_by_mrmr
 from .feature_selection import select_features_by_cmim, select_features_by_jmi
 
+# scikit-learn 1.6 renamed the argument.
+_ALLOW_NAN = (
+    {"ensure_all_finite": False}
+    if "ensure_all_finite" in inspect.signature(check_array).parameters
+    else {"force_all_finite": False}
+)
 
-class _BaseSelector(BaseEstimator, TransformerMixin):
-    """Base class for MI-based feature selectors."""
+
+class _SelectorNotFittedError(NotFittedError, RuntimeError):
+    """scikit-learn's error, and the ``RuntimeError`` raised up to 0.3.0."""
+
+
+def _check_table(X, estimator_name: str) -> pd.DataFrame | np.ndarray:
+    """Return *X* as a DataFrame or 2-D array; raise scikit-learn's usual errors.
+
+    A DataFrame stays one, so string, date and nullable columns keep their types.
+    """
+    if not isinstance(X, pd.DataFrame):
+        return check_array(X, dtype=None, estimator=estimator_name, **_ALLOW_NAN)
+    for axis, unit in enumerate(["sample", "feature"]):
+        if X.shape[axis] == 0:
+            raise ValueError(
+                f"Found array with 0 {unit}(s) (shape={X.shape}) while a minimum of 1 "
+                f"is required by {estimator_name}."
+            )
+    if any(getattr(dtype, "kind", "") == "c" for dtype in X.dtypes):
+        raise ValueError("Complex data not supported")
+    return X
+
+
+def _column_names(X) -> np.ndarray | None:
+    """Column names of a table when all of them are strings, else ``None``."""
+    names = list(getattr(X, "columns", []))
+    if names and all(isinstance(name, str) for name in names):
+        return np.asarray(names, dtype=object)
+    return None
+
+
+class _BaseSelector(TransformerMixin, BaseEstimator):
+    """Base class for MI-based feature selectors.
+
+    Attributes
+    ----------
+    ranking_ : ndarray
+        Column indices, best first.
+    k_features_ : int
+        Number of columns that ``transform`` returns.
+    n_features_in_ : int
+        Number of features seen during ``fit``.
+    feature_names_in_ : ndarray of str
+        Column names seen during ``fit``; only set when all of them are strings.
+    """
 
     def __init__(
         self,
@@ -51,10 +101,33 @@ class _BaseSelector(BaseEstimator, TransformerMixin):
     def _select(self, X, y):
         raise NotImplementedError
 
+    def __sklearn_tags__(self):  # scikit-learn >= 1.6
+        tags = super().__sklearn_tags__()
+        tags.target_tags.required = True
+        tags.input_tags.allow_nan = True
+        tags.input_tags.string = self.encoding is not None
+        tags.input_tags.categorical = self.encoding is not None
+        return tags
+
+    def _more_tags(self):  # scikit-learn < 1.6
+        types = ["2darray"] if self.encoding is None else ["2darray", "string"]
+        return {"requires_y": True, "allow_nan": True, "X_types": types}
+
     def fit(self, X, y):  # type: ignore[override]
-        self.n_features_in_ = int(np.shape(X)[1]) if np.ndim(X) == 2 else 0
-        if isinstance(X, pd.DataFrame) and all(isinstance(c, str) for c in X.columns):
-            self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        """Rank the columns of *X* by their information about *y*."""
+        name = type(self).__name__
+        if y is None:
+            raise ValueError(
+                f"This {name} estimator requires y to be passed, but the target y is None."
+            )
+        X = _check_table(X, name)
+        if not isinstance(y, pd.Series):
+            y = column_or_1d(y, warn=True)
+        check_consistent_length(X, y)
+        self.n_features_in_ = int(X.shape[1])
+        names = _column_names(X)
+        if names is not None:
+            self.feature_names_in_ = names
         elif hasattr(self, "feature_names_in_"):
             del self.feature_names_in_
         ranking = self._select(X, y)
@@ -65,30 +138,72 @@ class _BaseSelector(BaseEstimator, TransformerMixin):
         else:
             self.k_features_ = min(int(self.k_features), n_ranked)
             if self.k_features_ < int(self.k_features):
-                warnings.warn(
+                warn_user(
                     f"k_features={self.k_features} but only {n_ranked} features "
                     "were ranked (e.g. removed by min_relevance/min_redundancy); "
-                    f"transform will return {n_ranked} columns.",
-                    UserWarning,
-                    stacklevel=2,
+                    f"transform will return {n_ranked} columns."
                 )
         return self
 
     def _check_fitted(self) -> None:
         if not hasattr(self, "ranking_"):
-            raise RuntimeError("The selector has not been fitted yet.")
+            raise _SelectorNotFittedError(
+                f"This {type(self).__name__} instance is not fitted yet. Call 'fit' "
+                "with appropriate arguments before using this estimator."
+            )
+
+    def _check_names(self, X) -> None:
+        """Compare the column names of *X* with those seen in ``fit``."""
+        fitted = getattr(self, "feature_names_in_", None)
+        names = _column_names(X)
+        name = type(self).__name__
+        if fitted is None and names is None:
+            return
+        if fitted is None:
+            warnings.warn(f"X has feature names, but {name} was fitted without feature names")
+        elif names is None:
+            warnings.warn(
+                f"X does not have valid feature names, but {name} was fitted with feature names"
+            )
+        elif not np.array_equal(names, fitted):
+            message = "The feature names should match those that were passed during fit.\n"
+            unseen = sorted(set(names) - set(fitted))
+            missing = sorted(set(fitted) - set(names))
+            for title, group in [
+                ("Feature names unseen at fit time", unseen),
+                ("Feature names seen at fit time, yet now missing", missing),
+            ]:
+                if group:
+                    lines = [f"- {n}\n" for n in group[:5]] + ["- ...\n"] * (len(group) > 5)
+                    message += f"{title}:\n" + "".join(lines)
+            if not unseen and not missing:
+                message += "Feature names must be in the same order as they were in fit.\n"
+            raise ValueError(message)
 
     def transform(self, X):  # type: ignore[override]
+        """Return the selected columns of *X*, best first."""
         self._check_fitted()
-        if np.ndim(X) != 2 or np.shape(X)[1] != self.n_features_in_:
+        name = type(self).__name__
+        X = _check_table(X, name)
+        if X.shape[1] != self.n_features_in_:
             raise ValueError(
-                f"X has {np.shape(X)[-1] if np.ndim(X) else 0} features, but "
-                f"{type(self).__name__} was fitted with {self.n_features_in_}."
+                f"X has {X.shape[1]} features, but {name} is expecting "
+                f"{self.n_features_in_} features as input (it was fitted with "
+                f"{self.n_features_in_})."
             )
+        self._check_names(X)
         cols = self.ranking_[: self.k_features_]
-        if isinstance(X, pd.DataFrame):
-            return X.iloc[:, cols]
-        return np.asarray(X)[:, cols]
+        return X.iloc[:, cols] if isinstance(X, pd.DataFrame) else X[:, cols]
+
+    def get_support(self, indices: bool = False) -> np.ndarray:
+        """Mask of the selected columns, or their sorted indices.
+
+        ``transform`` orders the columns by rank; use ``ranking_`` for that order.
+        """
+        self._check_fitted()
+        mask = np.zeros(self.n_features_in_, dtype=bool)
+        mask[self.ranking_[: self.k_features_]] = True
+        return np.flatnonzero(mask) if indices else mask
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:
         """Return the names of the selected features, in ranking order."""
@@ -115,7 +230,7 @@ class FastMISelector(_BaseSelector):
     """Select features by ranking mutual information with the target."""
 
     def _select(self, X, y):
-        scores = select_features_by_mutual_information(
+        scores = _unclipped_scores(
             X,
             y,
             target_type=self.target_type,
@@ -130,7 +245,8 @@ class FastMISelector(_BaseSelector):
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
         )
-        return np.argsort(scores)[::-1]
+        # Stable, so tied columns keep their order as in the other rankers.
+        return np.argsort(-scores, kind="stable")
 
 
 class MRMRSelector(_BaseSelector):
