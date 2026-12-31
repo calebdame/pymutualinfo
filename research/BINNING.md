@@ -625,46 +625,84 @@ of signals):
 
 ### Pair search
 
-`search_feature_pairs` screens all pairs on coarse tables (4 quantile bins per column by
-default) that come from matrix products, scores the best pairs with the full estimator
-and takes p-values from the largest statistic of permuted targets. Method and references:
+`search_feature_pairs` screens all pairs on coarse grids that come from matrix products,
+takes p-values from the largest result of permuted targets, and scores the best pairs with
+the full estimator. Method, references and limits:
 [docs/feature_selection.md](../docs/feature_selection.md#searching-all-pairs).
 
-**Detection** (`python -m research.run_pair_search --preset full --part power`). One planted
-pair among 1,000 columns (499,500 pairs) and 20,000 rows, 10 runs each, 20 permutations.
-A percentage is the share of rows that follow the rule; the others get the opposite class.
+**Grids** (`python -m research.run_pair_search --part levels --preset full`, tuning data). Share of 100
+tables with 4,000 rows and 100 columns in which the planted pair has p < 0.05:
 
-| Pattern | Ranked by | Screen | Joint MI | Synergy | Found first | p < 0.05 |
+| Pattern | 4 | 2+4 | 2+3+4 | **2+3+5** | 2+4+8 | 2+3+5+8 |
 |---|---|---|---|---|---|---|
-| XOR 75% | synergy | table, sign | 0.127 | 0.127 | 10/10 | 10/10 |
-| XOR 60% | synergy | table, sign | 0.020 | 0.020 | 10/10 | 10/10 |
-| XOR 55% | synergy | table, sign | 0.005 | 0.005 | 10/10 | 10/10 |
-| Off-centre XOR 60% | synergy | table, sign | 0.017 | 0.011 | 10/10 | 10/10 |
-| Product + noise (continuous target) | synergy | table, sign | 0.051 | 0.046 | 10/10 | 10/10 |
-| Integer XOR 60% | synergy | table, sign | 0.020 | 0.020 | 10/10 | 10/10 |
-| Parity of category codes 60% | synergy | table | 0.020 | 0.020 | 10/10 | 10/10 |
-| Ring 65% | gain | table | 0.040 | 0.008 | 10/10 | 10/10 |
-| Ring 65% | synergy | table | 0.040 | 0.008 | 1/10 | 0/10 |
+| XOR at the medians | 0.23 | 0.59 | 0.55 | 0.57 | 0.56 | 0.54 |
+| XOR off centre | 0.49 | 0.46 | 0.42 | 0.62 | 0.41 | 0.57 |
+| 3 x 3 checkerboard | 0.03 | 0.03 | 0.92 | 0.92 | 0.04 | 0.88 |
+| 5 x 5 checkerboard | 0.00 | 0.00 | 0.00 | 1.00 | 0.79 | 1.00 |
+| Ring | 0.76 | 0.74 | 0.73 | 0.94 | 0.98 | 0.99 |
+| Same sign and size | 0.20 | 0.20 | 0.29 | 0.32 | 0.18 | 0.30 |
+| Product | 0.16 | 0.23 | 0.34 | 0.28 | 0.14 | 0.17 |
+| Difference | 0.48 | 0.56 | 0.78 | 0.77 | 0.45 | 0.65 |
+| Mean | 0.29 | 0.35 | 0.50 | **0.68** | 0.44 | 0.64 |
+| Relative time | 1 | 1.5 | 2.2 | 2.8 | 5.7 | 7.1 |
 
-The ring is why there are two criteria. On the 4-bin table its synergy is about 0.0004
-nats, because each column alone carries half of the joint information; the gain over the
-better column is 0.010.
+The cuts of 2, 3 and 5 bins never coincide, so together they see more positions than 2, 4 and 8,
+which share theirs. Plain XOR gains as well: a grid of 2 has one degree of
+freedom instead of nine. Two of the checkerboards match the grid sizes, so
+the table flatters 2+3+5 there; the test below uses random positions.
 
-**False alarms** (`--part null`). Share of searches without any planted pair whose smallest
-p-value is below 0.05, over noise, mixed column types with missing values, correlated
-columns and strong main effects, for binary, 4-class and continuous targets (200 runs per
-combination, 50 at n=20,000):
+**One-time test on unseen shapes** (`python -m research.run_unseen_shapes`). Shapes, sample size and
+pass criteria were committed before the run, and nothing was changed afterwards. 3,000 rows, 300 columns with
+mixed marginals, random position, size and orientation, 25% of the rows contradict the shape, 40
+tables per shape. A random forest that sees only the two true columns checks that the data hold
+enough evidence (cross-validated AUC of at least 0.60); tables below that are left out.
 
-| Screen, criterion | Permutations | n=300 | n=2,000 | n=20,000 | All, p < 0.01 |
-|---|---|---|---|---|---|
-| table, synergy | 20 | 5.0% | 5.1% | 4.7% | 0.8% |
-| table, synergy | 0 | 28.8% | 6.2% | 4.5% | 3.4% |
-| table, gain | 20 | 3.9% | 4.2% | 2.5% | 0.7% |
-| sign, synergy | 20 | 2.4% | 2.2% | 4.0% | 0.3% |
+| Shape | Tables left out | Forest AUC | Found (p < 0.05) | MDFS 1.5.2, 2D |
+|---|---|---|---|---|
+| spiral, 1 turn | 0 | 0.73 | 100% | 38% |
+| checkerboard 2 | 0 | 0.75 | 100% | 40% |
+| checkerboard 3 | 0 | 0.74 | 100% | 2% |
+| checkerboard 4 | 0 | 0.71 | 100% | 0% |
+| 2 stripes | 0 | 0.73 | 90% | 15% |
+| 3 stripes | 0 | 0.72 | 85% | 8% |
+| 4 blobs | 0 | 0.70 | 100% | 45% |
+| ring | 0 | 0.70 | 100% | 10% |
+| wedge | 0 | 0.74 | 78% | 58% |
+| crescent | 0 | 0.70 | 100% | 48% |
+| wave band | 0 | 0.72 | 100% | 58% |
+| spiral, 2.5 turns (fine) | 0 | 0.69 | 25% | 0% |
+| checkerboard 6 (fine) | 2 | 0.63 | 13% | 0% |
+| checkerboard 9 (fine) | 40 | 0.54 | - | - |
+| 6 stripes (fine) | 19 | 0.61 | 0% | 0% |
+| 25 blobs (fine) | 0 | 0.67 | 95% | 2% |
 
-With 20 permutations the rate is close to the nominal 5% or below it. Without permutations the
-chi-square approximation is good from a few thousand rows on, and too optimistic at 300
-rows, where tables with a 4-level target have fewer than 5 rows per cell.
+- Broad shapes (all rows not marked as fine): 95.7% on average, 94.7% without the ring and the 3 x 3
+  checkerboard, which resemble tuning patterns. The criteria asked for 80%, and 50% for every
+  shape.
+- All 19 misses are stripes and wedges whose random angle put the shape along one axis: one column
+  has an MI of about 0.1 and the other of 0.002 or less, so there is next to nothing for a pair to add.
+- MDFS answers a different question (which columns are relevant, not which pairs). It ran with
+  one discretisation into two classes per column; more of them would raise its share.
+
+False alarms, 200 searches per cell without any pair (400 and 3,000 rows, 100 columns):
+
+| Noise | Binary target | Continuous target |
+|---|---|---|
+| floats | 5.0% | 6.0% |
+| uniform integers | 5.5% | 4.5% |
+| lognormal integers | 8.0% | 5.5% |
+| Zipf integers | 3.5% | 5.0% |
+| bell-shaped integers | 4.5% | 4.0% |
+| categories | 6.0% | 4.0% |
+| mixed | 5.0% | 3.5% |
+| main effects | 5.5% | 4.5% |
+
+All 3,200 searches together: 5.0%. Plain XOR with 54%, 55% and 56% accuracy (4,000 rows, 200 columns) was found in
+41%, 90% and 99% of 100 tables, and in 15%, 63% and 96% with the single grid of 4.
+
+**Left out.** A nearest-neighbour recheck of the best pairs and a comparison with an additive model were
+considered. The first is not needed for the shapes above. The second does not answer the question: a
+ring is additive in the squares of its columns, so it would be labelled as two main effects.
 
 ## Recommendation
 
@@ -725,8 +763,8 @@ python -m research.run_kbias --preset full
 python -m research.run_constants --data tuning --preset full
 python -m research.run_constants --data validation --confirm --preset full
 python -m research.run_real --tag default --references
-python -m research.run_pair_search --preset full --part null
-python -m research.run_pair_search --preset full --part power
+python -m research.run_pair_search --preset full --part levels
+python -m research.run_unseen_shapes                      # one-time test, see its docstring
 python -m research.run_speed --preset full                 # single process; keep the machine idle
 python -m research.report                                  # tables_full.md and fig_*.png
 ```

@@ -178,13 +178,15 @@ thousand columns. For more than about 100 columns, or for p-values, use the sear
 
 ## Searching all pairs
 
-`search_feature_pairs` looks through every pair of columns for information that only the
-pair carries. It handles thousands of columns:
+`search_feature_pairs` looks through every pair of columns for pairs that say more together
+than alone. It assumes no shape: XOR, rings, stripes, spirals and separate blobs are all
+found the same way, in tables with thousands of columns.
 
 ```python
 from pymutualinfo import search_feature_pairs
 
-pairs = search_feature_pairs(X, y, target_type="binary", n_pairs=20)
+pairs = search_feature_pairs(X, y, target_type="binary")
+pairs[pairs.p_value < 0.05]
 ```
 
 The result is a pandas DataFrame with one row per pair, strongest evidence first:
@@ -193,55 +195,54 @@ The result is a pandas DataFrame with one row per pair, strongest evidence first
 |---|---|
 | `feature_1`, `feature_2` | Column names, or positions for an array. |
 | `index_1`, `index_2` | Column positions. |
-| `synergy` | `I(X1, X2; Y) - I(X1; Y) - I(X2; Y)`, in nats, as in `pairwise_interaction_information`. |
-| `gain` | `I(X1, X2; Y) - max(I(X1; Y), I(X2; Y))`: what the pair adds to its better column. |
-| `joint_mi`, `mi_1`, `mi_2` | MI of the pair and of each column with the target. |
-| `p_synergy`, `p_gain` | P-values that account for the number of pairs searched. 0.05 means: if no pair were informative in this way, one search in 20 would show a pair this strong. |
+| `kind` | `"only together"`: more than half of what the pair says is in neither column alone, as in XOR. `"better together"`: the pair says more than its better column. |
+| `p_value` | Accounts for the whole search. 0.05 means: with a target unrelated to all columns, one search in 20 shows a pair this strong. |
+| `joint_mi`, `mi_1`, `mi_2` | MI of the pair and of each column with the target, in nats. |
+| `synergy`, `gain` | `joint_mi - mi_1 - mi_2` and `joint_mi - max(mi_1, mi_2)`. |
 
 How it works:
 
-1. **Screen.** Each column is reduced to `n_levels=4` quantile bins. Missing values get a
-   level of their own, and a value that fills a bin alone (the zero of zero-inflated data)
-   does too. Columns with at most `max_category_levels=8` distinct values keep them. Categorical columns
-   (encoded, or listed in `discrete_features`) with more keep the 7 most frequent
-   categories and pool the rest. A continuous target is binned the same way. The joint
-   counts of all pairs come from matrix products of one-hot columns, one per class, as
-   exact integers. Columns are processed in blocks, so the memory for the tables stays
-   within about 300 MB for targets with up to 64 classes.
-2. **Score.** The `n_pairs` pairs with the strongest statistic get the package's full
-   estimator: its bins, integer-column rule and bias correction.
-3. **P-values.** The search is repeated for `n_permutations=20` permutations of the target.
-   The largest statistic of each search, over all pairs, sets the reference (a Gumbel
-   distribution fitted to those maxima). `n_permutations=0` saves that time and uses the
-   chi-square approximation with the number of pairs instead; it gives too many false
-   alarms at a few hundred rows.
+1. **Screen.** Each column is cut into `n_levels=(2, 3, 5)` quantile bins, once per grid.
+   Missing values get a level of their own, and so does a value that fills a bin alone.
+   Columns with at most `max_category_levels=8` distinct values keep them; categorical
+   columns with more keep the most frequent ones and pool the rest. Matrix products give the
+   exact joint counts of all pairs. Two questions are asked per pair and grid: does the pair say
+   more than both columns added up, and more than the better one? The strongest answer
+   counts.
+2. **P-values.** The whole search, over all pairs, grids and questions, is repeated for
+   `n_permutations=20` permutations of the target. The largest result of each repetition
+   sets the reference, through a fitted Gumbel distribution. The p-value then varies by about
+   20% to 30% between seeds; more permutations reduce that with the square root of their
+   number. `n_permutations=0` saves the time and uses the chi-square approximation, which gives too
+   many false alarms in tables with a few hundred rows.
+3. **Score.** Up to `n_pairs=20` pairs of each kind get the package's full estimator.
 
-**Synergy or gain?** `rank_by="synergy"` (default) finds XOR-like pairs, in which the whole
-is more than the sum of its parts. Some patterns need both columns although each is
-informative alone, and their synergy is about 0. A noisy ring (`X1**2 + X2**2` above a
-threshold) is one. `rank_by="gain"` finds those too, but it also reports every pair of
-independent main effects, because each column of such a pair adds to the other.
-
-**Very wide tables.** `screen="sign"` splits each column at its median and needs a single
-matrix product per search and class contrast, for tables with tens of thousands of columns.
-It sees only patterns that remain visible after that split, so off-centre
-patterns lose most of their strength, and it does not see patterns in missing values or in unordered categories.
+What it finds: the settings were fixed, and the pass criteria written down, before a test on
+shapes with random position, size and orientation (3,000 rows, 300 columns, a quarter of the
+rows contradicting the shape). Spirals with one turn, checkerboards up to 4 x 4, four blobs, rings,
+crescents and wave bands were found in all 40 tables each, stripes and wedges in 78% to 90%. The
+misses there had a shape along one axis, which a single column shows. Searches without
+any pair raised a false alarm in 5.0% of 3,200 cases, skewed integers and category
+columns included. Details are in `research/BINNING.md`.
 
 Limits:
 
-- Pairs only. A three-way pattern of which no pair shows a trace stays invisible.
-- The screen resolves `n_levels` bins per column. A finer pattern, such as a parity over
-  many narrow stripes, needs more levels and more rows.
-- P-values are for the search as a whole, not for each pair in isolation. They come from
-  the coarse table, so they can be small where the full estimate is noisy.
-- Synergy is measured in nats. Two strong additive effects on the log-odds of a class can
-  produce a small, real synergy without any interaction term in the logistic model.
+- **Fine patterns need more rows.** With 3,000 rows, spirals with 2.5 turns were found in 25% of
+  the tables, 6 x 6 checkerboards in 13% and 6 stripes in none. Finer grids such as
+  `n_levels=(2, 3, 5, 8)` help if there are enough rows.
+- **Pairs only.** A pattern of three columns stays invisible if no pair shows a trace of it.
+- **Main effects are "better together" too.** Two columns that each help on their own say
+  more together than the better one. The function does not separate that from an interaction. A
+  comparison with an additive model would not settle it: a ring is additive in the squares
+  of its columns.
+- Synergy is measured in nats. Additive effects on the log-odds of a class can have a
+  small, real synergy without an interaction term in a logistic model.
 
 The approach follows work on gene-gene interactions: BOOST (Wan et al., 2010,
 [arXiv:1001.5130](https://arxiv.org/abs/1001.5130)) screens all pairs with fast contingency
 tables before a full test, and MDFS (Piliszek et al., *The R Journal* 11(1), 2019) ranks
 variables by the information of low-dimensional discretised tuples. The xyz algorithm
 (Thanei, Meinshausen and Shah, *JMLR* 19, 2018) avoids looking at all pairs by hashing; it
-is the direction to take when even one matrix product over all pairs is too expensive.
+is the direction to take when even matrix products over all pairs are too expensive.
 The p-values use the maximum statistic of Westfall and Young (*Resampling-Based Multiple
 Testing*, 1993).
