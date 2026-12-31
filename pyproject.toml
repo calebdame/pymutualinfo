@@ -32,14 +32,18 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
 ]
 dependencies = [
     "numpy>=1.22",
     "pandas>=1.5",
-    "scikit-learn>=1.1",
-    "joblib>=1.1",
+    "scipy>=1.8",
+    "scikit-learn>=1.2",
+    "joblib>=1.1.1",
     "tqdm>=4.0",
 ]
 
@@ -56,6 +60,9 @@ Issues = "https://github.com/calebdame/pymutualinfo/issues"
 
 [tool.setuptools]
 packages = ["pymutualinfo"]
+
+[tool.setuptools.package-data]
+pymutualinfo = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
