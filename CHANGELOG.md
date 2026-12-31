@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-31)
 
 ### Upgrading from 0.3.0
 
