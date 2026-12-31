@@ -4,29 +4,15 @@ from typing import Dict, Tuple
 import pandas as pd
 import numpy as np
 
+from ._inputs import _is_plain, needs_encoding, to_matrix
 
-def encode_features(
+
+def encode_frame(
     features: pd.DataFrame | np.ndarray, method: str = "label"
-) -> Tuple[np.ndarray, Dict[str, "LabelEncoder | Dict[str, float]"]]:
-    """Encode categorical columns in *features* using the specified method.
-
-    Parameters
-    ----------
-    features : pandas.DataFrame or numpy.ndarray
-        Input feature matrix. Non-numeric columns will be encoded.
-    method : {{"label", "frequency"}}, optional
-        Encoding strategy.
-
-    Returns
-    -------
-    numpy.ndarray
-        Encoded feature matrix.
-    dict
-        Mapping from column names to encoders.
-    """
+) -> Tuple[pd.DataFrame, Dict[str, "LabelEncoder | Dict[str, float]"]]:
+    """Copy of *features* with its categorical columns encoded, and the encoders."""
     # scikit-learn is imported lazily: importing it costs about 0.3 s, which
     # every worker process of a parallel run would otherwise pay.
-    from sklearn.exceptions import NotFittedError
     from sklearn.preprocessing import LabelEncoder
 
     encoders: Dict[str, "LabelEncoder | Dict[str, float]"] = {}
@@ -37,26 +23,54 @@ def encode_features(
     if not isinstance(features, pd.DataFrame):
         raise ValueError("features must be a pandas DataFrame or NumPy array")
 
-    # Work on a copy so the caller's frame is not mutated, and let pandas infer
-    # numeric columns stored as ``object`` (e.g. from a mixed-type ndarray) so
-    # they are not label-encoded by their string representation.
-    features = features.copy().infer_objects()
+    # Numeric columns stored as ``object`` (e.g. from a mixed-type ndarray) are not
+    # encoded. By position, not by name: column names may repeat.
+    columns = []
+    for j, name in enumerate(features.columns):
+        column = features.iloc[:, j]
+        if needs_encoding(column):
+            text = column.astype(str)
+            if method == "label":
+                encoder = LabelEncoder()
+                codes = encoder.fit_transform(text)
+            elif method == "frequency":
+                encoder = text.value_counts(normalize=True).to_dict()
+                codes = text.map(encoder).to_numpy()
+            else:
+                raise ValueError("method must be 'label' or 'frequency'")
+            encoders[name] = encoder
+            column = pd.Series(codes, index=features.index)
+        columns.append(column)
+    if encoders:
+        names = features.columns
+        features = pd.concat(columns, axis=1)
+        features.columns = names
+    return features, encoders
 
-    for column in features.select_dtypes(exclude=["number", "bool"]):
-        if method == "label":
-            le = LabelEncoder()
-            try:
-                features[column] = le.fit_transform(features[column].astype(str))
-                encoders[column] = le
-            except NotFittedError:
-                continue
-        elif method == "frequency":
-            freq_map = (
-                features[column].astype(str).value_counts(normalize=True).to_dict()
-            )
-            features[column] = features[column].astype(str).map(freq_map)
-            encoders[column] = freq_map
-        else:
-            raise ValueError("method must be 'label' or 'frequency'")
 
-    return features.to_numpy(), encoders
+def encode_features(
+    features: pd.DataFrame | np.ndarray, method: str = "label"
+) -> Tuple[np.ndarray, Dict[str, "LabelEncoder | Dict[str, float]"]]:
+    """Encode categorical columns in *features* using the specified method.
+
+    Parameters
+    ----------
+    features : pandas.DataFrame or numpy.ndarray
+        Input feature matrix. String, categorical and other non-numeric columns are
+        encoded. Dates and durations are numbers, not categories: they are converted
+        to floats that keep their order, with missing entries as NaN.
+    method : {{"label", "frequency"}}, optional
+        Encoding strategy.
+
+    Returns
+    -------
+    numpy.ndarray
+        Encoded feature matrix.
+    dict
+        Mapping from column names to encoders. If several encoded columns share a
+        name, the entry belongs to the last one.
+    """
+    encoded, encoders = encode_frame(features, method)
+    if all(_is_plain(dtype) for dtype in encoded.dtypes):
+        return encoded.to_numpy(), encoders  # keeps an all-integer table integer
+    return to_matrix(encoded), encoders
