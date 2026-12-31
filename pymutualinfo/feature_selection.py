@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable, Tuple
 
-from concurrent.futures import ThreadPoolExecutor
-
 import numpy as np
 import pandas as pd
 
@@ -34,17 +32,6 @@ from .utils import discretize_with_missing
 
 if TYPE_CHECKING:
     import polars as pl
-
-
-def _encode_pair(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Encode two discrete arrays into a single joint variable.
-
-    Values are factorised first so the encoding is injective for any labels,
-    including negative integers and non-integer floats.
-    """
-    _, a_idx = np.unique(a, return_inverse=True)
-    uniq_b, b_idx = np.unique(b, return_inverse=True)
-    return a_idx.reshape(-1).astype(np.int64) * len(uniq_b) + b_idx.reshape(-1)
 
 
 def _target_with_column(table: CodeTable, target: np.ndarray, column: int) -> tuple[np.ndarray, int]:
@@ -121,6 +108,55 @@ def select_features_by_cmim(
         ``k_features`` it holds NaN for the pairs that were not scored.
     """
 
+    ranking, relevance, redundancy = _cmim(
+        features,
+        target,
+        target_type=target_type,
+        sample=sample,
+        random_state=random_state,
+        encoding=encoding,
+        n_jobs=n_jobs,
+        verbose=verbose,
+        min_relevance=min_relevance,
+        min_redundancy=min_redundancy,
+        binning=binning,
+        n_bins=n_bins,
+        bias_correction=bias_correction,
+        discrete_features=discrete_features,
+        refine_alpha=refine_alpha,
+        refine_factors=refine_factors,
+        k_features=k_features,
+        backend=backend,
+        keep_pairs=return_scores,
+    )
+    if return_scores:
+        return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
+    return ranking
+
+
+def _cmim(
+    features,
+    target,
+    *,
+    target_type,
+    sample,
+    random_state,
+    encoding,
+    n_jobs,
+    verbose,
+    min_relevance,
+    min_redundancy,
+    binning,
+    n_bins,
+    bias_correction,
+    discrete_features,
+    refine_alpha,
+    refine_factors,
+    k_features,
+    backend,
+    keep_pairs=False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    """Ranking, MI of every column with the target and, with *keep_pairs*, redundancy."""
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs, backend)
@@ -145,8 +181,9 @@ def select_features_by_cmim(
         n_jobs,
     )
     with _Ranker(
-        features_array, target_codes, col_binning, correction, n_jobs, verbose, k_features
-    ) as ranker:
+        features_array, target_codes, col_binning, correction, n_jobs, verbose, k_features,
+        keep_pairs=keep_pairs or min_redundancy is not None,
+    ) as ranker:  # fmt: skip
         relevance = ranker.relevance
         keep_mask = np.ones(n_features, dtype=bool)
         if min_relevance is not None:
@@ -158,7 +195,9 @@ def select_features_by_cmim(
         # min_{s in selected} I(X;Y|X_s) with I(X;Y|X_s) = I(X;(Y,X_s)) - I(X;X_s).
         # Each round only the conditional MI against the newest selected feature
         # is new, so the running minimum is updated incrementally (O(p*k) MI
-        # evaluations instead of O(p*k^2)).
+        # evaluations instead of O(p*k^2)). Conditional MI is never negative, so an
+        # estimate below 0 counts as 0, and the relevance decides between equal scores.
+        # A column that says nothing at all thus never comes before one that does.
         selected: list[int] = []
         remaining = keep_mask.copy()
         cmim = relevance.astype(np.float64).copy()
@@ -171,16 +210,14 @@ def select_features_by_cmim(
                 cmim[candidates] = (
                     value if len(selected) == 1 else np.minimum(cmim[candidates], value)
                 )
-            best_idx = int(candidates[_first_best(cmim[candidates])])  # ties: first column
+            scores = np.maximum(cmim[candidates], 0.0) if selected else relevance[candidates]
+            best_idx = int(candidates[_first_best(scores, ties=relevance[candidates])])
             selected.append(best_idx)
             remaining[best_idx] = False
             ranker.step()
-        redundancy = ranker.all_pairs() if return_scores and k_features is None else ranker.redundancy
-
-    ranking = np.array(selected, dtype=np.intp)
-    if return_scores:
-        return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
-    return ranking
+        if keep_pairs and k_features is None:
+            ranker.all_pairs()
+    return np.array(selected, dtype=np.intp), relevance, ranker.redundancy
 
 
 def _joint_mi_with_target(ranker: _Ranker, columns: np.ndarray, partner: int) -> np.ndarray:
@@ -361,7 +398,9 @@ def _jmi(
         n_jobs,
     )
     # JMI score of a column: its relevance plus I((X, X_s); Y) for every selected
-    # X_s. Each round adds the term of the newest selected column.
+    # X_s. Each round adds the term of the newest selected column. The pair knows at least
+    # as much as either column, but the estimate of a sparse pair can fall below that, which
+    # would put a constant column (whose pair is as dense as X_s alone) before real ones.
     selected: list[int] = []
     remaining = np.ones(n_features, dtype=bool)
     with _Ranker(
@@ -376,7 +415,8 @@ def _jmi(
             ranker.step()
             rest = np.flatnonzero(remaining)
             if rest.size and len(selected) < ranker.n_ranked:
-                scores[rest] += _joint_mi_with_target(ranker, rest, best_idx)
+                least = np.maximum(ranker.first_relevance[rest], ranker.first_relevance[best_idx])
+                scores[rest] += np.maximum(_joint_mi_with_target(ranker, rest, best_idx), least)
 
     ranking = np.array(selected, dtype=np.intp)
     return ranking, scores, ranker.relevance

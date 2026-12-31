@@ -78,7 +78,7 @@ unchanged. The others create point masses with exact truth.
 |---|---|---|
 | Ranking (`run_ranking`) | 12 sources, each with one feature and half of the linear ones with a redundant copy, plus 16 noise features (about 31 features). Four scenarios (all-Gaussian/linear control, mixed/linear, mixed/nonlinear, heavy tails), four targets (continuous, skewed continuous, binary, 4 classes), n from 300 to 30,000, 10 seeds. | 800 datasets, 44 estimators |
 | Absolute (`run_absolute`) | One feature per marginal at rho in {0, 0.3, 0.6, 0.9}, continuous, skewed or binary target, n from 200 to 100,000, 12 seeds. Plus k-ary symmetric channels. | 720 tasks |
-| Selection (`run_selection`) | Every linear source has a redundant copy. Weighted source coverage of the first 10 picks for MI ranking, mRMR, CMIM and JMI. | 144 datasets |
+| Selection (`run_selection`) | Every linear source has a redundant copy. Weighted source coverage of the first 10 picks for MI ranking, mRMR, CMIM and JMI. | 192 datasets |
 | Bin count (`run_kbias`, `--suite ksweep`) | Null calibration, an ordering test at equal true MI, exact discretisation loss and a sweep of `k = ceil(c n^(1/3))`. | |
 | Speed (`run_speed`) | `discretize` and end-to-end scoring, single process, idle machine. | |
 
@@ -245,9 +245,9 @@ in AUC or R2 to the ranking by scikit-learn's estimator:
 | Ranking | Mean difference | Better by > 0.005 | Worse by > 0.005 |
 |---|---|---|---|
 | MI (default) | +0.001 ± 0.002 | 5 | 3 |
-| mRMR | +0.005 ± 0.008 | 11 | 4 |
+| mRMR | +0.011 ± 0.013 | 11 | 3 |
 | CMIM | +0.020 ± 0.017 | 12 | 0 |
-| JMI | +0.013 ± 0.016 | 10 | 0 |
+| JMI | +0.013 ± 0.016 | 9 | 0 |
 | random order | -0.127 ± 0.099 | 1 | 16 |
 
 So on real tables the ranking by MI is as good as scikit-learn's, not better: strong columns are found by
@@ -366,8 +366,8 @@ Without it the means are between -0.002 and +0.002.
 joint tables used them too; JMI lost up to 0.7 in R2 on cpu_act, because tables of two finely
 binned columns are too sparse. The real datasets showed this, so they are no longer
 independent evidence for the rankers. Source coverage of the first 10 picks
-(`python -m research.run_selection --preset full`) with finer bins and with one count: 0.89 and 0.85 (CMIM),
-0.91 and 0.83 (JMI), 0.95 and 0.85 (mRMR) for fine effects; within 0.004 of each other, or
+(`python -m research.run_selection --preset full`) with finer bins and with one count: 0.93 and 0.84 (CMIM),
+0.92 and 0.84 (JMI), 0.93 and 0.84 (mRMR) for fine effects; within 0.004 of each other, or
 better by up to 0.01, in the other scenarios.
 
 **Error rate.** The rate is per column, so that a score does not depend on the other columns of the
@@ -452,15 +452,32 @@ relative to the best possible), 192 datasets, a quarter of them with periodic an
 
 | Config | MI | mRMR | CMIM | JMI |
 |---|---|---|---|---|
-| fd/shuffle (0.1) | 0.799 | 0.833 | 0.826 | 0.779 |
-| hybrid `n^(1/3)` / shuffle | 0.888 | 0.946 | 0.921 | 0.888 |
-| hybrid `n^(1/3)` / Miller-Madow | 0.888 | 0.952 | 0.913 | 0.885 |
-| hybrid `n^(1/3)/2` / Miller-Madow | 0.873 | 0.941 | 0.919 | 0.875 |
-| hybrid `n^(1/3)/2` / exact mean | 0.873 | 0.941 | 0.934 | 0.879 |
-| **default** (finer bins where they help) | **0.898** | **0.964** | **0.944** | **0.899** |
+| fd/shuffle (0.1) | 0.799 | 0.823 | 0.802 | 0.792 |
+| hybrid `n^(1/3)` / shuffle | 0.888 | 0.931 | 0.914 | 0.885 |
+| hybrid `n^(1/3)` / Miller-Madow | 0.888 | 0.936 | 0.913 | 0.885 |
+| hybrid `n^(1/3)/2` / Miller-Madow | 0.873 | 0.922 | 0.921 | 0.874 |
+| hybrid `n^(1/3)/2` / exact mean | 0.873 | 0.923 | 0.934 | 0.879 |
+| **default** (finer bins where they help) | **0.898** | **0.948** | **0.956** | **0.900** |
 
 - CMIM's conditional terms use sparse tables of `k x (k * classes)` cells, where the exact mean is
   better than Miller-Madow.
+- **Columns without information.** The plain criteria let empty and noise columns pass correlated real
+  ones, so mRMR ranks columns that pass a test first, and CMIM and JMI use bounds that hold for the true
+  MI (`docs/feature_selection.md`). `python -m research.run_uninformative_columns` checks this: share of
+  the real columns among the first `k`, 2,000 rows, 40 tables per row; k is the number of real columns:
+
+  | Table | MI | mRMR | CMIM | JMI |
+  |---|---|---|---|---|
+  | 8 weak columns with a shared factor | 1.00 | 0.99 | 1.00 | 1.00 |
+  | 5 strong correlated columns, 4 weak ones | 0.94 | 0.92 | 0.94 | 0.95 |
+  | one column only changes the effect of another | 0.80 | 0.79 | 0.97 | 0.98 |
+  | group number with 2 rows per group | 1.00 | 1.00 | 0.85 | 1.00 |
+
+  With the plain criteria, similar tables gave mRMR 0.41 in the first row and 0.73 in the second, and JMI
+  0.80 in the last. Moving only the columns with a relevance of 0 or less to the end changed little for mRMR
+  (0.43 and 0.74): most of the noise scores slightly above 0. The test does the work. Its price shows in
+  the table above: 0.948 instead of 0.964, because a weak source that fails the test now comes after the
+  copies of strong ones. On the real datasets the change is a gain: +0.011 instead of +0.005.
 - Encoded class labels are never binned in the rankers, so classification targets with
   many classes are safe under every rule.
 

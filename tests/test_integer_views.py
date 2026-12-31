@@ -10,7 +10,12 @@ from pymutualinfo import (
     select_features_by_mutual_information,
 )
 from pymutualinfo.binning import resolve_n_bins
-from pymutualinfo.mutual_information import _column_views, _resolve_estimator_options
+from pymutualinfo._null import refinement_p_value
+from pymutualinfo.mutual_information import (
+    _categories_win,
+    _column_views,
+    _resolve_estimator_options,
+)
 
 
 def _ordinal_and_nominal(n=3_000, seed=13):
@@ -35,6 +40,22 @@ def test_integer_columns_use_the_better_of_category_and_rank_views():
     assert binned[0] < 0.05
     listed = select_features_by_mutual_information(codes[:, None], y2, discrete_features=[0])
     assert listed[0] > 0.12
+
+
+def test_nearly_unique_values_stay_binned_although_they_pass_the_test():
+    """Values that say more within the bins are not enough: their own MI must be larger too."""
+    rng = np.random.default_rng(0)
+    n = 3_000
+    x = rng.integers(0, n // 2, n)
+    effect = 3 * rng.normal(size=n // 2)
+    y = (20 * x / x.max() - 10 + effect[x] + rng.logistic(size=n) > 0).astype(int)
+    binned = np.searchsorted(np.quantile(x, np.arange(1, 8) / 8), x, side="right")
+    raw = np.unique(x, return_inverse=True)[1]
+    assert refinement_p_value(binned, raw, y) < 1e-6
+    assert not _categories_win(binned, raw, y, 0.001)
+    # With more rows per value the values win.
+    y = (effect[x // 8] + rng.logistic(size=n) > 0).astype(int)
+    assert _categories_win(np.zeros(n, dtype=int), x // 8, y, 0.001)
 
 
 def test_views_are_chosen_per_column():

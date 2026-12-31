@@ -44,6 +44,9 @@ _BLOCK_LEVELS = 1024
 _CHUNK_ROWS = 16384
 #: Count tables held at a time while permutations are screened (4 MB each).
 _MAX_TABLES = 64
+#: Largest number of classes. The screen holds one count table per class, and its time grows
+#: with the number of classes too.
+_MAX_CLASSES = 100
 
 #: The two statistics of the screen, and the labels of pairs that are mostly of that kind.
 KINDS = {"synergy": "only together", "gain": "better together"}
@@ -362,7 +365,8 @@ def search_feature_pairs(
     ----------
     features, target, target_type, sample, encoding : optional
         As in :func:`pymutualinfo.select_features_by_mutual_information`. A
-        continuous target is binned like the features.
+        continuous target is binned like the features. A class target may have up to 100
+        classes; more raise a ``ValueError``.
     n_pairs : int, optional
         Largest number of pairs to return of each ``kind``.
     n_levels : int or several, optional
@@ -425,7 +429,14 @@ def search_feature_pairs(
     )
     n, n_features = matrix.shape
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
-    if n_features < 2 or target_codes.max() == 0:
+    n_classes = int(target_codes.max()) + 1
+    if target_type not in _CONTINUOUS_TARGET_TYPES and n_classes > _MAX_CLASSES:
+        raise ValueError(
+            f"the target has {n_classes} classes, and the pair search takes at most "
+            f"{_MAX_CLASSES}. Pass target_type='continuous' for a numeric target, or merge "
+            "the rare classes into one."
+        )
+    if n_features < 2 or n_classes == 1:
         return pd.DataFrame({name: [] for name in _RESULT_COLUMNS})
     categorical = _discrete_mask(features, discrete_features, encoding)
 

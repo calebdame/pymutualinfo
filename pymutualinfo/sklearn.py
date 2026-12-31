@@ -20,10 +20,10 @@ from .ksg import ksg_mutual_information
 from .mutual_information import (
     DEFAULT_REFINE_ALPHA,
     TIE_TOLERANCE,
+    _mrmr,
     _unclipped_scores,
-    select_features_by_mrmr,
 )
-from .feature_selection import _jmi, select_features_by_cmim
+from .feature_selection import _cmim, _jmi
 
 # scikit-learn 1.6 renamed the argument.
 _ALLOW_NAN = (
@@ -375,7 +375,7 @@ class MRMRSelector(_BaseSelector):
     """Select features using the mRMR criterion."""
 
     def _select(self, X, y):
-        ranking, scores, _ = select_features_by_mrmr(
+        ranking, scores, _ = _mrmr(
             X,
             y,
             target_type=self.target_type,
@@ -392,7 +392,6 @@ class MRMRSelector(_BaseSelector):
             refine_alpha=self.refine_alpha,
             refine_factors=self.refine_factors,
             k_features=self.k_features,
-            return_scores=True,
         )
         return ranking, scores
 
@@ -440,7 +439,7 @@ class CMIMSelector(_BaseSelector):
         self.min_redundancy = min_redundancy
 
     def _select(self, X, y):
-        ranking, scores, _ = select_features_by_cmim(
+        ranking, scores, _ = _cmim(
             X,
             y,
             target_type=self.target_type,
@@ -459,7 +458,6 @@ class CMIMSelector(_BaseSelector):
             min_relevance=self.min_relevance,
             min_redundancy=self.min_redundancy,
             k_features=self.k_features,
-            return_scores=True,
         )
         return ranking, scores
 

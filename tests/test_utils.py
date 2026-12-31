@@ -54,3 +54,11 @@ def test_discretize_zero_inflated_heavy_tail_stays_bounded():
     arr[0] = 1e6
     result = discretize(arr)
     assert result.shape == arr.shape
+
+
+def test_discretize_bins_floats_too_large_for_a_fraction():
+    """Above 2**53 every float is a whole number, which does not make a column integer."""
+    arr = np.random.default_rng(5).normal(size=1_000)
+    np.testing.assert_array_equal(discretize(arr * 2.0**100), discretize(arr))
+    ids = np.repeat(np.array([2.0**60, 2.0**61, 2.0**70]), 5)
+    np.testing.assert_array_equal(discretize(ids), ids)  # repeated values can be categories

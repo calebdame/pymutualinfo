@@ -158,7 +158,7 @@ def _refinement_p(
     rows: np.ndarray, cols: np.ndarray, counts: np.ndarray, parent: np.ndarray, n_target: int
 ) -> float:
     """The test, from the occupied cells of the table (fine level, target)."""
-    from scipy.stats import gamma
+    from scipy.special import gammaincc
 
     n_coarse = int(parent.max()) + 1
     fine_counts = np.bincount(rows, weights=counts, minlength=parent.size)
@@ -196,4 +196,5 @@ def _refinement_p(
     total, spread = float(mean.sum()), float(np.maximum(variance, 0.0).sum())
     if spread <= 1e-12 * total:  # the statistic cannot vary: all fine levels single rows
         return 1.0
-    return float(gamma.sf(statistic[use].sum(), total * total / spread, scale=spread / total))
+    observed = max(float(statistic[use].sum()), 0.0)
+    return float(gammaincc(total * total / spread, observed * total / spread))

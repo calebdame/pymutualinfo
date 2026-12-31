@@ -43,11 +43,14 @@ rare classes, 250 to 12,000 rows, half of the columns noise.
 | scikit-learn on rank-transformed columns | 0.64 | 0.72 |
 
 On another 640 datasets with periodic effects and effects in a narrow range, all of them do worse: 0.51,
-0.39, 0.43 and 0.44.
+0.39, 0.43 and 0.44. The default sees about 8 to 16 periods across the range of a column (at 1,000 to
+10,000 rows). A finer pattern, such as the day of the week in a column of dates, can score 0; use
+`ksg_mutual_information` for those.
 
 On 20 real datasets, a model trained on the best 5 or 10 columns does as well with either
 ranking (difference in AUC or R2 0.001 ± 0.002). Choosing the columns with `CMIMSelector` instead
-of a plain ranking improves it by 0.020 ± 0.017.
+of a plain ranking improves it by 0.020 ± 0.017, `JMISelector` by 0.013 ± 0.016 and `MRMRSelector` by
+0.011 ± 0.013.
 
 **Fast.** Against `mutual_info_classif` and `mutual_info_regression`, on an 8-core desktop CPU:
 
@@ -69,10 +72,24 @@ carries more information.
 scikit-learn's estimators accept neither NaN nor strings.
 
 **Selects features, not just scores them.** mRMR, CMIM and JMI weigh what a column adds to
-the ones already chosen, so near-duplicate columns do not crowd out independent signals.
+the ones already chosen, so near-duplicate columns do not crowd out independent signals. Prefer CMIM or
+JMI: mRMR does not see that a column matters only together with another one.
 `search_feature_pairs` searches all column pairs, also in tables with thousands of
 columns, for patterns such as XOR in which neither column is informative alone, and gives
 p-values that account for the search.
+
+**Says which columns matter at all.** `mutual_information_test` adds a p-value to every score:
+
+```python
+from pymutualinfo import mutual_information_test
+
+table = mutual_information_test(X, y, target_type="binary")  # feature, score, p_value, p_adjusted
+informative = table.loc[table["p_adjusted"] <= 0.05, "feature"]
+```
+
+`p_adjusted` accounts for the number of columns: with the default (Holm), the chance of one or more
+false columns in the list is at most 5%. See
+[P-values for features](https://github.com/calebdame/pymutualinfo/blob/main/docs/significance.md).
 
 The full results, their limits and the commands that reproduce them are in
 [benchmarks/RESULTS.md](https://github.com/calebdame/pymutualinfo/blob/main/benchmarks/RESULTS.md)
@@ -86,34 +103,39 @@ The full results, their limits and the commands that reproduce them are in
 transformers:
 
 ```python
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.pipeline import Pipeline
 from pymutualinfo import CMIMSelector
 
 pipe = Pipeline([
     ("select", CMIMSelector(k_features=20, target_type="binary")),
-    ("model", LogisticRegression()),
+    ("model", HistGradientBoostingClassifier()),
 ])
 pipe.fit(X, y)
 ```
 
+A selector returns the chosen columns as they are, missing values included. This model accepts them;
+for one that does not, such as `LogisticRegression`, put an imputer after the selector.
+
 They support `get_support`, `get_feature_names_out` and `set_output(transform="pandas")`;
 `scores_` holds the MI of every column. Given a polars DataFrame, `transform` returns one.
 
-A selector returns the chosen columns as they are. `encoding` only affects the scores, so
-string columns still need encoding for a model that takes numbers:
+`encoding` only affects the scores, so string columns still need encoding for a model that takes numbers:
 
 ```python
 from sklearn.compose import make_column_selector, make_column_transformer
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OrdinalEncoder
 
 pipe = Pipeline([
     ("select", CMIMSelector(k_features=20, target_type="binary", encoding="label")),
     ("encode", make_column_transformer(
-        (OneHotEncoder(handle_unknown="ignore"), make_column_selector(dtype_exclude="number")),
+        (
+            OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1),
+            make_column_selector(dtype_exclude="number"),
+        ),
         remainder="passthrough",
     )),
-    ("model", LogisticRegression()),
+    ("model", HistGradientBoostingClassifier()),
 ])
 ```
 
@@ -127,6 +149,24 @@ several times faster. The
 [settings-by-goal table](https://github.com/calebdame/pymutualinfo/blob/main/docs/mutual_information.md#which-settings-for-which-goal)
 covers these cases and the binning, bias-correction and integer-column options.
 
+**Wide tables.** For more than about 1,000 columns, divide `refine_alpha` by their number:
+
+```python
+scores = select_features_by_mutual_information(X, y, refine_alpha=0.01 / X.shape[1])
+```
+
+The default lets about 1 noise column in 1,000 use finer bins, and those few can score high. In
+tables with 10 real columns, that many of the first 10 columns are real:
+
+| Rows | Columns | Default | `refine_alpha=0.01 / columns` |
+|---|---|---|---|
+| 300 | 1,000 | 5.3 | 5.5 |
+| 300 | 10,000 | 2.5 | 3.8 |
+| 2,000 | 1,000 | 9.5 | 9.7 |
+| 2,000 | 10,000 | 8.0 | 9.2 |
+
+The price is that narrow effects and weak category codes need more rows to be seen.
+
 ## Documentation
 
 - [Mutual information](https://github.com/calebdame/pymutualinfo/blob/main/docs/mutual_information.md):
@@ -134,6 +174,8 @@ covers these cases and the binning, bias-correction and integer-column options.
   `select_features_by_mrmr`, `ksg_mutual_information` and the estimator options.
 - [Feature selection](https://github.com/calebdame/pymutualinfo/blob/main/docs/feature_selection.md):
   CMIM, JMI, interaction information, the pair search and the scikit-learn selectors.
+- [P-values for features](https://github.com/calebdame/pymutualinfo/blob/main/docs/significance.md):
+  `mutual_information_test`.
 - [Encoding](https://github.com/calebdame/pymutualinfo/blob/main/docs/encoding.md) and
   [utilities](https://github.com/calebdame/pymutualinfo/blob/main/docs/utils.md).
 - [Changelog](https://github.com/calebdame/pymutualinfo/blob/main/CHANGELOG.md).
@@ -148,8 +190,14 @@ every row is predicted by a model that never saw it.
 
 ## Upgrading from older versions
 
-Earlier versions were imported as `fast_mi` (0.1.x) and `fastmi` (0.2.0). Since 0.3.0 the only import name is `pymutualinfo`. Version 0.2.0 also changed the default estimator, so scores differ from 0.1.x; `binning="fd", bias_correction="shuffle"` reproduces the old scores. See the
-[changelog](https://github.com/calebdame/pymutualinfo/blob/main/CHANGELOG.md).
+**From 0.3.0.** Scores change, and no option gives the 0.3.0 scores back exactly. Fit selectors again and
+set thresholds on scores, such as `min_relevance`, again. The
+[upgrade notes](https://github.com/calebdame/pymutualinfo/blob/main/CHANGELOG.md#upgrading-from-030)
+list what to check.
+
+**From 0.2.0 and 0.1.x.** Earlier versions were imported as `fast_mi` (0.1.x) and `fastmi` (0.2.0). Since
+0.3.0 the only import name is `pymutualinfo`. `binning="fd", bias_correction="shuffle"` gives the
+scores of 0.1.x, except for columns with missing values.
 
 ## License
 

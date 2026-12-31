@@ -53,7 +53,7 @@ nomao,4,default,mrmr,5,0.97364
 nomao,4,default,mrmr,10,0.98466
 nomao,4,default,cmim,5,0.98395
 nomao,4,default,cmim,10,0.98874
-nomao,4,default,jmi,5,0.97798
+nomao,4,default,jmi,5,0.95679
 nomao,4,default,jmi,10,0.97761
 nomao,4,sklearn KSG,mi,5,0.90633
 nomao,4,sklearn KSG,mi,10,0.96446
@@ -61,8 +61,8 @@ nomao,4,random,mi,5,0.89019
 nomao,4,random,mi,10,0.90997
 jasmine,0,default,mi,5,0.81169
 jasmine,0,default,mi,10,0.8366
-jasmine,0,default,mrmr,5,0.85472
-jasmine,0,default,mrmr,10,0.86313
+jasmine,0,default,mrmr,5,0.85013
+jasmine,0,default,mrmr,10,0.85864
 jasmine,0,default,cmim,5,0.83957
 jasmine,0,default,cmim,10,0.86968
 jasmine,0,default,jmi,5,0.82458
@@ -73,8 +73,8 @@ jasmine,0,random,mi,5,0.55732
 jasmine,0,random,mi,10,0.81488
 jasmine,1,default,mi,5,0.80842
 jasmine,1,default,mi,10,0.81536
-jasmine,1,default,mrmr,5,0.83292
-jasmine,1,default,mrmr,10,0.8312
+jasmine,1,default,mrmr,5,0.84106
+jasmine,1,default,mrmr,10,0.83739
 jasmine,1,default,cmim,5,0.82828
 jasmine,1,default,cmim,10,0.83759
 jasmine,1,default,jmi,5,0.81547
@@ -85,8 +85,8 @@ jasmine,1,random,mi,5,0.52114
 jasmine,1,random,mi,10,0.60548
 jasmine,2,default,mi,5,0.81684
 jasmine,2,default,mi,10,0.82161
-jasmine,2,default,mrmr,5,0.84698
-jasmine,2,default,mrmr,10,0.85825
+jasmine,2,default,mrmr,5,0.84713
+jasmine,2,default,mrmr,10,0.86559
 jasmine,2,default,cmim,5,0.8647
 jasmine,2,default,cmim,10,0.88464
 jasmine,2,default,jmi,5,0.84693
@@ -97,8 +97,8 @@ jasmine,2,random,mi,5,0.61636
 jasmine,2,random,mi,10,0.61356
 jasmine,3,default,mi,5,0.82114
 jasmine,3,default,mi,10,0.83139
-jasmine,3,default,mrmr,5,0.85334
-jasmine,3,default,mrmr,10,0.85096
+jasmine,3,default,mrmr,5,0.84695
+jasmine,3,default,mrmr,10,0.8526
 jasmine,3,default,cmim,5,0.84405
 jasmine,3,default,cmim,10,0.86009
 jasmine,3,default,jmi,5,0.84235
@@ -109,8 +109,8 @@ jasmine,3,random,mi,5,0.51883
 jasmine,3,random,mi,10,0.5352
 jasmine,4,default,mi,5,0.8129
 jasmine,4,default,mi,10,0.82059
-jasmine,4,default,mrmr,5,0.82305
-jasmine,4,default,mrmr,10,0.83389
+jasmine,4,default,mrmr,5,0.8293
+jasmine,4,default,mrmr,10,0.83922
 jasmine,4,default,cmim,5,0.82379
 jasmine,4,default,cmim,10,0.8516
 jasmine,4,default,jmi,5,0.81984
@@ -121,8 +121,8 @@ jasmine,4,random,mi,5,0.52325
 jasmine,4,random,mi,10,0.6575
 sylvine,0,default,mi,5,0.98795
 sylvine,0,default,mi,10,0.9902
-sylvine,0,default,mrmr,5,0.97369
-sylvine,0,default,mrmr,10,0.98774
+sylvine,0,default,mrmr,5,0.98942
+sylvine,0,default,mrmr,10,0.9902
 sylvine,0,default,cmim,5,0.98329
 sylvine,0,default,cmim,10,0.9902
 sylvine,0,default,jmi,5,0.98974
@@ -133,8 +133,8 @@ sylvine,0,random,mi,5,0.96664
 sylvine,0,random,mi,10,0.97882
 sylvine,1,default,mi,5,0.99149
 sylvine,1,default,mi,10,0.99313
-sylvine,1,default,mrmr,5,0.971
-sylvine,1,default,mrmr,10,0.98375
+sylvine,1,default,mrmr,5,0.99254
+sylvine,1,default,mrmr,10,0.99266
 sylvine,1,default,cmim,5,0.98881
 sylvine,1,default,cmim,10,0.99313
 sylvine,1,default,jmi,5,0.99149
@@ -145,8 +145,8 @@ sylvine,1,random,mi,5,0.52708
 sylvine,1,random,mi,10,0.66915
 sylvine,2,default,mi,5,0.98629
 sylvine,2,default,mi,10,0.98543
-sylvine,2,default,mrmr,5,0.9706
-sylvine,2,default,mrmr,10,0.98348
+sylvine,2,default,mrmr,5,0.98656
+sylvine,2,default,mrmr,10,0.98543
 sylvine,2,default,cmim,5,0.98225
 sylvine,2,default,cmim,10,0.98543
 sylvine,2,default,jmi,5,0.98682
@@ -157,8 +157,8 @@ sylvine,2,random,mi,5,0.95752
 sylvine,2,random,mi,10,0.9617
 sylvine,3,default,mi,5,0.98136
 sylvine,3,default,mi,10,0.98328
-sylvine,3,default,mrmr,5,0.9724
-sylvine,3,default,mrmr,10,0.97444
+sylvine,3,default,mrmr,5,0.98521
+sylvine,3,default,mrmr,10,0.98227
 sylvine,3,default,cmim,5,0.976
 sylvine,3,default,cmim,10,0.98328
 sylvine,3,default,jmi,5,0.98531
@@ -169,8 +169,8 @@ sylvine,3,random,mi,5,0.74286
 sylvine,3,random,mi,10,0.96904
 sylvine,4,default,mi,5,0.9908
 sylvine,4,default,mi,10,0.99058
-sylvine,4,default,mrmr,5,0.97599
-sylvine,4,default,mrmr,10,0.9879
+sylvine,4,default,mrmr,5,0.97742
+sylvine,4,default,mrmr,10,0.99031
 sylvine,4,default,cmim,5,0.98647
 sylvine,4,default,cmim,10,0.99063
 sylvine,4,default,jmi,5,0.99185
@@ -181,8 +181,8 @@ sylvine,4,random,mi,5,0.64391
 sylvine,4,random,mi,10,0.78399
 christine,0,default,mi,5,0.74017
 christine,0,default,mi,10,0.77165
-christine,0,default,mrmr,5,0.71999
-christine,0,default,mrmr,10,0.75713
+christine,0,default,mrmr,5,0.72758
+christine,0,default,mrmr,10,0.75398
 christine,0,default,cmim,5,0.75102
 christine,0,default,cmim,10,0.76757
 christine,0,default,jmi,5,0.74771
@@ -193,11 +193,11 @@ christine,0,random,mi,5,0.54319
 christine,0,random,mi,10,0.66475
 christine,1,default,mi,5,0.77084
 christine,1,default,mi,10,0.79458
-christine,1,default,mrmr,5,0.72204
-christine,1,default,mrmr,10,0.77777
+christine,1,default,mrmr,5,0.70987
+christine,1,default,mrmr,10,0.77089
 christine,1,default,cmim,5,0.78976
 christine,1,default,cmim,10,0.78783
-christine,1,default,jmi,5,0.76512
+christine,1,default,jmi,5,0.77715
 christine,1,default,jmi,10,0.79687
 christine,1,sklearn KSG,mi,5,0.77193
 christine,1,sklearn KSG,mi,10,0.7911
@@ -205,8 +205,8 @@ christine,1,random,mi,5,0.62159
 christine,1,random,mi,10,0.73663
 christine,2,default,mi,5,0.78393
 christine,2,default,mi,10,0.80274
-christine,2,default,mrmr,5,0.76665
-christine,2,default,mrmr,10,0.79151
+christine,2,default,mrmr,5,0.76215
+christine,2,default,mrmr,10,0.78024
 christine,2,default,cmim,5,0.7815
 christine,2,default,cmim,10,0.79329
 christine,2,default,jmi,5,0.77674
@@ -217,20 +217,20 @@ christine,2,random,mi,5,0.63115
 christine,2,random,mi,10,0.68002
 christine,3,default,mi,5,0.75614
 christine,3,default,mi,10,0.76363
-christine,3,default,mrmr,5,0.71652
-christine,3,default,mrmr,10,0.77284
+christine,3,default,mrmr,5,0.74703
+christine,3,default,mrmr,10,0.7895
 christine,3,default,cmim,5,0.75503
 christine,3,default,cmim,10,0.79359
 christine,3,default,jmi,5,0.74944
-christine,3,default,jmi,10,0.77777
+christine,3,default,jmi,10,0.77771
 christine,3,sklearn KSG,mi,5,0.74837
 christine,3,sklearn KSG,mi,10,0.77918
 christine,3,random,mi,5,0.60588
 christine,3,random,mi,10,0.64432
 christine,4,default,mi,5,0.74945
 christine,4,default,mi,10,0.77814
-christine,4,default,mrmr,5,0.74518
-christine,4,default,mrmr,10,0.76078
+christine,4,default,mrmr,5,0.74734
+christine,4,default,mrmr,10,0.77664
 christine,4,default,cmim,5,0.75435
 christine,4,default,cmim,10,0.78235
 christine,4,default,jmi,5,0.74402
@@ -301,8 +301,8 @@ fabert,4,random,mi,5,0.50942
 fabert,4,random,mi,10,0.53429
 sick,0,default,mi,5,0.9923
 sick,0,default,mi,10,0.99592
-sick,0,default,mrmr,5,0.97089
-sick,0,default,mrmr,10,0.97443
+sick,0,default,mrmr,5,0.96345
+sick,0,default,mrmr,10,0.9889
 sick,0,default,cmim,5,0.9965
 sick,0,default,cmim,10,0.99647
 sick,0,default,jmi,5,0.9923
@@ -313,8 +313,8 @@ sick,0,random,mi,5,0.56028
 sick,0,random,mi,10,0.78086
 sick,1,default,mi,5,0.99047
 sick,1,default,mi,10,0.98449
-sick,1,default,mrmr,5,0.91097
-sick,1,default,mrmr,10,0.91715
+sick,1,default,mrmr,5,0.90944
+sick,1,default,mrmr,10,0.94386
 sick,1,default,cmim,5,0.98428
 sick,1,default,cmim,10,0.98233
 sick,1,default,jmi,5,0.99047
@@ -325,8 +325,8 @@ sick,1,random,mi,5,0.70827
 sick,1,random,mi,10,0.78014
 sick,2,default,mi,5,0.99791
 sick,2,default,mi,10,0.99834
-sick,2,default,mrmr,5,0.96701
-sick,2,default,mrmr,10,0.97502
+sick,2,default,mrmr,5,0.9743
+sick,2,default,mrmr,10,0.97299
 sick,2,default,cmim,5,0.99721
 sick,2,default,cmim,10,0.99886
 sick,2,default,jmi,5,0.99791
@@ -337,8 +337,8 @@ sick,2,random,mi,5,0.56012
 sick,2,random,mi,10,0.80547
 sick,3,default,mi,5,0.99475
 sick,3,default,mi,10,0.99699
-sick,3,default,mrmr,5,0.94114
-sick,3,default,mrmr,10,0.94697
+sick,3,default,mrmr,5,0.95379
+sick,3,default,mrmr,10,0.9544
 sick,3,default,cmim,5,0.99518
 sick,3,default,cmim,10,0.99782
 sick,3,default,jmi,5,0.99475
@@ -349,10 +349,10 @@ sick,3,random,mi,5,0.80513
 sick,3,random,mi,10,0.85989
 sick,4,default,mi,5,0.99202
 sick,4,default,mi,10,0.99469
-sick,4,default,mrmr,5,0.93368
-sick,4,default,mrmr,10,0.96446
+sick,4,default,mrmr,5,0.95035
+sick,4,default,mrmr,10,0.99469
 sick,4,default,cmim,5,0.99202
-sick,4,default,cmim,10,0.99466
+sick,4,default,cmim,10,0.99343
 sick,4,default,jmi,5,0.99202
 sick,4,default,jmi,10,0.9988
 sick,4,sklearn KSG,mi,5,0.99202
@@ -842,7 +842,7 @@ steel-plates-fault,4,random,mi,10,0.93306
 qsar-biodeg,0,default,mi,5,0.8729
 qsar-biodeg,0,default,mi,10,0.88999
 qsar-biodeg,0,default,mrmr,5,0.90907
-qsar-biodeg,0,default,mrmr,10,0.90408
+qsar-biodeg,0,default,mrmr,10,0.90897
 qsar-biodeg,0,default,cmim,5,0.92671
 qsar-biodeg,0,default,cmim,10,0.92716
 qsar-biodeg,0,default,jmi,5,0.90538
@@ -854,7 +854,7 @@ qsar-biodeg,0,random,mi,10,0.90368
 qsar-biodeg,1,default,mi,5,0.85946
 qsar-biodeg,1,default,mi,10,0.90614
 qsar-biodeg,1,default,mrmr,5,0.8669
-qsar-biodeg,1,default,mrmr,10,0.88048
+qsar-biodeg,1,default,mrmr,10,0.88541
 qsar-biodeg,1,default,cmim,5,0.87827
 qsar-biodeg,1,default,cmim,10,0.89386
 qsar-biodeg,1,default,jmi,5,0.85352
@@ -866,7 +866,7 @@ qsar-biodeg,1,random,mi,10,0.8589
 qsar-biodeg,2,default,mi,5,0.87716
 qsar-biodeg,2,default,mi,10,0.86539
 qsar-biodeg,2,default,mrmr,5,0.88838
-qsar-biodeg,2,default,mrmr,10,0.91247
+qsar-biodeg,2,default,mrmr,10,0.91368
 qsar-biodeg,2,default,cmim,5,0.89316
 qsar-biodeg,2,default,cmim,10,0.92052
 qsar-biodeg,2,default,jmi,5,0.86449
@@ -878,7 +878,7 @@ qsar-biodeg,2,random,mi,10,0.87183
 qsar-biodeg,3,default,mi,5,0.84658
 qsar-biodeg,3,default,mi,10,0.87867
 qsar-biodeg,3,default,mrmr,5,0.91896
-qsar-biodeg,3,default,mrmr,10,0.92213
+qsar-biodeg,3,default,mrmr,10,0.92223
 qsar-biodeg,3,default,cmim,5,0.87968
 qsar-biodeg,3,default,cmim,10,0.89296
 qsar-biodeg,3,default,jmi,5,0.84708
@@ -890,7 +890,7 @@ qsar-biodeg,3,random,mi,10,0.8917
 qsar-biodeg,4,default,mi,5,0.85352
 qsar-biodeg,4,default,mi,10,0.88561
 qsar-biodeg,4,default,mrmr,5,0.89014
-qsar-biodeg,4,default,mrmr,10,0.88521
+qsar-biodeg,4,default,mrmr,10,0.89125
 qsar-biodeg,4,default,cmim,5,0.88974
 qsar-biodeg,4,default,cmim,10,0.90312
 qsar-biodeg,4,default,jmi,5,0.8672
@@ -961,8 +961,8 @@ MagicTelescope,4,random,mi,5,0.83432
 MagicTelescope,4,random,mi,10,0.91226
 elevators,0,default,mi,5,0.43825
 elevators,0,default,mi,10,0.56329
-elevators,0,default,mrmr,5,0.46712
-elevators,0,default,mrmr,10,0.5058
+elevators,0,default,mrmr,5,0.45993
+elevators,0,default,mrmr,10,0.63096
 elevators,0,default,cmim,5,0.52475
 elevators,0,default,cmim,10,0.79818
 elevators,0,default,jmi,5,0.46501
@@ -974,7 +974,7 @@ elevators,0,random,mi,10,0.86771
 elevators,1,default,mi,5,0.43438
 elevators,1,default,mi,10,0.54914
 elevators,1,default,mrmr,5,0.50052
-elevators,1,default,mrmr,10,0.54137
+elevators,1,default,mrmr,10,0.62931
 elevators,1,default,cmim,5,0.5137
 elevators,1,default,cmim,10,0.80856
 elevators,1,default,jmi,5,0.44478
@@ -985,8 +985,8 @@ elevators,1,random,mi,5,0.41535
 elevators,1,random,mi,10,0.57091
 elevators,2,default,mi,5,0.41251
 elevators,2,default,mi,10,0.55586
-elevators,2,default,mrmr,5,0.44321
-elevators,2,default,mrmr,10,0.52522
+elevators,2,default,mrmr,5,0.46082
+elevators,2,default,mrmr,10,0.64135
 elevators,2,default,cmim,5,0.47186
 elevators,2,default,cmim,10,0.80492
 elevators,2,default,jmi,5,0.3875
@@ -997,8 +997,8 @@ elevators,2,random,mi,5,0.5553
 elevators,2,random,mi,10,0.59953
 elevators,3,default,mi,5,0.44036
 elevators,3,default,mi,10,0.54551
-elevators,3,default,mrmr,5,0.50976
-elevators,3,default,mrmr,10,0.55246
+elevators,3,default,mrmr,5,0.50962
+elevators,3,default,mrmr,10,0.85729
 elevators,3,default,cmim,5,0.50495
 elevators,3,default,cmim,10,0.81274
 elevators,3,default,jmi,5,0.45382
@@ -1009,8 +1009,8 @@ elevators,3,random,mi,5,0.44968
 elevators,3,random,mi,10,0.47634
 elevators,4,default,mi,5,0.39099
 elevators,4,default,mi,10,0.55352
-elevators,4,default,mrmr,5,0.4468
-elevators,4,default,mrmr,10,0.5291
+elevators,4,default,mrmr,5,0.46305
+elevators,4,default,mrmr,10,0.84412
 elevators,4,default,cmim,5,0.48249
 elevators,4,default,cmim,10,0.81116
 elevators,4,default,jmi,5,0.41229
@@ -1024,9 +1024,9 @@ puma32H,0,default,mi,10,0.92775
 puma32H,0,default,mrmr,5,0.92876
 puma32H,0,default,mrmr,10,0.92726
 puma32H,0,default,cmim,5,0.93039
-puma32H,0,default,cmim,10,0.92963
-puma32H,0,default,jmi,5,0.93039
-puma32H,0,default,jmi,10,0.94819
+puma32H,0,default,cmim,10,0.92843
+puma32H,0,default,jmi,5,0.92989
+puma32H,0,default,jmi,10,0.94333
 puma32H,0,sklearn KSG,mi,5,0.92766
 puma32H,0,sklearn KSG,mi,10,0.94154
 puma32H,0,random,mi,5,-0.07366
@@ -1035,10 +1035,10 @@ puma32H,1,default,mi,5,0.93907
 puma32H,1,default,mi,10,0.93819
 puma32H,1,default,mrmr,5,0.93767
 puma32H,1,default,mrmr,10,0.9569
-puma32H,1,default,cmim,5,0.96147
-puma32H,1,default,cmim,10,0.95279
-puma32H,1,default,jmi,5,0.96223
-puma32H,1,default,jmi,10,0.95088
+puma32H,1,default,cmim,5,0.96081
+puma32H,1,default,cmim,10,0.95468
+puma32H,1,default,jmi,5,0.93853
+puma32H,1,default,jmi,10,0.95832
 puma32H,1,sklearn KSG,mi,5,0.93895
 puma32H,1,sklearn KSG,mi,10,0.95562
 puma32H,1,random,mi,5,-0.08056
@@ -1048,9 +1048,9 @@ puma32H,2,default,mi,10,0.9255
 puma32H,2,default,mrmr,5,0.92669
 puma32H,2,default,mrmr,10,0.92505
 puma32H,2,default,cmim,5,0.92572
-puma32H,2,default,cmim,10,0.92443
+puma32H,2,default,cmim,10,0.92528
 puma32H,2,default,jmi,5,0.92739
-puma32H,2,default,jmi,10,0.92513
+puma32H,2,default,jmi,10,0.92462
 puma32H,2,sklearn KSG,mi,5,0.92503
 puma32H,2,sklearn KSG,mi,10,0.94039
 puma32H,2,random,mi,5,-0.06999
@@ -1059,10 +1059,10 @@ puma32H,3,default,mi,5,0.93147
 puma32H,3,default,mi,10,0.94594
 puma32H,3,default,mrmr,5,0.93103
 puma32H,3,default,mrmr,10,0.94615
-puma32H,3,default,cmim,5,0.95408
-puma32H,3,default,cmim,10,0.94489
-puma32H,3,default,jmi,5,0.95516
-puma32H,3,default,jmi,10,0.94593
+puma32H,3,default,cmim,5,0.95385
+puma32H,3,default,cmim,10,0.94594
+puma32H,3,default,jmi,5,0.93102
+puma32H,3,default,jmi,10,0.94523
 puma32H,3,sklearn KSG,mi,5,0.9311
 puma32H,3,sklearn KSG,mi,10,0.94549
 puma32H,3,random,mi,5,-0.0365
@@ -1072,9 +1072,9 @@ puma32H,4,default,mi,10,0.93105
 puma32H,4,default,mrmr,5,0.93148
 puma32H,4,default,mrmr,10,0.93105
 puma32H,4,default,cmim,5,0.93123
-puma32H,4,default,cmim,10,0.93011
-puma32H,4,default,jmi,5,0.95437
-puma32H,4,default,jmi,10,0.94312
+puma32H,4,default,cmim,10,0.9454
+puma32H,4,default,jmi,5,0.93138
+puma32H,4,default,jmi,10,0.92942
 puma32H,4,sklearn KSG,mi,5,0.93193
 puma32H,4,sklearn KSG,mi,10,0.92997
 puma32H,4,random,mi,5,-0.05688
@@ -1082,9 +1082,9 @@ puma32H,4,random,mi,10,-0.05043
 wind,0,default,mi,5,0.72869
 wind,0,default,mi,10,0.76425
 wind,0,default,mrmr,5,0.74266
-wind,0,default,mrmr,10,0.79718
+wind,0,default,mrmr,10,0.79885
 wind,0,default,cmim,5,0.77377
-wind,0,default,cmim,10,0.79792
+wind,0,default,cmim,10,0.79876
 wind,0,default,jmi,5,0.72869
 wind,0,default,jmi,10,0.77623
 wind,0,sklearn KSG,mi,5,0.72869
@@ -1094,7 +1094,7 @@ wind,0,random,mi,10,0.71026
 wind,1,default,mi,5,0.69217
 wind,1,default,mi,10,0.7268
 wind,1,default,mrmr,5,0.70793
-wind,1,default,mrmr,10,0.77201
+wind,1,default,mrmr,10,0.7398
 wind,1,default,cmim,5,0.75842
 wind,1,default,cmim,10,0.77627
 wind,1,default,jmi,5,0.69217
@@ -1106,9 +1106,9 @@ wind,1,random,mi,10,0.75189
 wind,2,default,mi,5,0.71234
 wind,2,default,mi,10,0.74047
 wind,2,default,mrmr,5,0.73765
-wind,2,default,mrmr,10,0.79069
+wind,2,default,mrmr,10,0.79245
 wind,2,default,cmim,5,0.76713
-wind,2,default,cmim,10,0.79069
+wind,2,default,cmim,10,0.78802
 wind,2,default,jmi,5,0.71234
 wind,2,default,jmi,10,0.76356
 wind,2,sklearn KSG,mi,5,0.71234
@@ -1118,9 +1118,9 @@ wind,2,random,mi,10,0.75446
 wind,3,default,mi,5,0.69053
 wind,3,default,mi,10,0.72752
 wind,3,default,mrmr,5,0.71373
-wind,3,default,mrmr,10,0.78453
+wind,3,default,mrmr,10,0.78997
 wind,3,default,cmim,5,0.7624
-wind,3,default,cmim,10,0.78197
+wind,3,default,cmim,10,0.7802
 wind,3,default,jmi,5,0.69053
 wind,3,default,jmi,10,0.74407
 wind,3,sklearn KSG,mi,5,0.69053
@@ -1132,7 +1132,7 @@ wind,4,default,mi,10,0.73085
 wind,4,default,mrmr,5,0.71294
 wind,4,default,mrmr,10,0.77356
 wind,4,default,cmim,5,0.74338
-wind,4,default,cmim,10,0.7684
+wind,4,default,cmim,10,0.77285
 wind,4,default,jmi,5,0.69649
 wind,4,default,jmi,10,0.74429
 wind,4,sklearn KSG,mi,5,0.69649
@@ -1166,7 +1166,7 @@ MiamiHousing2016,1,random,mi,10,0.90764
 MiamiHousing2016,2,default,mi,5,0.85353
 MiamiHousing2016,2,default,mi,10,0.84543
 MiamiHousing2016,2,default,mrmr,5,0.85972
-MiamiHousing2016,2,default,mrmr,10,0.85261
+MiamiHousing2016,2,default,mrmr,10,0.88106
 MiamiHousing2016,2,default,cmim,5,0.85353
 MiamiHousing2016,2,default,cmim,10,0.85159
 MiamiHousing2016,2,default,jmi,5,0.85353
@@ -1178,7 +1178,7 @@ MiamiHousing2016,2,random,mi,10,0.71408
 MiamiHousing2016,3,default,mi,5,0.87288
 MiamiHousing2016,3,default,mi,10,0.9011
 MiamiHousing2016,3,default,mrmr,5,0.87556
-MiamiHousing2016,3,default,mrmr,10,0.89523
+MiamiHousing2016,3,default,mrmr,10,0.91258
 MiamiHousing2016,3,default,cmim,5,0.87288
 MiamiHousing2016,3,default,cmim,10,0.88721
 MiamiHousing2016,3,default,jmi,5,0.87288
