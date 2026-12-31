@@ -150,6 +150,11 @@ SCENARIOS = {
     "mixed_nonlinear": dict(
         pool=MIXED_POOL, gfuncs=["linear", "square", "abs", "sin", "tanh", "step", "cubic"]
     ),
+    # Periodic effects, narrow bumps and rare thresholds, half of the sources.
+    "fine": dict(
+        pool=CONTINUOUS_SHAPES,
+        gfuncs=["linear", "sin4", "tanh", "sin8", "cubic", "sin16", "linear", "bump", "step", "rare"],
+    ),
     # Continuous but skewed / heavy-tailed marginals only.
     "heavy_tails": dict(
         pool=["lognormal2", "cauchy", "pareto", "t3", "cube", "gauss"], gfuncs=["linear", "tanh"]

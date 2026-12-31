@@ -180,7 +180,8 @@ for _c in (0.15, 0.2, 0.3):
 
 
 def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="chi2:3",
-          max_categories=32, alpha=0.01, adaptive=None, start=3, target_bins=None, only_test=False):
+          max_categories=32, alpha=0.01, adaptive=None, start=3, target_bins=None, only_test=False,
+          refine=None, factors=None):
     """Bias-corrected MI of every column under one combination of rules.
 
     *integers*: ``"chi2:c"`` (current rule), ``"test"`` (refinement test at *alpha*),
@@ -237,6 +238,20 @@ def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="c
                     break
                 codes, m = joint, 2 * m
         value = estimate(full(codes))
+        if refine is not None:
+            # Finer bins, nested in the first ones: the strongest corrected estimate among
+            # those that are informative within the first bins, with the error rate
+            # shared between the levels tried.
+            counts = [k * f for f in (factors or 2 ** np.arange(1, 20)) if k * f < uniq.size]
+            best = codes
+            for m in counts:
+                finer = quantile_codes(seen, int(m))
+                finer = _codes(codes * (int(finer.max()) + 1) + finer)
+                if refinement_p(codes, finer, dy[~missing]) <= refine / len(counts):
+                    other = estimate(full(finer))
+                    if other > value:
+                        value, best = other, finer
+            codes = best
         if is_integer and integers != "binned" and uniq.size > codes.max() + 1:
             raw = _codes(seen)
             if integers == "test":
