@@ -157,6 +157,8 @@ BIN_RULES = {
     "k=8": lambda n, ky: 8,
     "k=3": lambda n, ky: 3,
     "k=5": lambda n, ky: 5,
+    "2cbrt": lambda n, ky: np.ceil(2 * n ** (1 / 3)),
+    "accurate": lambda n, ky: np.ceil((1 if n < 1000 else 2) * n ** (1 / 3)),
 }
 
 
@@ -178,7 +180,7 @@ for _c in (0.15, 0.2, 0.3):
 
 
 def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="chi2:3",
-          max_categories=32, alpha=0.01, adaptive=None, start=3, target_bins=None):
+          max_categories=32, alpha=0.01, adaptive=None, start=3, target_bins=None, only_test=False):
     """Bias-corrected MI of every column under one combination of rules.
 
     *integers*: ``"chi2:c"`` (current rule), ``"test"`` (refinement test at *alpha*),
@@ -239,7 +241,11 @@ def score(X, y, target_type, *, bins="half_cbrt", correction="auto", integers="c
             raw = _codes(seen)
             if integers == "test":
                 if refinement_p(codes, raw, dy[~missing]) <= alpha:
-                    value = estimate(full(raw))
+                    # Real extra information can still cost more in sparseness than
+                    # it adds (nearly unique amounts): both estimates are too low
+                    # in expectation, so the larger one is the better one.
+                    other = estimate(full(raw))
+                    value = other if only_test else max(value, other)
             else:
                 other = estimate(full(raw))
                 if _category_view_wins(other - value, full(raw), dy):

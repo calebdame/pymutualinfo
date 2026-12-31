@@ -10,6 +10,13 @@ fixed bin count if it beats ``test 0.01`` in Spearman on the validation data wit
 interval above 0; otherwise ``test 0.01`` is the new default. A derived rule replaces a
 tuned one unless its interval lies below 0.
 
+Outcome of the first validation run (seeds 0-19): the adaptive rule lost to the fixed
+count, so the fixed count stays. The run also exposed a flaw in ``first test 0.01``: it
+switched nearly unique amounts to categories whenever the test was significant, although
+the estimate got worse. ``test`` now also needs the larger estimate. Because that change
+was made after looking at the validation data, the final comparison uses fresh draws
+(``--confirm``, seeds 20-59).
+
 Usage::
 
     python -m research.run_constants --data tuning|validation [--preset ci|full]
@@ -33,6 +40,7 @@ RESULTS = Path(__file__).parent / "results"
 
 NEW = dict(correction="exact", integers="test", max_categories=0)
 CONFIGS = {
+    "first test 0.01": dict(NEW, alpha=0.01, only_test=True),
     "current": dict(),
     "exact expectation": dict(correction="exact"),
     "shuffle_mean": dict(correction="shuffle_mean"),
@@ -42,7 +50,7 @@ CONFIGS = {
     "test 0.01": dict(NEW, alpha=0.01),
     "test 0.001": dict(NEW, alpha=0.001),
     **{f"bins {b}": dict(NEW, bins=b) for b in (
-        "k=4", "k=8", "cbrt", "balance:0.01", "balance:0.03", "balance:0.1", "balance:0.3",
+        "k=4", "k=8", "cbrt", "2cbrt", "accurate", "balance:0.01", "balance:0.03", "balance:0.1", "balance:0.3",
         "0.15n^2/5", "0.2n^2/5", "0.3n^2/5")},
     **{f"adaptive {a}, from {s}": dict(NEW, adaptive=a, start=s)
        for a in (0.05, 0.01, 0.001) for s in (3, 4)},
@@ -98,11 +106,11 @@ def task(data, source, n, seed, names):
     return rows
 
 
-def sources(data, full):
+def sources(data, full, confirm=False):
     if data == "validation":
         from .validation import SEEDS, SIZES, TARGETS
 
-        sizes, seeds = (SIZES, SEEDS) if full else (SIZES[1:3], range(2))
+        sizes, seeds = (SIZES, range(20, 60) if confirm else SEEDS) if full else (SIZES[1:3], range(2))
         return [(t, n, s) for n in sizes for t in TARGETS for s in seeds]
     sizes, seeds = ((300, 1000, 3000, 10000), range(6)) if full else ((1000,), range(2))
     names = [f"{a}/{b}" for a in ("gauss_linear", "mixed_linear", "mixed_nonlinear", "heavy_tails")
@@ -124,16 +132,18 @@ def main(argv=None):
     ap.add_argument("--data", choices=["tuning", "validation"], default="tuning")
     ap.add_argument("--preset", choices=["ci", "full"], default="ci")
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--confirm", action="store_true", help="fresh validation draws (seeds 20-59)")
     ap.add_argument("--configs", help="subset, separated by semicolons")
     args = ap.parse_args(argv)
     os.environ["OMP_NUM_THREADS"] = "1"
     names = args.configs.split(";") if args.configs else list(CONFIGS)
     t0 = time.perf_counter()
-    tasks = sorted(sources(args.data, args.preset == "full"), key=lambda t: -t[1])
+    tasks = sorted(sources(args.data, args.preset == "full", args.confirm), key=lambda t: -t[1])
     out = Parallel(n_jobs=args.jobs)(delayed(task)(args.data, *t, names) for t in tasks)
     rows = pd.DataFrame([r for rs in out for r in rs])
     RESULTS.mkdir(exist_ok=True)
-    rows.round(6).to_csv(RESULTS / f"constants_{args.data}_{args.preset}.csv.gz", index=False)
+    tag = "confirmation" if args.confirm else args.data
+    rows.round(6).to_csv(RESULTS / f"constants_{tag}_{args.preset}.csv.gz", index=False)
     pd.set_option("display.width", 220)
     groups = {"all": rows}
     if args.data == "tuning":
