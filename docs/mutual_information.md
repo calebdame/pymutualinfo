@@ -2,12 +2,30 @@
 
 The `pymutualinfo.mutual_information` module implements fast helpers for computing mutual information (MI) between features. The implementation is designed to work efficiently on large data sets by using a bias‑corrected discrete estimator and optionally running computations in parallel.
 
+## Input types
+
+Every function and selector accepts a pandas DataFrame, a polars DataFrame or a 2-D NumPy
+array as `features`, and a pandas or polars Series or a NumPy array as `target`. The same
+data gives the same scores in each of them. Rows are matched by position; a pandas index is
+ignored.
+
+| Column | Used as |
+|---|---|
+| Integers, floats, booleans (also nullable ones) | Numbers. Integers above 2**53 stay distinct. |
+| Dates, timestamps, durations | Numbers that keep their order and distances. |
+| Decimals | Numbers. |
+| Strings, categoricals, enums | Categories. They need `encoding="label"` or `"frequency"`; without it a `ValueError` names the columns. |
+| Missing entries (`NaN`, `None`, `NaT`, `pd.NA`, polars null) | A category of their own. Missing targets raise an error. |
+
+polars is an optional dependency (`pip install "pymutualinfo[polars]"`, version 1.0 or
+newer), and pyarrow is not needed. A `LazyFrame` raises an error; pass `frame.collect()`.
+
 ## `select_features_by_mutual_information`
 
 ```python
 select_features_by_mutual_information(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     n_jobs: int | None = None,
@@ -28,8 +46,8 @@ Scores each feature column against a target vector and returns the MI values. No
 
 | Name | Type | Description |
 |------|------|-------------|
-| `features` | `pandas.DataFrame` or `numpy.ndarray` | Input feature matrix. |
-| `target` | `pandas.Series` or `numpy.ndarray` | Target values corresponding to each row of `features`. |
+| `features` | `pandas.DataFrame`, `polars.DataFrame` or `numpy.ndarray` | Input feature matrix. |
+| `target` | `pandas.Series`, `polars.Series` or `numpy.ndarray` | Target values corresponding to each row of `features`. |
 | `target_type` | `"binary"`, `"classification"`, `"continuous"` or `"regression"` | Indicates the type of `target`. Defaults to `"binary"`. |
 | `n_jobs` | `int` | Number of worker processes. Use `-1` for half of available CPUs. Worth it once a serial run takes more than about a second; at n=1e6, p=40, 4 processes are 2.6x faster. |
 | `verbose` | `bool` | Display a progress bar when `True`. |
@@ -73,7 +91,7 @@ scores = select_features_by_mutual_information(X, y, target_type="binary")
 
 ```python
 pairwise_mutual_information(
-    features: pd.DataFrame | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
     *,
     sample: float = 1.0,
     encoding: str | None = None,
@@ -93,8 +111,8 @@ A square matrix where `matrix[i, j]` is the MI between column `i` and column `j`
 
 ```python
 select_features_by_mrmr(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     sample: float = 1.0,

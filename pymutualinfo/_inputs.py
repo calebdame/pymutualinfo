@@ -79,6 +79,12 @@ def to_float(values: pd.Series | np.ndarray) -> np.ndarray:
     if dtype == object:
         # Without the missing entries pandas can infer integers, dates, ...
         observed = observed.infer_objects()
+        if observed.dtype == object:
+            content = pd.api.types.infer_dtype(observed)
+            if content == "date":
+                observed = pd.to_datetime(observed)
+            elif content == "integer":  # beyond 64 bits: keep the order only
+                observed = pd.Series(np.unique(observed, return_inverse=True)[1].reshape(-1))
         if observed.dtype != object:
             return _fill_observed(missing, to_float(observed))
     elif pd.api.types.is_datetime64_any_dtype(dtype):
@@ -89,6 +95,10 @@ def to_float(values: pd.Series | np.ndarray) -> np.ndarray:
         exact = "uint64" if pd.api.types.is_unsigned_integer_dtype(dtype) else "int64"
         return _fill_observed(missing, exact_float(observed.to_numpy(dtype=exact)))
     return _fill_observed(missing, np.asarray(observed, dtype=np.float64))
+
+
+#: Python objects that are numbers or dates although pandas has no dtype for them.
+_NUMBER_OBJECTS = frozenset({"date", "decimal", "integer"})
 
 
 def needs_encoding(column: pd.Series) -> bool:
@@ -103,7 +113,10 @@ def needs_encoding(column: pd.Series) -> bool:
     if dtype == object:
         # Judge the observed values: with missing entries pandas would infer
         # float64 for integers, or nothing at all.
-        dtype = column[column.notna()].infer_objects().dtype
+        observed = column[column.notna()].infer_objects()
+        dtype = observed.dtype
+        if dtype == object and pd.api.types.infer_dtype(observed) in _NUMBER_OBJECTS:
+            return False
     if isinstance(dtype, pd.CategoricalDtype):
         return True
     return not (

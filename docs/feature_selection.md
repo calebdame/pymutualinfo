@@ -76,7 +76,8 @@ columns to the classifier.
 `transform` returns the selected columns best first. `ranking_` holds the full ranking
 as column indices, and `get_support()` gives the usual mask in column order. After
 fitting on a DataFrame, `transform` checks that the column names and their order match
-and raises an error otherwise.
+and raises an error otherwise. A polars DataFrame comes back as a polars DataFrame;
+`set_output(transform="pandas")` or, from scikit-learn 1.4 on, `"polars"` overrides that.
 
 ## Relevance and Redundancy Thresholds
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import TYPE_CHECKING, Tuple
 
 import numpy as np
 import pandas as pd
@@ -12,6 +12,7 @@ import multiprocessing.pool
 
 from joblib import Parallel, delayed
 
+from ._polars import as_pandas
 from .mutual_information import (
     _encode_target,
     _mi_discrete,
@@ -23,6 +24,9 @@ from .mutual_information import (
     _route_pairwise_mi,
 )
 from .utils import discretize_with_missing
+
+if TYPE_CHECKING:
+    import polars as pl
 
 
 def _encode_pair(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -44,8 +48,8 @@ def _cmi_counts(
 
 
 def select_features_by_cmim(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     sample: float = 1.0,
@@ -66,9 +70,9 @@ def select_features_by_cmim(
 
     Parameters
     ----------
-    features : pandas.DataFrame or numpy.ndarray
+    features : pandas.DataFrame, polars.DataFrame or numpy.ndarray
         Feature matrix of shape ``(n_samples, n_features)``.
-    target : pandas.Series or numpy.ndarray
+    target : pandas.Series, polars.Series or numpy.ndarray
         Target vector of shape ``(n_samples,)``.
     return_scores : bool, optional
         If ``True``, also return intermediate MI quantities used during ranking.
@@ -97,6 +101,7 @@ def select_features_by_cmim(
         mutual information between features ``(n_features, n_features)``.
     """
 
+    features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
@@ -207,8 +212,8 @@ def select_features_by_cmim(
 
 
 def select_features_by_jmi(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     sample: float = 1.0,
@@ -227,9 +232,9 @@ def select_features_by_jmi(
 
     Parameters
     ----------
-    features : pandas.DataFrame or numpy.ndarray
+    features : pandas.DataFrame, polars.DataFrame or numpy.ndarray
         Feature matrix of shape ``(n_samples, n_features)``.
-    target : pandas.Series or numpy.ndarray
+    target : pandas.Series, polars.Series or numpy.ndarray
         Target vector of shape ``(n_samples,)``.
     return_scores : bool, optional
         If ``True``, also return the cumulative JMI score for each feature.
@@ -247,6 +252,7 @@ def select_features_by_jmi(
         each feature ``(n_features,)``.
     """
 
+    features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
@@ -322,8 +328,8 @@ def select_features_by_jmi(
 
 
 def pairwise_interaction_information(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     sample: float = 1.0,
@@ -357,6 +363,7 @@ def pairwise_interaction_information(
     numpy.ndarray
         Symmetric ``(n_features, n_features)`` matrix with a zero diagonal.
     """
+    features, target = as_pandas(features), as_pandas(target)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
     features_array, flat_target, target_type = _prepare_inputs(
         features,

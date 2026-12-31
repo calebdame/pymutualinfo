@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import multiprocessing
 from collections import Counter
-from typing import Iterable, Tuple, Dict
+from typing import TYPE_CHECKING, Iterable, Tuple, Dict
 
 import numpy as np
 import pandas as pd
@@ -12,8 +12,12 @@ from joblib import cpu_count, Parallel, delayed
 from tqdm import tqdm
 
 from ._inputs import needs_encoding, to_float, to_matrix, warn_user
+from ._polars import as_pandas
 from .encoding import encode_frame
 from .utils import discretize, discretize_with_missing
+
+if TYPE_CHECKING:
+    import polars as pl
 
 
 _CONTINUOUS_TARGET_TYPES = frozenset({"continuous", "regression"})
@@ -210,7 +214,7 @@ def _prepare_inputs(
     """Validate and preprocess feature and target arrays."""
 
     if not isinstance(features, (pd.DataFrame, np.ndarray)):
-        raise TypeError("features must be a pandas DataFrame or numpy.ndarray")
+        raise TypeError("features must be a pandas or polars DataFrame or a numpy.ndarray")
 
     if np.ndim(features) != 2:
         raise ValueError("features must be 2-dimensional (n_samples, n_features)")
@@ -223,7 +227,7 @@ def _prepare_inputs(
 
     if target is not None:
         if not isinstance(target, (pd.Series, np.ndarray)):
-            raise TypeError("target must be a pandas Series or numpy.ndarray")
+            raise TypeError("target must be a pandas or polars Series or a numpy.ndarray")
         if len(features) != len(target):
             raise ValueError(
                 "features and target must have the same number of rows"
@@ -780,8 +784,8 @@ def _route_pairwise_mi(
 
 
 def select_features_by_mutual_information(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     n_jobs: int | None = None,
@@ -799,9 +803,9 @@ def select_features_by_mutual_information(
 
     Parameters
     ----------
-    features : pandas.DataFrame or numpy.ndarray
+    features : pandas.DataFrame, polars.DataFrame or numpy.ndarray
         Feature matrix.
-    target : pandas.Series or numpy.ndarray
+    target : pandas.Series, polars.Series or numpy.ndarray
         Target vector.
     target_type : {{"binary", "classification", "continuous", "regression"}}, optional
         Type of *target*; defaults to ``"binary"``.
@@ -874,6 +878,7 @@ def _unclipped_scores(
     discrete_features,
 ) -> np.ndarray:
     """Scores before clipping at 0, which would tie most noise features."""
+    features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
 
@@ -903,7 +908,7 @@ def _unclipped_scores(
 
 
 def pairwise_mutual_information(
-    features: pd.DataFrame | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
     *,
     sample: float = 1.0,
     random_state: int | np.random.Generator | np.random.RandomState | None = None,
@@ -920,7 +925,7 @@ def pairwise_mutual_information(
 
     Parameters
     ----------
-    features : pandas.DataFrame or numpy.ndarray
+    features : pandas.DataFrame, polars.DataFrame or numpy.ndarray
         Feature matrix.
     sample : float, optional
         Randomly sample this fraction of rows without replacement.
@@ -948,6 +953,7 @@ def pairwise_mutual_information(
         non-numeric columns encoded by *encoding*.
     """
 
+    features = as_pandas(features)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
@@ -977,8 +983,8 @@ def pairwise_mutual_information(
 
 
 def select_features_by_mrmr(
-    features: pd.DataFrame | np.ndarray,
-    target: pd.Series | np.ndarray,
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
     *,
     target_type: str | None = None,
     sample: float = 1.0,
@@ -999,6 +1005,7 @@ def select_features_by_mrmr(
     as in :func:`select_features_by_mutual_information`.
     """
 
+    features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs)
     bin_kwargs, correction = _resolve_estimator_options(binning, n_bins, bias_correction)
