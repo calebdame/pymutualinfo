@@ -73,3 +73,74 @@ def to_float(values: pd.Series | np.ndarray) -> np.ndarray:
         exact = "uint64" if pd.api.types.is_unsigned_integer_dtype(dtype) else "int64"
         return _fill_observed(missing, exact_float(observed.to_numpy(dtype=exact)))
     return _fill_observed(missing, np.asarray(observed, dtype=np.float64))
+
+
+def needs_encoding(column: pd.Series) -> bool:
+    """Whether *column* holds categories rather than numbers.
+
+    Numbers, booleans (NumPy or nullable), dates and durations are usable as they
+    are, also when stored as ``object``; strings, categoricals and mixed objects
+    need an encoding.
+    """
+    types = pd.api.types
+    dtype = column.dtype
+    if dtype == object:
+        # Judge the observed values: with missing entries pandas would infer
+        # float64 for integers, or nothing at all.
+        dtype = column[column.notna()].infer_objects().dtype
+    if isinstance(dtype, pd.CategoricalDtype):
+        return True
+    return not (
+        types.is_numeric_dtype(dtype)
+        or types.is_bool_dtype(dtype)
+        or types.is_datetime64_any_dtype(dtype)
+        or types.is_timedelta64_dtype(dtype)
+    )
+
+
+def _is_plain(dtype) -> bool:
+    """NumPy boolean, integer or float dtype (no nullable, date or object column)."""
+    return isinstance(dtype, np.dtype) and dtype.kind in "biuf"
+
+
+def to_matrix(features: pd.DataFrame | np.ndarray) -> np.ndarray:
+    """Convert a 2-D table to a C-ordered ``float64`` matrix with NaN as missing.
+
+    A float64 array is returned as is, so callers must not write to the result.
+    """
+    if isinstance(features, np.ndarray):
+        if features.dtype.kind in "OmM":
+            return to_matrix(pd.DataFrame(features))
+        dtypes = [features.dtype] * features.shape[1]
+        plain = True
+    else:
+        dtypes = list(features.dtypes)
+        plain = all(_is_plain(dtype) for dtype in dtypes)
+
+    def column(j: int):
+        return features[:, j] if isinstance(features, np.ndarray) else features.iloc[:, j]
+
+    if plain:
+        matrix = np.asarray(features, dtype=np.float64, order="C")
+        # Only 64-bit integers can lose precision; redo the columns that do.
+        wide = [j for j, dtype in enumerate(dtypes) if dtype.kind in "iu" and dtype.itemsize == 8]
+        if wide and matrix.shape[0]:
+            large = np.abs(matrix[:, wide]).max(axis=0) >= 2.0**53
+            for j in np.asarray(wide)[large]:
+                matrix[:, j] = to_float(np.asarray(column(j)))
+        return matrix
+
+    matrix = np.empty(features.shape, dtype=np.float64)
+    failed, error = [], None
+    for j in range(features.shape[1]):
+        try:
+            matrix[:, j] = to_float(column(j))
+        except (TypeError, ValueError) as exc:
+            failed.append(features.columns[j])
+            error = exc
+    if failed:
+        raise ValueError(
+            f"columns {failed} are not numeric ({error}); pass encoding='label' or "
+            "encoding='frequency' to use them as categories"
+        ) from error
+    return matrix

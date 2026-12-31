@@ -12,8 +12,8 @@ import pandas as pd
 from joblib import cpu_count, Parallel, delayed
 from tqdm import tqdm
 
-from ._inputs import to_float
-from .encoding import encode_features
+from ._inputs import needs_encoding, to_float, to_matrix
+from .encoding import encode_frame
 from .utils import discretize, discretize_with_missing
 
 
@@ -74,9 +74,9 @@ def _discrete_mask(
         mask = np.zeros(n_cols, dtype=bool)
         if encoding is not None and n_cols:
             frame = features if isinstance(features, pd.DataFrame) else pd.DataFrame(features)
-            frame = frame.infer_objects()
-            non_numeric = set(frame.select_dtypes(exclude=["number", "bool"]).columns)
-            mask = np.array([c in non_numeric for c in frame.columns], dtype=bool)
+            mask = np.array(
+                [needs_encoding(frame.iloc[:, j]) for j in range(n_cols)], dtype=bool
+            )
         return mask
     if isinstance(discrete_features, (bool, np.bool_)):
         return np.full(n_cols, bool(discrete_features))
@@ -272,10 +272,9 @@ def _prepare_inputs(
             target_copy = target_copy[idx]
 
     if encoding is not None:
-        features_copy = features_copy.copy()
-        features_copy, _ = encode_features(features_copy, encoding)
+        features_copy, _ = encode_frame(features_copy, encoding)
 
-    features_array = np.asarray(features_copy, dtype=np.float64, order="C")
+    features_array = to_matrix(features_copy)
     inf_mask = np.isinf(features_array)
     if inf_mask.any():
         cols = np.flatnonzero(inf_mask.any(axis=0)).tolist()

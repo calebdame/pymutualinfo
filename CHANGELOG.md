@@ -14,6 +14,19 @@
   Continuous targets are now converted to numbers in one place for every function.
 - Class labels stored as `int8` or `int16` no longer crash when their range
   overflows the type, and `uint64` labels work on NumPy 1.22.
+- Columns with nullable pandas dtypes (`Int64`, `Float64`, `boolean`) and missing
+  values no longer crash, alone or next to other columns.
+- Dates, timestamps with or without a time zone, and durations are treated as
+  ordered numbers in every function, with or without `encoding`. Before, they
+  crashed next to a numeric column, and `encoding="label"` turned every timestamp
+  into its own category, which scored about 0. `encode_features` no longer
+  returns encoders for them.
+- A missing date (`NaT`) is a missing value. Before, it counted as the earliest date.
+- Integer columns above 2**53 (snowflake IDs, hashes) keep distinct values
+  distinct; before, conversion to float merged neighbouring values.
+- Encoding a table with repeated column names no longer crashes.
+- A string column without `encoding` raises an error that names the column and the
+  option to use.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0
   with the equal-width rules.
