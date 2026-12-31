@@ -1,0 +1,130 @@
+"""Compare candidate rules for the estimator's constants on tuning or validation data.
+
+``--data tuning`` uses the generators the present defaults were chosen on: the ranking
+benchmark (``main``) and the mixed-cardinality benchmark (``mixed``). ``--data
+validation`` uses :mod:`research.validation`.
+
+Usage::
+
+    python -m research.run_constants --data tuning|validation [--preset ci|full]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from joblib import Parallel, delayed
+
+from .candidates import score
+from .run_ranking import ranking_metrics
+
+RESULTS = Path(__file__).parent / "results"
+
+NEW = dict(correction="exact", integers="test", max_categories=0)
+CONFIGS = {
+    "current": dict(),
+    "exact expectation": dict(correction="exact"),
+    "shuffle_mean": dict(correction="shuffle_mean"),
+    "test 0.05, 32": dict(correction="exact", integers="test", alpha=0.05),
+    "test 0.01, 32": dict(correction="exact", integers="test", alpha=0.01),
+    "test 0.05": dict(NEW, alpha=0.05),
+    "test 0.01": dict(NEW, alpha=0.01),
+    "test 0.001": dict(NEW, alpha=0.001),
+    **{f"bins {b}": dict(NEW, bins=b) for b in (
+        "k=4", "k=8", "cbrt", "balance:0.01", "balance:0.03", "balance:0.1", "balance:0.3",
+        "0.15n^2/5", "0.2n^2/5", "0.3n^2/5")},
+    **{f"adaptive {a}, from {s}": dict(NEW, adaptive=a, start=s)
+       for a in (0.05, 0.01, 0.001) for s in (3, 4)},
+}
+
+
+def load(data, source, n, seed):
+    if data == "validation":
+        from .validation import make_validation
+
+        d = make_validation(source, n, seed)
+        return d.X, d.y, d.target_type, d.truth
+    if source.startswith("mixed "):
+        from .run_discrete import make_nb_dataset
+
+        X, y, truth, _ = make_nb_dataset(n, seed, int(source.split()[1]))
+        return X, y, "classification", truth
+    from .datasets import make_dataset
+
+    scenario, target = source.split("/")
+    d = make_dataset(scenario, n, seed, target=target)
+    return d.X, d.y, d.target_type, d.truth
+
+
+def task(data, source, n, seed, names):
+    X, y, target_type, truth = load(data, source, n, seed)
+    rows = []
+    for name in names:
+        t0 = time.perf_counter()
+        s = score(X, y, target_type, **CONFIGS[name])
+        m = ranking_metrics(s, truth)
+        rows.append(dict(source=source, n=n, seed=seed, config=name, spearman=m["spearman"],
+                         precision=m["precision_at_k"], ndcg=m["ndcg10"],
+                         rmse=float(np.sqrt(np.mean((np.maximum(s, 0) - truth) ** 2))),
+                         log_rmse=float(np.sqrt(np.mean((np.log(np.maximum(s, 0) + 1 / n) - np.log(truth + 1 / n)) ** 2))),
+                         seconds=time.perf_counter() - t0))
+    return rows
+
+
+def sources(data, full):
+    if data == "validation":
+        from .validation import SEEDS, SIZES, TARGETS
+
+        sizes, seeds = (SIZES, SEEDS) if full else (SIZES[1:3], range(2))
+        return [(t, n, s) for n in sizes for t in TARGETS for s in seeds]
+    sizes, seeds = ((300, 1000, 3000, 10000), range(6)) if full else ((1000,), range(2))
+    names = [f"{a}/{b}" for a in ("gauss_linear", "mixed_linear", "mixed_nonlinear", "heavy_tails")
+             for b in ("continuous", "binary", "multiclass")] + ["mixed 2", "mixed 5"] * 1
+    return [(t, n, s) for n in sizes for t in names for s in (range(4 * len(seeds)) if t.startswith("mixed ") else seeds)]
+
+
+def paired(rows, metric, reference, by=None):
+    """Mean difference to *reference* over datasets, with a 95% interval."""
+    wide = rows.pivot_table(index=["source", "n", "seed"], columns="config", values=metric)
+    diff = wide.sub(wide[reference], axis=0)
+    out = pd.DataFrame({"mean": wide.mean(), "difference": diff.mean(),
+                        "+-": 1.96 * diff.std() / np.sqrt(len(diff))})
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", choices=["tuning", "validation"], default="tuning")
+    ap.add_argument("--preset", choices=["ci", "full"], default="ci")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--configs", help="comma-separated subset")
+    args = ap.parse_args(argv)
+    os.environ["OMP_NUM_THREADS"] = "1"
+    names = args.configs.split(";") if args.configs else list(CONFIGS)
+    t0 = time.perf_counter()
+    tasks = sorted(sources(args.data, args.preset == "full"), key=lambda t: -t[1])
+    out = Parallel(n_jobs=args.jobs)(delayed(task)(args.data, *t, names) for t in tasks)
+    rows = pd.DataFrame([r for rs in out for r in rs])
+    RESULTS.mkdir(exist_ok=True)
+    rows.round(6).to_csv(RESULTS / f"constants_{args.data}_{args.preset}.csv.gz", index=False)
+    pd.set_option("display.width", 220)
+    groups = {"all": rows}
+    if args.data == "tuning":
+        mixed = rows.source.str.startswith("mixed ")
+        groups = {"main": rows[~mixed], "mixed-cardinality": rows[mixed]}
+    for label, part in groups.items():
+        for metric in ("spearman", "precision", "rmse"):
+            table = paired(part, metric, names[0]).reindex(names)
+            table = table.join(part.pivot_table(index="config", columns="n", values=metric))
+            print(f"\n{label}: {metric}\n{table.round(4).to_string()}")
+    print(rows.groupby("config").seconds.mean().reindex(names).round(3).to_string())
+    print(f"{len(tasks)} datasets in {time.perf_counter() - t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
