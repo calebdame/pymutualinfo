@@ -187,7 +187,7 @@ columns that are not listed are binned.
 | `"shimazaki"`, `"knuth"` | Equal-width bin count chosen by the Shimazaki-Shinomoto cost or Knuth's posterior. |
 | `"uniform"` | `n_bins` equal-width bins. |
 | `"quantile"` | `n_bins` equal-frequency bins (rank-based, so invariant to monotone transforms). Ties are never split. |
-| `"hybrid"` | Like `"quantile"`, but every value repeated at least `n / n_bins` times (the zero of zero-inflated data, a censoring cap) gets a bin of its own. |
+| `"hybrid"` | Like `"quantile"`, but every value repeated at least `n / n_bins` times (the zero of zero-inflated data, a censoring cap) gets a bin of its own, and no bin joins values from both sides of it. |
 
 `n_bins` is an integer or a rule from `pymutualinfo.binning.BIN_COUNT_RULES`, such as
 `"cbrt"` (`ceil(n ** (1/3))`) or `"half_cbrt"` (`ceil(n ** (1/3) / 2)`). Columns with

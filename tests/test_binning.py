@@ -64,6 +64,43 @@ def test_hybrid_gives_point_masses_their_own_bin():
     assert len(rest) == 4 and rest.min() > 900
 
 
+def _signed_zero_inflated(n=2_000, zeros=0.8, seed=0):
+    rng = np.random.default_rng(seed)
+    side = rng.choice([-1, 0, 1], n, p=[(1 - zeros) / 2, zeros, (1 - zeros) / 2])
+    return side * rng.exponential(size=n)
+
+
+@pytest.mark.parametrize("zeros", [0.5, 0.8, 0.95])
+def test_hybrid_bins_never_span_a_point_mass(zeros):
+    x = _signed_zero_inflated(zeros=zeros)
+    labels = discretize(x, "hybrid", n_bins="half_cbrt")
+    below, at, above = (set(labels[m].tolist()) for m in (x < 0, x == 0, x > 0))
+    assert len(at) == 1
+    assert not (below & at or above & at or below & above)
+    # Labels follow the order of the values.
+    assert np.all(np.diff(labels[np.argsort(x)]) >= 0)
+
+
+def test_score_of_signed_zero_inflated_column():
+    x = np.r_[np.zeros(800), -np.arange(1, 101) / 7, np.arange(1, 101) / 7]
+    y = (x < 0).astype(int)
+    truth = -0.9 * np.log(0.9) - 0.1 * np.log(0.1)
+    score = select_features_by_mutual_information(x[:, None], y)[0]
+    assert score == pytest.approx(truth, abs=0.002)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_one_sided_point_masses_keep_their_bins(sign):
+    """Point masses at the edge of the data leave nothing to split."""
+    rng = np.random.default_rng(6)
+    x = np.where(rng.random(5_000) < 0.6, 0.0, rng.exponential(size=5_000))
+    x = sign * np.minimum(x, 0.7)  # about 60% zeros and 20% at the cap
+    labels = discretize(x, "hybrid", n_bins=9)
+    between = (x != 0) & (np.abs(x) != 0.7)
+    assert len(np.unique(labels[between])) == round(9 * between.mean())
+    assert len(np.unique(labels)) == round(9 * between.mean()) + 2
+
+
 def test_quantile_merges_point_mass_with_neighbours():
     rng = np.random.default_rng(3)
     x = np.where(rng.random(10_000) < 0.6, 0.0, rng.exponential(size=10_000))
