@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `select_features_by_mutual_information` and `FastMISelector` scored 0 for a
+  column with one distinct value plus missing values, even when missingness
+  predicts the target. Such columns now get the score of a two-category column,
+  as mRMR, CMIM, JMI and pairwise MI already gave them. Columns with a tiny scale
+  (about 1e-170) no longer score 0 either.
+
 ## 0.3.0 (2026-12-04)
 
 - **The import package is now `pymutualinfo`**, matching the PyPI name: `pip install pymutualinfo`, then `import pymutualinfo`. Submodules move the same way (`pymutualinfo.mutual_information`, `pymutualinfo.sklearn`, ...).
