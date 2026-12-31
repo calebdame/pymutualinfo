@@ -21,6 +21,12 @@
 
 ### Changed
 
+- `select_features_by_mrmr` and `MRMRSelector` rank much faster with many columns: the
+  greedy loop takes 0.02 s instead of 30 s for 2000 columns. Scores do not change.
+- **Behaviour change:** in the mRMR ranking, scores closer than 1e-12 nats count as tied
+  and the first column wins, as documented. Before, rounding errors of about 1e-16 could
+  put a later column first. This shows only where columns have the same score: copies
+  of a column, or very few rows (about 30 or fewer).
 - scikit-learn 1.2 or newer is required (1.1 lacks `set_output`), and SciPy is now a
   declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
 - The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
