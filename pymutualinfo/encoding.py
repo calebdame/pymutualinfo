@@ -30,7 +30,9 @@ def encode_frame(
     for j, name in enumerate(features.columns):
         column = features.iloc[:, j]
         if needs_encoding(column):
-            text = column.astype(str)
+            # Older pandas versions turn missing entries into the text "nan" or
+            # "None"; keep them missing so every version and library agrees.
+            text = column.astype(str).where(column.notna(), np.nan)
             if method == "label":
                 encoder = LabelEncoder()
                 codes = encoder.fit_transform(text)

@@ -34,6 +34,9 @@
 - A missing date (`NaT`) is a missing value. Before, it counted as the earliest date.
 - Integer columns above 2**53 (snowflake IDs, hashes) keep distinct values
   distinct; before, conversion to float merged neighbouring values.
+- With pandas 1.5 and 2, encoding treated a missing string as the text `"nan"` or
+  `"None"`; `encoding="frequency"` could merge it with a category of the same
+  frequency. Missing entries now stay separate, as with pandas 3.
 - Encoding a table with repeated column names no longer crashes.
 - A string column without `encoding` raises an error that names the column and the
   option to use.
