@@ -1036,6 +1036,37 @@ def pairwise_mutual_information(
     )
 
 
+#: Scores closer than this (in nats) count as tied; the first column then wins. Sums
+#: of the same numbers in another order differ by about 1e-16, which must not decide
+#: a ranking.
+TIE_TOLERANCE = 1e-12
+
+
+def _first_best(scores: np.ndarray) -> int:
+    """Index of the largest score; among scores tied with it, the first one."""
+    return int(np.flatnonzero(scores >= scores.max() - TIE_TOLERANCE)[0])
+
+
+def _mrmr_order(relevance: np.ndarray, redundancy: np.ndarray) -> np.ndarray:
+    """Greedy mRMR ranking: relevance minus the mean redundancy with the columns chosen so far.
+
+    The sum of the redundancies is kept per column and updated with the newest
+    choice, so a round costs one pass over the columns.
+    """
+    n_features = len(relevance)
+    ranking = np.empty(n_features, dtype=np.intp)
+    total = np.zeros(n_features)
+    taken = np.zeros(n_features, dtype=bool)
+    for step in range(n_features):
+        scores = relevance - total / step if step else relevance.astype(np.float64)
+        scores[taken] = -np.inf
+        best = _first_best(scores)
+        ranking[step] = best
+        taken[best] = True
+        total += redundancy[:, best]
+    return ranking
+
+
 def select_features_by_mrmr(
     features: pd.DataFrame | pl.DataFrame | np.ndarray,
     target: pd.Series | pl.Series | np.ndarray,
@@ -1094,22 +1125,7 @@ def select_features_by_mrmr(
     n_features = features_array.shape[1]
     relevance = full_matrix[:n_features, n_features]
     redundancy = full_matrix[:n_features, :n_features]
-    selected: list[int] = []
-    remaining = set(range(n_features))
-    while remaining:
-        best_idx = None
-        best_score = -np.inf
-        for idx in sorted(remaining):  # ties go to the first column
-            score = relevance[idx]
-            if selected:
-                score -= redundancy[idx, selected].mean()
-            if score > best_score:
-                best_score = score
-                best_idx = idx
-        selected.append(best_idx)  # type: ignore[arg-type]
-        remaining.remove(best_idx)  # type: ignore[arg-type]
-
-    ranking = np.array(selected, dtype=np.intp)
+    ranking = _mrmr_order(relevance, redundancy)
 
     if return_scores:
         return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
