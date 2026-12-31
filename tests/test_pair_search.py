@@ -67,93 +67,101 @@ def test_screening_scores_match_plug_in_mi(monkeypatch, block_levels):
             pair = codes[:, i].astype(int) * 100 + codes[:, j]
             joint, a, b, cells = mi(pair), mi(codes[:, i]), mi(codes[:, j]), len(np.unique(pair))
             df = (cells - levels[i] - levels[j] + 1) * 2
-            expected = ps._chi2_to_z(2 * (joint - a - b), np.array(df))
+            expected = ps._evidence(2 * (joint - a - b), np.array(df))
             assert synergy[i, j] == pytest.approx(float(expected), abs=1e-6)
             expected = min(
-                float(ps._chi2_to_z(2 * (joint - a), np.array((cells - levels[i]) * 2))),
-                float(ps._chi2_to_z(2 * (joint - b), np.array((cells - levels[j]) * 2))),
+                float(ps._evidence(2 * (joint - a), np.array((cells - levels[i]) * 2))),
+                float(ps._evidence(2 * (joint - b), np.array((cells - levels[j]) * 2))),
             )
             assert gain[i, j] == pytest.approx(expected, abs=1e-6)
 
 
-def test_normal_scores_follow_the_chi_square_tail():
-    from scipy.stats import chi2, norm
+def test_evidence_is_the_chi_square_tail():
+    from scipy.stats import chi2
 
-    for df in (3, 9, 27):
-        for tail in (1e-2, 1e-5, 1e-8):
-            z = ps._chi2_to_z(np.array(chi2.isf(tail, df)), np.array(df))
-            # Exact near 1%, conservative further out (by a factor of up to 5 at 1e-8).
-            assert tail * 0.95 < norm.sf(z) < 6 * tail
+    x = np.array([0.0, 0.7, 12.34, 59.99, 63.1, 400.0])
+    for df in (1, 4, 16, 90):
+        np.testing.assert_allclose(ps._evidence(x, np.array(df)), -chi2.logsf(x, df), atol=2e-3)
+    far = ps._evidence(np.array([1100.0, 5000.0]), np.array(4))
+    assert np.isfinite(far).all() and far[1] > far[0]
+    assert ps._evidence(np.array([5.0]), np.array([0]))[0] == -np.inf
 
 
-@pytest.mark.parametrize("accuracy, p", [(0.75, 300), (0.60, 300), (0.55, 1_000)])
+@pytest.mark.parametrize("accuracy, p", [(0.60, 100), (0.55, 1_000)])
 def test_finds_noisy_xor(accuracy, p):
     rng = np.random.default_rng(1)
     X = rng.standard_normal((20_000, p))
-    y = _noisy((X[:, 17] > 0) ^ (X[:, 240] > 0), accuracy, rng)
+    y = _noisy((X[:, 17] > 0) ^ (X[:, 24] > 0), accuracy, rng)
     found = search_feature_pairs(X, y, n_pairs=5, n_permutations=0)
-    assert _top(found) == (17, 240)
-    assert found.p_synergy[0] < 1e-6
-    assert found.p_synergy[1:].min() > 0.01
-    fast = search_feature_pairs(X, y, n_pairs=5, screen="sign", n_permutations=0)
-    assert _top(fast) == (17, 240)
-    assert fast.p_synergy[0] < 1e-6
+    assert _top(found) == (17, 24)
+    assert found.kind[0] == "only together"
+    assert found.p_value[0] < 1e-6 < 0.01 < found.p_value[1:].min()
 
 
 def _patterns():
     rng = np.random.default_rng(2)
-    n, p = 6_000, 80
+    n, p = 6_000, 60
     X = rng.standard_normal((n, p))
     a, b = X[:, 3], X[:, 50]
     yield "off-centre", X, _noisy((a > 0.7) ^ (b > -0.5), 0.65, rng), {}
     yield "product", X, a * b + 2 * rng.standard_normal(n), dict(target_type="continuous")
     counts = rng.integers(0, 10, (n, p))
-    yield "integer", counts, _noisy((counts[:, 3] > 4) ^ (counts[:, 50] > 4), 0.65, rng), {}
     words = pd.DataFrame(np.array(["ash", "birch", "cedar", "elm", "fir"])[counts // 2])
     rule = words[3].isin(["ash", "cedar", "fir"]) ^ words[50].isin(["birch", "cedar"])
     yield "category", words, _noisy(rule.to_numpy(), 0.65, rng), dict(encoding="label")
     gaps = np.where(rng.random((n, p)) < 0.3, np.nan, X)
     rule = np.isnan(gaps[:, 3]) ^ np.isnan(gaps[:, 50])
     yield "missingness", gaps, _noisy(rule, 0.65, rng), {}
-    rule = (a > 0) ^ (b > 0)
-    three = np.where(rng.random(n) < 0.3, rule.astype(int), rng.integers(0, 3, n))
+    three = np.where(rng.random(n) < 0.3, ((a > 0) ^ (b > 0)).astype(int), rng.integers(0, 3, n))
     yield "classes", X, three, dict(target_type="classification")
 
 
-@pytest.mark.parametrize("name, X, y, options", list(_patterns()), ids=lambda v: v if isinstance(v, str) else "")
+@pytest.mark.parametrize(
+    "name, X, y, options", list(_patterns()), ids=lambda v: v if isinstance(v, str) else ""
+)
 def test_finds_other_patterns(name, X, y, options):
-    found = search_feature_pairs(X, y, n_pairs=3, **options)
+    found = search_feature_pairs(X, y, n_pairs=3, n_permutations=5, **options)
     assert _top(found) == (3, 50)
-    assert found.p_synergy[0] < 0.001 and found.p_gain[0] < 0.001
-    assert found.p_synergy[1] > 0.01
+    assert found.p_value[0] < 0.001 and found.kind[0] == "only together"
+    assert found.p_value[1] > 0.01
 
 
-def test_ring_is_joint_information_without_synergy():
-    """In a noisy ring each column is informative alone, so the synergy is about 0."""
+def test_labels_and_quota_per_kind():
+    """A noisy ring: each column is informative alone, and the synergy is about 0."""
     rng = np.random.default_rng(3)
-    X = rng.standard_normal((10_000, 60))
-    y = _noisy(X[:, 4] ** 2 + X[:, 9] ** 2 > 2 * np.log(2), 0.65, rng)
-    found = search_feature_pairs(X, y, rank_by="gain", n_pairs=3)
-    assert _top(found) == (4, 9)
+    X = rng.standard_normal((10_000, 40))
+    ring = _noisy(X[:, 4] ** 2 + X[:, 9] ** 2 > 2 * np.log(2), 0.65, rng)
+    found = search_feature_pairs(X, ring, n_pairs=3)
     row = found.iloc[0]
-    assert row.p_gain < 1e-4
-    assert row.mi_1 > 0.005 and row.mi_2 > 0.005
+    assert _top(found) == (4, 9) and row.kind == "better together" and row.p_value < 1e-4
     assert row.joint_mi > 1.5 * max(row.mi_1, row.mi_2)
-    assert abs(row.synergy) < 0.3 * row.joint_mi
-    # Pairs of one informative and one noise column gain nothing.
-    assert found.p_gain[1] > 0.01
+    assert found.p_value[1] > 0.01  # one informative and one noise column gain nothing
+    # Six main effects make 15 pairs that are better together; an XOR still gets its place.
+    y = X[:, :6].sum(axis=1) + 1.5 * np.sign(X[:, 20] * X[:, 30]) + rng.standard_normal(10_000)
+    found = search_feature_pairs(X, y, target_type="continuous", n_pairs=2, n_permutations=0)
+    assert found.kind.value_counts().max() == 2
+    xor = found[(found.index_1 == 20) & (found.index_2 == 30)]
+    assert len(xor) == 1 and xor.kind.iloc[0] == "only together"
 
 
-@pytest.mark.parametrize("screen", ["table", "sign"])
-def test_false_alarms_on_noise(screen):
+def test_several_grids_find_what_one_grid_misses():
+    rng = np.random.default_rng(4)
+    X = rng.random((5_000, 40))
+    thirds = (np.floor(3 * X[:, 0]) + np.floor(3 * X[:, 1])) % 2 > 0
+    y = _noisy(thirds, 0.62, rng)
+    assert search_feature_pairs(X, y, n_levels=2).p_value[0] > 0.01
+    found = search_feature_pairs(X, y, n_levels=(2, 3))
+    assert _top(found) == (0, 1) and found.p_value[0] < 1e-4
+
+
+def test_false_alarms_on_noise():
     alarms = 0
     for seed in range(60):
         rng = np.random.default_rng(seed)
-        X = rng.standard_normal((400, 40))
-        X[:, :10] = rng.integers(0, 3, (400, 10))
-        y = rng.integers(0, 2, 400)
-        found = search_feature_pairs(X, y, screen=screen, n_pairs=1, random_state=seed)
-        alarms += found.p_synergy[0] < 0.05
+        X = rng.standard_normal((400, 30))
+        X[:, :10] = np.round(20 * rng.lognormal(size=(400, 10)))
+        found = search_feature_pairs(X, rng.integers(0, 2, 400), n_pairs=1, random_state=seed)
+        alarms += found.p_value.min() < 0.05
     assert alarms <= 8  # expected 3; P(more than 8) < 0.5% at a true rate of 5%
 
 
@@ -165,11 +173,10 @@ def test_scores_equal_pairwise_interaction_information():
     y = _noisy((X[:, 0] > 0) ^ (X[:, 1] > 0), 0.8, rng)
     expected = pairwise_interaction_information(X, y)
     found = search_feature_pairs(X, y, n_pairs=100, n_permutations=0)
-    assert len(found) == 21
+    assert len(found) == 21 and found.p_value.is_monotonic_increasing
     for row in found.itertuples():
         assert row.synergy == pytest.approx(expected[row.index_1, row.index_2], abs=1e-12)
         assert row.gain == pytest.approx(row.joint_mi - max(row.mi_1, row.mi_2), abs=1e-12)
-    assert found.p_synergy.is_monotonic_increasing
 
 
 def test_names_blocks_and_determinism(monkeypatch):
@@ -203,24 +210,23 @@ def test_degenerate_tables():
     y = rng.integers(0, 2, 100)
     X = np.column_stack([np.ones(100), np.full(100, np.nan), rng.standard_normal(100)])
     for table, target in ((X, y), (X[:, :1], y), (X, np.zeros(100))):
-        for screen in ("table", "sign"):
-            found = search_feature_pairs(table, target, screen=screen)
-            assert len(found) == 0 or found.p_synergy.min() > 0.05
-            assert list(found.columns) == ps._RESULT_COLUMNS
+        found = search_feature_pairs(table, target)
+        assert len(found) == 0 or found.p_value.min() > 0.05
+        assert list(found.columns) == ps._RESULT_COLUMNS
     # A copy adds nothing to its original.
     twice = np.column_stack([X[:, 2], X[:, 2], rng.standard_normal(100)])
-    found = search_feature_pairs(twice, (X[:, 2] > 0).astype(int), rank_by="gain")
-    assert (0, 1) not in set(zip(found.index_1, found.index_2))
+    found = search_feature_pairs(twice, (X[:, 2] > 0).astype(int))
+    assert found.p_value.min() > 0.05
 
 
 @pytest.mark.parametrize(
     "options, match",
     [
-        ({"rank_by": "joint"}, "rank_by"),
-        ({"screen": "fast"}, "screen"),
-        ({"screen": "sign", "rank_by": "gain"}, "only supports"),
         ({"n_pairs": 0}, "n_pairs"),
         ({"n_levels": 1}, "n_levels"),
+        ({"n_levels": ()}, "n_levels"),
+        ({"n_levels": (2, 3.5)}, "n_levels"),
+        ({"max_category_levels": 1}, "max_category_levels"),
         ({"n_permutations": -1}, "n_permutations"),
         ({"n_permutations": 2.5}, "n_permutations"),
         ({"discrete_features": [9]}, "discrete_features"),

@@ -7,6 +7,7 @@ multiplications. The best pairs are then scored with the package's full estimato
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING, Callable, Iterable, Iterator
 
 import numpy as np
@@ -35,15 +36,19 @@ if TYPE_CHECKING:
 #: categorical columns with more keep the most frequent ones and pool the rest. Default of
 #: the argument ``max_category_levels``.
 MAX_CATEGORY_LEVELS = 8
+#: Default grids of the screen.
+DEFAULT_LEVELS = (2, 3, 5)
 #: One-hot columns per block and rows per chunk; they bound the memory of the screen.
 _BLOCK_LEVELS = 1024
 _CHUNK_ROWS = 16384
 #: Count tables held at a time while permutations are screened (4 MB each).
 _MAX_TABLES = 64
 
+#: The two statistics of the screen, and the labels of pairs that are mostly of that kind.
+KINDS = {"synergy": "only together", "gain": "better together"}
 _RESULT_COLUMNS = [
-    "feature_1", "feature_2", "index_1", "index_2",
-    "synergy", "gain", "joint_mi", "mi_1", "mi_2", "p_synergy", "p_gain",
+    "feature_1", "feature_2", "index_1", "index_2", "kind", "p_value",
+    "joint_mi", "mi_1", "mi_2", "synergy", "gain",
 ]  # fmt: skip
 
 
@@ -73,15 +78,6 @@ def _coarse_codes(
         codes[~missing] = inverse
         codes[missing] = inverse.max() + 1
     return np.unique(codes, return_inverse=True)[1].reshape(-1)
-
-
-def _half_codes(column: np.ndarray) -> np.ndarray:
-    """0 for the lower and 1 for the upper half of *column*, NaN where it is missing."""
-    out = np.full(column.size, np.nan, dtype=np.float32)
-    observed = ~np.isnan(column)
-    if observed.any():
-        out[observed] = equal_frequency_codes(column[observed], 2)
-    return out
 
 
 def _coarse_matrix(
@@ -147,12 +143,35 @@ def _class_tables(
 # ---------------------------------------------------------------------------
 
 
-def _chi2_to_z(statistic: np.ndarray, df: np.ndarray) -> np.ndarray:
-    """Normal score of chi-square statistics (Wilson-Hilferty); ``-inf`` without any df."""
-    safe = np.maximum(df, 1)
-    spread = 2.0 / (9.0 * safe)
-    z = (np.cbrt(np.maximum(statistic, 0.0) / safe) - (1.0 - spread)) / np.sqrt(spread)
-    return np.where(df > 0, z, -np.inf)
+#: Largest chi-square statistic with a tabulated tail; beyond it the tail falls by
+#: 1/2 per unit.
+_MAX_STATISTIC = 1200.0
+
+
+@lru_cache(maxsize=1024)
+def _tail_table(df: int) -> tuple[np.ndarray, np.ndarray]:
+    from scipy.special import gammaincc
+
+    x = np.concatenate([np.linspace(0.0, 60.0, 1201), np.linspace(60.5, _MAX_STATISTIC, 2280)])
+    return x, -np.log(np.maximum(gammaincc(df / 2.0, x / 2.0), 1e-300))
+
+
+def _evidence(statistic: np.ndarray, df: np.ndarray) -> np.ndarray:
+    """``-log`` of the chi-square p-value, element by element; ``-inf`` without any df.
+
+    Read from a table per number of degrees of freedom (error below 0.001), because
+    millions of values are needed. Evidence makes grids and columns with different numbers
+    of levels comparable.
+    """
+    statistic, df = np.broadcast_arrays(statistic, df)
+    out = np.full(statistic.shape, -np.inf)
+    for value in np.unique(df):
+        if value > 0:
+            where = df == value
+            x = statistic[where]
+            out[where] = np.interp(x, *_tail_table(int(value)))
+            out[where] += np.maximum(x - _MAX_STATISTIC, 0.0) / 2.0
+    return out
 
 
 class _TableScreen:
@@ -165,11 +184,9 @@ class _TableScreen:
     * gain, ``2n (I(a,b;y) - max(I(a;y), I(b;y)))``: what the weaker column adds to the
       stronger one, with ``ka (kb-1)(c-1)`` degrees of freedom.
 
-    Only occupied cells of the ``a x b`` table count. Both become normal scores, which
-    makes pairs with different numbers of levels comparable.
+    Only occupied cells of the ``a x b`` table count. Both are turned into evidence, see
+    :func:`_evidence`.
     """
-
-    statistics = ("synergy", "gain")
 
     def __init__(self, codes, levels, target, n_classes):
         self.codes, self.levels, self.n_classes = codes, levels, n_classes
@@ -230,115 +247,52 @@ class _TableScreen:
         # Adding b to a frees occupied - ka cells, adding a to b occupied - kb.
         gain_a, gain_b = joint - mi_b, joint - mi_a
         gain = np.minimum(
-            _chi2_to_z(2.0 * gain_a, (occupied - kb) * free),
-            _chi2_to_z(2.0 * gain_b, (occupied - ka) * free),
+            _evidence(2.0 * gain_a, (occupied - kb) * free),
+            _evidence(2.0 * gain_b, (occupied - ka) * free),
         )
-        synergy = _chi2_to_z(2.0 * (joint - mi_a - mi_b), (occupied - ka - kb + 1) * free)
+        synergy = _evidence(2.0 * (joint - mi_a - mi_b), (occupied - ka - kb + 1) * free)
         return {"synergy": synergy, "gain": gain}
 
 
-class _SignScreen:
-    """Scores of all pairs from products of two-level columns.
-
-    Every column becomes a standardised two-level variable (missing entries 0). The
-    score of a pair is the correlation of the product ``a * b`` with the target, for
-    which one matrix product per target dimension is enough. It only sees patterns
-    that a split of each column into a lower and an upper half shows.
-    """
-
-    statistics = ("synergy",)
-
-    def __init__(self, features, n_classes, ordered):
-        self.n_classes, self.ordered = n_classes, ordered
-        self.signs = np.zeros(features.shape, dtype=np.float32)
-        for j in range(features.shape[1]):
-            upper = _half_codes(features[:, j])
-            observed = ~np.isnan(upper)
-            if observed.any() and np.ptp(upper[observed]) > 0:
-                values = upper[observed]
-                self.signs[observed, j] = (values - values.mean()) / values.std()
-        self.blocks = _blocks(np.ones(features.shape[1], dtype=np.int64), _BLOCK_LEVELS)
-
-    def _target_columns(self, target: np.ndarray) -> np.ndarray:
-        """Orthonormal contrasts of the target, scaled to unit variance."""
-        if self.ordered:
-            columns = target[:, None].astype(np.float64)
-        else:
-            columns = (target[:, None] == np.arange(self.n_classes)).astype(np.float64)
-        columns = columns - columns.mean(axis=0)
-        u, s, _ = np.linalg.svd(columns, full_matrices=False)
-        return (u[:, s > 1e-9 * s[0]]).astype(np.float32)
-
-    def scan(self, targets: np.ndarray, progress) -> Iterator[tuple]:
-        for t, target in enumerate(targets):
-            columns = self._target_columns(target)
-            for i, block_i in enumerate(self.blocks):
-                for block_j in self.blocks[i:]:
-                    a, b = self.signs[:, block_i], self.signs[:, block_j]
-                    statistic = np.zeros((a.shape[1], b.shape[1]))
-                    for weight in columns.T:
-                        product = np.zeros(statistic.shape, dtype=np.float32)
-                        for start in range(0, a.shape[0], _CHUNK_ROWS):
-                            rows = slice(start, start + _CHUNK_ROWS)
-                            product += (a[rows] * weight[rows, None]).T @ b[rows]
-                        statistic += product.astype(np.float64) ** 2
-                    z = _chi2_to_z(statistic, np.full(1, columns.shape[1]))
-                    same = block_i is block_j
-                    yield t, block_i.start, block_j.start, same, {"synergy": z}
-                    progress(1.0 / len(targets))
-
-
-def _log_tail(z: np.ndarray) -> np.ndarray:
-    """``-log P(Z > z)`` for a standard normal ``Z``, accurate far into the tail."""
-    from scipy.special import log_ndtr
-
-    return -log_ndtr(-np.asarray(z, dtype=np.float64))
-
-
-def _familywise_p(z: np.ndarray, maxima: np.ndarray, n_pairs: int) -> np.ndarray:
-    """P-values that account for the search over all pairs.
+def _familywise_p(evidence: np.ndarray, maxima: np.ndarray, n_tests: int) -> np.ndarray:
+    """P-values that account for all tests of the search.
 
     The largest of ``m`` independent ``-log(p)`` values follows a Gumbel distribution
     with location ``log(m)`` and scale 1. Location and scale are fitted to the
     *maxima* of the permuted targets; the scale is never set below 1.
     """
-    location, scale = np.log(max(n_pairs, 1)), 1.0
+    location, scale = np.log(max(n_tests, 1)), 1.0
     if len(maxima):
-        largest = _log_tail(maxima)
         if len(maxima) > 1:
-            scale = max(1.0, float(np.std(largest, ddof=1)) * np.sqrt(6.0) / np.pi)
-        location = float(np.mean(largest)) - np.euler_gamma * scale
+            scale = max(1.0, float(np.std(maxima, ddof=1)) * np.sqrt(6.0) / np.pi)
+        location = float(np.mean(maxima)) - np.euler_gamma * scale
     with np.errstate(over="ignore"):
-        return -np.expm1(-np.exp(-(_log_tail(z) - location) / scale))
+        return -np.expm1(-np.exp(-(evidence - location) / scale))
 
 
-def _run_screen(screen, targets, rank_by, n_pairs, verbose):
-    """Best pairs for the first target and the largest scores of every other one."""
-    maxima = {name: np.full(len(targets), -np.inf) for name in screen.statistics}
-    best = {name: np.empty(0) for name in ("i", "j", *screen.statistics)}
-    n_blocks = len(screen.blocks)
-    total = n_blocks * (n_blocks + 1) // 2
-    with tqdm(total=total, disable=not verbose, leave=True) as bar:
-        for t, start_i, start_j, same, scores in screen.scan(targets, bar.update):
+def _best_pairs(screen, targets, n_pairs, progress) -> tuple[set[tuple[int, int]], np.ndarray]:
+    """Candidates for the first target and the largest score of every other one.
+
+    The candidates are the *n_pairs* best pairs of each statistic; the largest score is
+    taken over all pairs and both statistics.
+    """
+    maxima = np.full(len(targets), -np.inf)
+    best = {name: [] for name in KINDS}
+    for t, start_i, start_j, same, scores in screen.scan(targets, progress):
+        for name, z in scores.items():
             if same:
-                keep = np.triu(np.ones(scores["synergy"].shape, dtype=bool), 1)
-                scores = {name: np.where(keep, s, -np.inf) for name, s in scores.items()}
+                z = np.where(np.triu(np.ones(z.shape, dtype=bool), 1), z, -np.inf)
             if t > 0:
-                for name, s in scores.items():
-                    maxima[name][t] = max(maxima[name][t], s.max())
+                maxima[t] = max(maxima[t], z.max())
                 continue
-            ranked = scores[rank_by].reshape(-1)
-            top = np.arange(ranked.size)
-            if ranked.size > n_pairs:
-                top = np.argpartition(-ranked, n_pairs - 1)[:n_pairs]
-            top = top[np.isfinite(ranked[top])]
-            i, j = np.unravel_index(top, scores[rank_by].shape)
-            found = {"i": i + start_i, "j": j + start_j}
-            found.update({name: s.reshape(-1)[top] for name, s in scores.items()})
-            merged = {name: np.concatenate([best[name], found[name]]) for name in best}
-            order = np.lexsort((merged["j"], merged["i"], -merged[rank_by]))[:n_pairs]
-            best = {name: values[order] for name, values in merged.items()}
-    return best, {name: values[1:] for name, values in maxima.items()}
+            flat = z.reshape(-1)
+            top = np.arange(flat.size)
+            if flat.size > n_pairs:
+                top = np.argpartition(-flat, n_pairs - 1)[:n_pairs]
+            i, j = np.unravel_index(top[np.isfinite(flat[top])], z.shape)
+            found = zip(z[i, j].tolist(), (i + start_i).tolist(), (j + start_j).tolist())
+            best[name] = sorted([*best[name], *found], key=lambda f: (-f[0], f[1:]))[:n_pairs]
+    return {(i, j) for found in best.values() for _, i, j in found}, maxima[1:]
 
 
 def _score_pairs(
@@ -374,9 +328,7 @@ def search_feature_pairs(
     *,
     target_type: str | None = None,
     n_pairs: int = 20,
-    rank_by: str = "synergy",
-    screen: str = "table",
-    n_levels: int = 4,
+    n_levels: int | Iterable[int] = DEFAULT_LEVELS,
     n_permutations: int = 20,
     max_category_levels: int = MAX_CATEGORY_LEVELS,
     sample: float = 1.0,
@@ -389,13 +341,18 @@ def search_feature_pairs(
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
     refine_alpha: float = DEFAULT_REFINE_ALPHA,
 ) -> pd.DataFrame:
-    """Search all feature pairs for information that only the pair carries.
+    """Search all pairs of columns for pairs that say more together than alone.
 
-    Every pair is screened on a coarse table (*n_levels* quantile bins per column,
-    missing values as a level of their own), the best *n_pairs* are scored with the
-    full estimator, and permutations of the target give p-values that account for
-    the number of pairs searched. Finds patterns such as XOR, in which neither
-    column is informative alone, in thousands of columns.
+    Every pair is screened on coarse grids (quantile bins per column, missing values as
+    a level of their own), without assuming a shape. Two questions are asked of each
+    pair and each grid:
+
+    * Does the pair say more than both columns added up (synergy, as in XOR)?
+    * Does it say more than the better column alone (gain)?
+
+    The best pairs are then scored with the full estimator. Permutations of the target
+    repeat the whole search and give p-values for all pairs, grids and questions
+    together.
 
     Parameters
     ----------
@@ -403,30 +360,19 @@ def search_feature_pairs(
         As in :func:`pymutualinfo.select_features_by_mutual_information`. A
         continuous target is binned like the features.
     n_pairs : int, optional
-        Number of pairs to return.
-    rank_by : {{"synergy", "gain"}}, optional
-        ``"synergy"`` looks for ``I(X1, X2; Y) > I(X1; Y) + I(X2; Y)``, as in XOR.
-        ``"gain"`` looks for ``I(X1, X2; Y) > max(I(X1; Y), I(X2; Y))``: both columns
-        are needed, also when each is informative alone and the synergy is small,
-        as in a noisy ring. It also reports pairs of independent main effects.
-    screen : {{"table", "sign"}}, optional
-        ``"sign"`` splits every column in two and correlates products of pairs with the
-        target. It is many times faster, for tables with tens of thousands of columns,
-        but only sees patterns that such a split shows, ignores missing values and
-        supports only ``rank_by="synergy"``.
-    n_levels : int, optional
-        Quantile bins per column in the ``"table"`` screen. More bins resolve finer
-        patterns but weaken the evidence for coarse ones.
-    max_category_levels : int, optional
-        Columns with at most this many distinct values keep them in the ``"table"``
-        screen; categorical columns with more keep the most frequent ones and pool the
-        rest in one level.
+        Largest number of pairs to return of each ``kind``.
+    n_levels : int or several, optional
+        Quantile bins per column of the grids. More grids and finer ones see more
+        shapes, take longer, and need stronger evidence for each pair.
     n_permutations : int, optional
         Permutations of the target for the p-values. Each costs one more screen. With 0
-        the p-values come from the chi-square approximation and the number of pairs.
+        the p-values come from the chi-square approximation and the number of tests.
+    max_category_levels : int, optional
+        Columns with at most this many distinct values keep them in the screen;
+        categorical columns with more keep the most frequent ones and pool the rest.
     random_state : int, Generator, RandomState or None, optional
         Seed for ``sample`` and the permutations. With ``None`` the permutations use a
-        fixed seed, like the package's bias corrections.
+        fixed seed.
     verbose : bool, optional
         Display a progress bar.
     binning, n_bins, bias_correction, discrete_features, refine_alpha : optional
@@ -437,20 +383,25 @@ def search_feature_pairs(
     Returns
     -------
     pandas.DataFrame
-        One row per pair, strongest evidence first: ``feature_1`` and ``feature_2``
-        (column names, or positions for an array), their positions ``index_1`` and
-        ``index_2``, then in nats ``synergy``, ``gain``, ``joint_mi``, ``mi_1`` and
-        ``mi_2``, and the family-wise p-values ``p_synergy`` and ``p_gain`` of the screen
-        (``p_gain`` is NaN for ``screen="sign"``).
+        One row per pair, strongest evidence first:
+
+        * ``feature_1``, ``feature_2``: column names, or positions for an array;
+          ``index_1``, ``index_2``: positions.
+        * ``kind``: ``"only together"`` if more than half of the joint MI is synergy, that is
+          information that neither column has alone, else ``"better together"``. Two
+          independent main effects are of the second kind too.
+        * ``p_value``: probability of evidence this strong for any pair if the target
+          were unrelated to all columns.
+        * ``joint_mi``, ``mi_1``, ``mi_2``: MI of the pair and of each column with the
+          target, in nats; ``synergy`` is ``joint_mi - mi_1 - mi_2`` and ``gain`` is
+          ``joint_mi - max(mi_1, mi_2)``.
     """
-    if rank_by not in {"synergy", "gain"}:
-        raise ValueError("rank_by must be 'synergy' or 'gain'")
-    if screen not in {"table", "sign"}:
-        raise ValueError("screen must be 'table' or 'sign'")
-    if screen == "sign" and rank_by == "gain":
-        raise ValueError("screen='sign' only supports rank_by='synergy'")
+    grids = np.atleast_1d(np.asarray(n_levels))
+    if grids.ndim != 1 or grids.size == 0 or grids.dtype.kind not in "iu" or grids.min() < 2:
+        raise ValueError("n_levels must be an integer >= 2 or several of them")
+    grids = sorted({int(k) for k in grids})
     for name, value, low in (
-        ("n_pairs", n_pairs, 1), ("n_levels", n_levels, 2), ("n_permutations", n_permutations, 0),
+        ("n_pairs", n_pairs, 1), ("n_permutations", n_permutations, 0),
         ("max_category_levels", max_category_levels, 2),
     ):  # fmt: skip
         if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < low:
@@ -468,35 +419,60 @@ def search_feature_pairs(
         random_state=random_state,
         encoding=encoding,
     )
-    n_features = matrix.shape[1]
-    categorical = _discrete_mask(features, discrete_features, encoding)
-    continuous = target_type in _CONTINUOUS_TARGET_TYPES
-    if continuous:
-        coarse_target = _coarse_codes(flat_target, n_levels, keep=max_category_levels)
-    else:
-        coarse_target = _encode_target(flat_target, target_type).astype(np.int64)
-    n_classes = int(coarse_target.max()) + 1
-    if n_features < 2 or n_classes < 2:
+    n, n_features = matrix.shape
+    target_codes = _encode_target(flat_target, target_type, bin_kwargs)
+    if n_features < 2 or target_codes.max() == 0:
         return pd.DataFrame({name: [] for name in _RESULT_COLUMNS})
+    categorical = _discrete_mask(features, discrete_features, encoding)
 
-    if screen == "sign" and continuous:
-        from scipy.stats import rankdata
+    def make_screen(columns, k: int) -> tuple[_TableScreen, np.ndarray]:
+        """Screen of some columns with *k* bins, and the target's codes."""
+        if target_type in _CONTINUOUS_TARGET_TYPES:
+            coarse = _coarse_codes(flat_target, k, keep=max_category_levels)
+        else:
+            coarse = target_codes.astype(np.int64)
+        codes, levels = _coarse_matrix(
+            matrix[:, columns], categorical[columns], k, max_category_levels
+        )
+        return _TableScreen(codes, levels, coarse, int(coarse.max()) + 1), coarse
 
-        coarse_target = rankdata(flat_target)
     if isinstance(random_state, (np.random.Generator, np.random.RandomState)):
         permute = random_state.permutation
     else:
         permute = np.random.default_rng(0 if random_state is None else random_state).permutation
-    targets = np.stack([coarse_target] + [permute(coarse_target) for _ in range(n_permutations)])
-    if screen == "table":
-        codes, levels = _coarse_matrix(matrix, categorical, n_levels, max_category_levels)
-        scan = _TableScreen(codes, levels, coarse_target, n_classes)
-    else:
-        scan = _SignScreen(matrix, n_classes, ordered=continuous)
-    best, maxima = _run_screen(scan, targets, rank_by, n_pairs, bool(verbose))
+    # The same permutations for every grid: the maxima below run over the grids too.
+    orders = np.stack([np.arange(n)] + [permute(n) for _ in range(n_permutations)])
+    candidates: set[tuple[int, int]] = set()
+    maxima = np.full(n_permutations, -np.inf)
+    with tqdm(total=len(grids), disable=not verbose, leave=True) as bar:
+        for k in grids:
+            screen, coarse = make_screen(slice(None), k)
+            share = 1.0 / (len(screen.blocks) * (len(screen.blocks) + 1) // 2)
+            found, largest = _best_pairs(
+                screen, coarse[orders], n_pairs, lambda part: bar.update(part * share)
+            )
+            candidates |= found
+            maxima = np.maximum(maxima, largest)
 
-    pairs = [(int(i), int(j)) for i, j in zip(best["i"], best["j"])]
-    target_codes = _encode_target(flat_target, target_type, bin_kwargs)
+    # Both statistics of every candidate on every grid.
+    pairs = sorted(candidates)
+    if not pairs:
+        return pd.DataFrame({name: [] for name in _RESULT_COLUMNS})
+    used = sorted({k for pair in pairs for k in pair})
+    first, second = np.searchsorted(used, np.array(pairs)).T
+    evidence = {name: np.full(len(pairs), -np.inf) for name in KINDS}
+    for k in grids:
+        screen, coarse = make_screen(used, k)
+        full = {name: np.empty((len(used), len(used))) for name in KINDS}
+        for _, i, j, _, scores in screen.scan(coarse[None], lambda part: None):
+            for name, z in scores.items():
+                full[name][i : i + z.shape[0], j : j + z.shape[1]] = z
+        for name in KINDS:
+            evidence[name] = np.maximum(evidence[name], full[name][first, second])
+    strongest = np.maximum(evidence["synergy"], evidence["gain"])
+    n_tests = len(KINDS) * len(grids) * n_features * (n_features - 1) // 2
+    p_value = _familywise_p(strongest, maxima, n_tests)
+
     used = sorted({k for pair in pairs for k in pair})
     subset = features.iloc[:, used] if names is not None else features[:, used]
     explicit = discrete_features is not None and not isinstance(discrete_features, str)
@@ -504,28 +480,27 @@ def search_feature_pairs(
         matrix[:, used], subset, categorical[used] if explicit else discrete_features,
         encoding, bin_kwargs, target_codes, alpha,
     )  # fmt: skip
-    views = dict(zip(used, views))
-    single, joint = _score_pairs(matrix, target_codes, pairs, views, correction)
-    first, second = np.array(pairs, dtype=np.int64).reshape(-1, 2).T
-    mi_1 = np.array([single[i] for i in first])
-    mi_2 = np.array([single[j] for j in second])
+    single, joint = _score_pairs(matrix, target_codes, pairs, dict(zip(used, views)), correction)
+    first, second = np.array(pairs, dtype=np.int64).T
     joint = np.array(joint)
-    n_searched = n_features * (n_features - 1) // 2
-    p_values = {
-        name: _familywise_p(best[name], maxima[name], n_searched) for name in scan.statistics
-    }
-    return pd.DataFrame(
+    mi_1, mi_2 = (np.array([single[i] for i in side]) for side in (first, second))
+    synergy = joint - mi_1 - mi_2
+    # More than half of what the pair says is in neither column.
+    kind = np.where(synergy > 0.5 * joint, *KINDS.values())
+    found = pd.DataFrame(
         {
             "feature_1": first if names is None else [names[i] for i in first],
             "feature_2": second if names is None else [names[j] for j in second],
             "index_1": first,
             "index_2": second,
-            "synergy": joint - mi_1 - mi_2,
-            "gain": joint - np.maximum(mi_1, mi_2),
+            "kind": kind,
+            "p_value": p_value,
             "joint_mi": joint,
             "mi_1": mi_1,
             "mi_2": mi_2,
-            "p_synergy": p_values["synergy"],
-            "p_gain": p_values.get("gain", np.full(len(pairs), np.nan)),
+            "synergy": synergy,
+            "gain": joint - np.maximum(mi_1, mi_2),
         }
     )
+    found = found.iloc[np.lexsort((second, first, -strongest))]
+    return found.groupby("kind").head(n_pairs).reset_index(drop=True)
