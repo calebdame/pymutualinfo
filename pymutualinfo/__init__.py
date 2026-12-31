@@ -15,6 +15,7 @@ from .feature_selection import (
     select_features_by_jmi,
     pairwise_interaction_information,
 )
+from .pair_search import search_feature_pairs
 
 try:
     __version__ = _version("pymutualinfo")
@@ -43,6 +44,7 @@ __all__ = [
     "select_features_by_cmim",
     "select_features_by_jmi",
     "pairwise_interaction_information",
+    "search_feature_pairs",
     "FastMISelector",
     "MRMRSelector",
     "CMIMSelector",

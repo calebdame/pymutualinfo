@@ -1,0 +1,169 @@
+screen,criterion,kind,target,n,p,permutations,alarm_05,alarm_01,runs
+sign,synergy,mixed,binary,300,200,0,0.01,0.005,200
+sign,synergy,mixed,binary,300,200,20,0.025,0.005,200
+sign,synergy,mixed,binary,2000,200,0,0.01,0.0,200
+sign,synergy,mixed,binary,2000,200,20,0.015,0.0,200
+sign,synergy,mixed,binary,20000,100,0,0.02,0.0,50
+sign,synergy,mixed,binary,20000,100,20,0.02,0.0,50
+sign,synergy,mixed,continuous,300,200,0,0.0,0.0,200
+sign,synergy,mixed,continuous,300,200,20,0.01,0.0,200
+sign,synergy,mixed,continuous,2000,200,0,0.01,0.0,200
+sign,synergy,mixed,continuous,2000,200,20,0.03,0.01,200
+sign,synergy,mixed,continuous,20000,100,0,0.0,0.0,50
+sign,synergy,mixed,continuous,20000,100,20,0.08,0.0,50
+sign,synergy,noise,binary,300,200,0,0.005,0.0,200
+sign,synergy,noise,binary,300,200,20,0.03,0.0,200
+sign,synergy,noise,binary,2000,200,0,0.02,0.0,200
+sign,synergy,noise,binary,2000,200,20,0.03,0.01,200
+sign,synergy,noise,binary,20000,100,0,0.06,0.0,50
+sign,synergy,noise,binary,20000,100,20,0.06,0.0,50
+sign,synergy,noise,continuous,300,200,0,0.005,0.005,200
+sign,synergy,noise,continuous,300,200,20,0.03,0.005,200
+sign,synergy,noise,continuous,2000,200,0,0.005,0.005,200
+sign,synergy,noise,continuous,2000,200,20,0.015,0.005,200
+sign,synergy,noise,continuous,20000,100,0,0.0,0.0,50
+sign,synergy,noise,continuous,20000,100,20,0.0,0.0,50
+table,gain,correlated,4 classes,300,200,0,0.075,0.02,200
+table,gain,correlated,4 classes,300,200,20,0.05,0.015,200
+table,gain,correlated,4 classes,2000,200,0,0.0,0.0,200
+table,gain,correlated,4 classes,2000,200,20,0.005,0.0,200
+table,gain,correlated,4 classes,20000,100,0,0.0,0.0,50
+table,gain,correlated,4 classes,20000,100,20,0.02,0.0,50
+table,gain,correlated,binary,300,200,0,0.03,0.005,200
+table,gain,correlated,binary,300,200,20,0.04,0.01,200
+table,gain,correlated,binary,2000,200,0,0.0,0.0,200
+table,gain,correlated,binary,2000,200,20,0.04,0.0,200
+table,gain,correlated,binary,20000,100,0,0.04,0.0,50
+table,gain,correlated,binary,20000,100,20,0.06,0.04,50
+table,gain,correlated,continuous,300,200,0,0.05,0.01,200
+table,gain,correlated,continuous,300,200,20,0.03,0.01,200
+table,gain,correlated,continuous,2000,200,0,0.01,0.0,200
+table,gain,correlated,continuous,2000,200,20,0.03,0.01,200
+table,gain,correlated,continuous,20000,100,0,0.0,0.0,50
+table,gain,correlated,continuous,20000,100,20,0.02,0.0,50
+table,gain,main effects,4 classes,300,200,0,0.065,0.02,200
+table,gain,main effects,4 classes,300,200,20,0.045,0.015,200
+table,gain,main effects,4 classes,2000,200,0,0.025,0.0,200
+table,gain,main effects,4 classes,2000,200,20,0.055,0.02,200
+table,gain,main effects,4 classes,20000,100,0,0.0,0.0,50
+table,gain,main effects,4 classes,20000,100,20,0.02,0.0,50
+table,gain,main effects,binary,300,200,0,0.02,0.0,200
+table,gain,main effects,binary,300,200,20,0.04,0.0,200
+table,gain,main effects,binary,2000,200,0,0.015,0.005,200
+table,gain,main effects,binary,2000,200,20,0.05,0.01,200
+table,gain,main effects,binary,20000,100,0,0.0,0.0,50
+table,gain,main effects,binary,20000,100,20,0.02,0.0,50
+table,gain,main effects,continuous,300,200,0,0.07,0.015,200
+table,gain,main effects,continuous,300,200,20,0.035,0.005,200
+table,gain,main effects,continuous,2000,200,0,0.01,0.0,200
+table,gain,main effects,continuous,2000,200,20,0.045,0.01,200
+table,gain,main effects,continuous,20000,100,0,0.02,0.0,50
+table,gain,main effects,continuous,20000,100,20,0.06,0.02,50
+table,gain,mixed,4 classes,300,200,0,0.075,0.025,200
+table,gain,mixed,4 classes,300,200,20,0.045,0.005,200
+table,gain,mixed,4 classes,2000,200,0,0.025,0.015,200
+table,gain,mixed,4 classes,2000,200,20,0.06,0.015,200
+table,gain,mixed,4 classes,20000,100,0,0.0,0.0,50
+table,gain,mixed,4 classes,20000,100,20,0.02,0.0,50
+table,gain,mixed,binary,300,200,0,0.045,0.005,200
+table,gain,mixed,binary,300,200,20,0.045,0.005,200
+table,gain,mixed,binary,2000,200,0,0.0,0.0,200
+table,gain,mixed,binary,2000,200,20,0.05,0.0,200
+table,gain,mixed,binary,20000,100,0,0.0,0.0,50
+table,gain,mixed,binary,20000,100,20,0.0,0.0,50
+table,gain,mixed,continuous,300,200,0,0.115,0.015,200
+table,gain,mixed,continuous,300,200,20,0.03,0.005,200
+table,gain,mixed,continuous,2000,200,0,0.03,0.005,200
+table,gain,mixed,continuous,2000,200,20,0.05,0.005,200
+table,gain,mixed,continuous,20000,100,0,0.02,0.0,50
+table,gain,mixed,continuous,20000,100,20,0.04,0.02,50
+table,gain,noise,4 classes,300,200,0,0.04,0.005,200
+table,gain,noise,4 classes,300,200,20,0.03,0.0,200
+table,gain,noise,4 classes,2000,200,0,0.005,0.0,200
+table,gain,noise,4 classes,2000,200,20,0.05,0.005,200
+table,gain,noise,4 classes,20000,100,0,0.0,0.0,50
+table,gain,noise,4 classes,20000,100,20,0.0,0.0,50
+table,gain,noise,binary,300,200,0,0.02,0.005,200
+table,gain,noise,binary,300,200,20,0.035,0.01,200
+table,gain,noise,binary,2000,200,0,0.005,0.0,200
+table,gain,noise,binary,2000,200,20,0.04,0.005,200
+table,gain,noise,binary,20000,100,0,0.0,0.0,50
+table,gain,noise,binary,20000,100,20,0.02,0.0,50
+table,gain,noise,continuous,300,200,0,0.085,0.015,200
+table,gain,noise,continuous,300,200,20,0.04,0.005,200
+table,gain,noise,continuous,2000,200,0,0.0,0.0,200
+table,gain,noise,continuous,2000,200,20,0.035,0.0,200
+table,gain,noise,continuous,20000,100,0,0.02,0.0,50
+table,gain,noise,continuous,20000,100,20,0.02,0.02,50
+table,synergy,correlated,4 classes,300,200,0,0.35,0.1,200
+table,synergy,correlated,4 classes,300,200,20,0.06,0.01,200
+table,synergy,correlated,4 classes,2000,200,0,0.035,0.005,200
+table,synergy,correlated,4 classes,2000,200,20,0.025,0.0,200
+table,synergy,correlated,4 classes,20000,100,0,0.08,0.0,50
+table,synergy,correlated,4 classes,20000,100,20,0.1,0.02,50
+table,synergy,correlated,binary,300,200,0,0.075,0.03,200
+table,synergy,correlated,binary,300,200,20,0.05,0.02,200
+table,synergy,correlated,binary,2000,200,0,0.04,0.0,200
+table,synergy,correlated,binary,2000,200,20,0.045,0.0,200
+table,synergy,correlated,binary,20000,100,0,0.06,0.04,50
+table,synergy,correlated,binary,20000,100,20,0.06,0.04,50
+table,synergy,correlated,continuous,300,200,0,0.37,0.08,200
+table,synergy,correlated,continuous,300,200,20,0.04,0.0,200
+table,synergy,correlated,continuous,2000,200,0,0.045,0.01,200
+table,synergy,correlated,continuous,2000,200,20,0.04,0.01,200
+table,synergy,correlated,continuous,20000,100,0,0.1,0.02,50
+table,synergy,correlated,continuous,20000,100,20,0.1,0.0,50
+table,synergy,main effects,4 classes,300,200,0,0.34,0.06,200
+table,synergy,main effects,4 classes,300,200,20,0.055,0.01,200
+table,synergy,main effects,4 classes,2000,200,0,0.095,0.025,200
+table,synergy,main effects,4 classes,2000,200,20,0.075,0.02,200
+table,synergy,main effects,4 classes,20000,100,0,0.0,0.0,50
+table,synergy,main effects,4 classes,20000,100,20,0.02,0.0,50
+table,synergy,main effects,binary,300,200,0,0.05,0.015,200
+table,synergy,main effects,binary,300,200,20,0.035,0.0,200
+table,synergy,main effects,binary,2000,200,0,0.03,0.01,200
+table,synergy,main effects,binary,2000,200,20,0.04,0.01,200
+table,synergy,main effects,binary,20000,100,0,0.04,0.0,50
+table,synergy,main effects,binary,20000,100,20,0.04,0.0,50
+table,synergy,main effects,continuous,300,200,0,0.35,0.1,200
+table,synergy,main effects,continuous,300,200,20,0.055,0.005,200
+table,synergy,main effects,continuous,2000,200,0,0.065,0.01,200
+table,synergy,main effects,continuous,2000,200,20,0.055,0.0,200
+table,synergy,main effects,continuous,20000,100,0,0.08,0.02,50
+table,synergy,main effects,continuous,20000,100,20,0.06,0.02,50
+table,synergy,mixed,4 classes,300,200,0,0.405,0.115,200
+table,synergy,mixed,4 classes,300,200,20,0.04,0.01,200
+table,synergy,mixed,4 classes,2000,200,0,0.14,0.04,200
+table,synergy,mixed,4 classes,2000,200,20,0.075,0.01,200
+table,synergy,mixed,4 classes,20000,100,0,0.0,0.0,50
+table,synergy,mixed,4 classes,20000,100,20,0.0,0.0,50
+table,synergy,mixed,binary,300,200,0,0.18,0.04,200
+table,synergy,mixed,binary,300,200,20,0.045,0.005,200
+table,synergy,mixed,binary,2000,200,0,0.04,0.005,200
+table,synergy,mixed,binary,2000,200,20,0.045,0.01,200
+table,synergy,mixed,binary,20000,100,0,0.0,0.0,50
+table,synergy,mixed,binary,20000,100,20,0.0,0.0,50
+table,synergy,mixed,continuous,300,200,0,0.48,0.155,200
+table,synergy,mixed,continuous,300,200,20,0.07,0.01,200
+table,synergy,mixed,continuous,2000,200,0,0.105,0.045,200
+table,synergy,mixed,continuous,2000,200,20,0.06,0.005,200
+table,synergy,mixed,continuous,20000,100,0,0.1,0.04,50
+table,synergy,mixed,continuous,20000,100,20,0.1,0.02,50
+table,synergy,noise,4 classes,300,200,0,0.375,0.085,200
+table,synergy,noise,4 classes,300,200,20,0.055,0.0,200
+table,synergy,noise,4 classes,2000,200,0,0.065,0.01,200
+table,synergy,noise,4 classes,2000,200,20,0.065,0.005,200
+table,synergy,noise,4 classes,20000,100,0,0.02,0.0,50
+table,synergy,noise,4 classes,20000,100,20,0.02,0.0,50
+table,synergy,noise,binary,300,200,0,0.07,0.015,200
+table,synergy,noise,binary,300,200,20,0.055,0.015,200
+table,synergy,noise,binary,2000,200,0,0.045,0.005,200
+table,synergy,noise,binary,2000,200,20,0.045,0.005,200
+table,synergy,noise,binary,20000,100,0,0.02,0.0,50
+table,synergy,noise,binary,20000,100,20,0.02,0.0,50
+table,synergy,noise,continuous,300,200,0,0.41,0.125,200
+table,synergy,noise,continuous,300,200,20,0.04,0.01,200
+table,synergy,noise,continuous,2000,200,0,0.04,0.01,200
+table,synergy,noise,continuous,2000,200,20,0.04,0.005,200
+table,synergy,noise,continuous,20000,100,0,0.04,0.02,50
+table,synergy,noise,continuous,20000,100,20,0.04,0.02,50

@@ -146,3 +146,75 @@ synergy = pairwise_interaction_information(X, y)
 ranking = np.argsort(-np.maximum(relevance, synergy.max(axis=1)))
 ```
 
+This function scores every pair with the full estimator, which takes minutes for a
+thousand columns. For more than about 100 columns, or for p-values, use the search below.
+
+## Searching all pairs
+
+`search_feature_pairs` looks through every pair of columns for information that only the
+pair carries. It handles thousands of columns:
+
+```python
+from pymutualinfo import search_feature_pairs
+
+pairs = search_feature_pairs(X, y, target_type="binary", n_pairs=20)
+```
+
+The result is a pandas DataFrame with one row per pair, strongest evidence first:
+
+| Column | Meaning |
+|---|---|
+| `feature_1`, `feature_2` | Column names, or positions for an array. |
+| `index_1`, `index_2` | Column positions. |
+| `synergy` | `I(X1, X2; Y) - I(X1; Y) - I(X2; Y)`, in nats, as in `pairwise_interaction_information`. |
+| `gain` | `I(X1, X2; Y) - max(I(X1; Y), I(X2; Y))`: what the pair adds to its better column. |
+| `joint_mi`, `mi_1`, `mi_2` | MI of the pair and of each column with the target. |
+| `p_synergy`, `p_gain` | P-values that account for the number of pairs searched. 0.05 means: if no pair were informative in this way, one search in 20 would show a pair this strong. |
+
+How it works:
+
+1. **Screen.** Each column is reduced to `n_levels=4` quantile bins. Missing values get a
+   level of their own, and a value that fills a bin alone (the zero of zero-inflated data)
+   does too. Columns with at most 8 distinct values keep them. Categorical columns
+   (encoded, or listed in `discrete_features`) with more keep the 7 most frequent
+   categories and pool the rest. A continuous target is binned the same way. The joint
+   counts of all pairs come from matrix products of one-hot columns, one per class, as
+   exact integers. Columns are processed in blocks, so the memory for the tables stays
+   within about 300 MB for targets with up to 64 classes.
+2. **Score.** The `n_pairs` pairs with the strongest statistic get the package's full
+   estimator: its bins, integer-column rule and bias correction.
+3. **P-values.** The search is repeated for `n_permutations=20` permutations of the target.
+   The largest statistic of each search, over all pairs, sets the reference (a Gumbel
+   distribution fitted to those maxima). `n_permutations=0` saves that time and uses the
+   chi-square approximation with the number of pairs instead; it gives too many false
+   alarms at a few hundred rows.
+
+**Synergy or gain?** `rank_by="synergy"` (default) finds XOR-like pairs, in which the whole
+is more than the sum of its parts. Some patterns need both columns although each is
+informative alone, and their synergy is about 0. A noisy ring (`X1**2 + X2**2` above a
+threshold) is one. `rank_by="gain"` finds those too, but it also reports every pair of
+independent main effects, because each column of such a pair adds to the other.
+
+**Very wide tables.** `screen="sign"` splits each column at its median and needs a single
+matrix product per search and class contrast, for tables with tens of thousands of columns.
+It sees only patterns that remain visible after that split, so off-centre
+patterns lose most of their strength, and it does not see patterns in missing values or in unordered categories.
+
+Limits:
+
+- Pairs only. A three-way pattern of which no pair shows a trace stays invisible.
+- The screen resolves `n_levels` bins per column. A finer pattern, such as a parity over
+  many narrow stripes, needs more levels and more rows.
+- P-values are for the search as a whole, not for each pair in isolation. They come from
+  the coarse table, so they can be small where the full estimate is noisy.
+- Synergy is measured in nats. Two strong additive effects on the log-odds of a class can
+  produce a small, real synergy without any interaction term in the logistic model.
+
+The approach follows work on gene-gene interactions: BOOST (Wan et al., 2010,
+[arXiv:1001.5130](https://arxiv.org/abs/1001.5130)) screens all pairs with fast contingency
+tables before a full test, and MDFS (Piliszek et al., *The R Journal* 11(1), 2019) ranks
+variables by the information of low-dimensional discretised tuples. The xyz algorithm
+(Thanei, Meinshausen and Shah, *JMLR* 19, 2018) avoids looking at all pairs by hashing; it
+is the direction to take when even one matrix product over all pairs is too expensive.
+The p-values use the maximum statistic of Westfall and Young (*Resampling-Based Multiple
+Testing*, 1993).

@@ -4,6 +4,10 @@
 
 ### Added
 
+- `search_feature_pairs` searches all column pairs for joint information, such as XOR, in
+  tables with thousands of columns. It returns the best pairs with synergy, gain over
+  the better column, joint and single MI, and p-values that account for the number of
+  pairs searched. `screen="sign"` is a faster variant for very wide tables.
 - polars DataFrames and Series are accepted wherever pandas ones are, and give the
   same scores. The selectors read polars column names, and `transform` returns a
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
