@@ -25,7 +25,7 @@ from ._null import ExpectedCounts, refinement_p_value, table_refinement_p_value
 from .binning import NestedBins, SortedColumn
 from ._polars import as_pandas
 from .encoding import encode_frame
-from .utils import discretize, discretize_codes, discretize_with_missing
+from .utils import discretize, discretize_codes
 
 if TYPE_CHECKING:
     import polars as pl
@@ -812,7 +812,8 @@ class _Ranker:
     table : CodeTable of the discretised feature columns
     target : codes of the target, ``0..n_target-1``
     relevance : MI of every feature with the target (unclipped, nats)
-    redundancy : pairwise MI between features; NaN for pairs not computed yet
+    redundancy : with *keep_pairs*, pairwise MI between features, NaN for pairs not
+        computed yet; otherwise ``None``, and memory does not grow with its square
     """
 
     def __init__(
@@ -824,6 +825,7 @@ class _Ranker:
         n_jobs: int,
         verbose: bool = False,
         k_features: int | None = None,
+        keep_pairs: bool = False,
     ) -> None:
         self.n, self.n_features = features.shape
         #: Number of features to rank.
@@ -849,16 +851,22 @@ class _Ranker:
             # Kept for JMI, which scores every pair against the same target.
             self.target_null = ExpectedCounts(np.bincount(self.target), self.n)
             self.relevance = self.mi_with(np.arange(self.n_features), self.target, self.n_target)
+            #: Relevance in the first bins, the bins in which pairs are counted.
+            self.first_relevance = self.relevance.copy()
+            self._finer = {}
             if finer:
                 table = CodeTable(*zip(*[views[i].coded for i in finer]))
+                self._finer = {i: views[i].coded[0] for i in finer}
                 self.relevance[finer] = self.mi_with(
                     np.arange(len(finer)), self.target, self.n_target, table=table
                 )
         except BaseException:
             self.close()
             raise
-        self.redundancy = np.full((self.n_features, self.n_features), np.nan)
-        np.fill_diagonal(self.redundancy, 0.0)
+        self.redundancy = None
+        if keep_pairs:
+            self.redundancy = np.full((self.n_features, self.n_features), np.nan)
+            np.fill_diagonal(self.redundancy, 0.0)
 
     def __enter__(self) -> "_Ranker":
         return self
@@ -902,19 +910,50 @@ class _Ranker:
         )
 
     def against(self, column: int, others: np.ndarray) -> np.ndarray:
-        """MI of *column* with each of the feature columns *others*; computed once per pair."""
-        missing = others[np.isnan(self.redundancy[others, column])]
-        if missing.size:
-            codes, levels = self.table.codes[:, column], int(self.table.levels[column])
-            # As _mi_discrete(column i, column j) for i < j: the later column is permuted.
-            for later, part in ((True, missing[missing > column]), (False, missing[missing < column])):
-                if part.size:
-                    values = self.mi_with(part, codes, levels, permute_columns=later)
-                    self.redundancy[part, column] = self.redundancy[column, part] = values
-        return self.redundancy[others, column]
+        """MI of *column* with each of the feature columns *others*.
+
+        With *keep_pairs* every pair is computed once and stored.
+        """
+        values = (
+            np.full(len(others), np.nan)
+            if self.redundancy is None
+            else self.redundancy[others, column]
+        )
+        missing = np.isnan(values)
+        codes, levels = self.table.codes[:, column], int(self.table.levels[column])
+        # As _mi_discrete(column i, column j) for i < j: the later column is permuted.
+        for later, side in ((True, others > column), (False, others < column)):
+            part = np.flatnonzero(missing & side)
+            if part.size:
+                values[part] = self.mi_with(others[part], codes, levels, permute_columns=later)
+        if self.redundancy is not None:
+            self.redundancy[others, column] = self.redundancy[column, others] = values
+        return values
+
+    def evidence_tiers(self, alpha: float) -> np.ndarray:
+        """How sure it is that each column says anything about the target.
+
+        2: Pearson's test on the count table of its score passes at level *alpha*;
+        1: it does not, but the corrected MI is above 0; 0: the corrected MI is not.
+        Constant and empty columns, and categories that never repeat, are always in tier 0.
+        """
+        whole = np.zeros(self.n, dtype=np.int64)
+
+        def passes(i: int) -> bool:
+            codes = self._finer.get(i, self.table.codes[:, i])
+            return refinement_p_value(whole, codes, self.target) <= alpha
+
+        positive = np.flatnonzero(self.relevance > TIE_TOLERANCE)
+        run = map if self.executor is None else self.executor.map
+        tiers = np.zeros(self.n_features, dtype=np.int64)
+        if alpha > 0:
+            tiers[positive] = 1 + np.fromiter(run(passes, positive), dtype=np.int64, count=positive.size)
+        else:
+            tiers[positive] = 1
+        return tiers
 
     def all_pairs(self) -> np.ndarray:
-        """Complete and return the redundancy matrix."""
+        """Complete and return the redundancy matrix (needs *keep_pairs*)."""
         for column in range(self.n_features - 1):
             self.against(column, np.arange(column + 1, self.n_features))
         return self.redundancy
@@ -1247,20 +1286,33 @@ def pairwise_mutual_information(
 TIE_TOLERANCE = 1e-12
 
 
-def _first_best(scores: np.ndarray) -> int:
-    """Index of the largest score; among scores tied with it, the first one."""
-    return int(np.flatnonzero(scores >= scores.max() - TIE_TOLERANCE)[0])
+def _first_best(scores: np.ndarray, ties: np.ndarray | None = None) -> int:
+    """Index of the largest score; among scores tied with it, the first one.
+
+    With *ties*, the largest of these values decides between tied scores before the
+    position does.
+    """
+    best = np.flatnonzero(scores >= scores.max() - TIE_TOLERANCE)
+    return int(best[0] if ties is None else best[_first_best(ties[best])])
 
 
-def _mrmr_order(relevance: np.ndarray, redundancy, k_features: int | None = None) -> np.ndarray:
+def _mrmr_order(
+    relevance: np.ndarray,
+    redundancy,
+    k_features: int | None = None,
+    tiers: np.ndarray | None = None,
+) -> np.ndarray:
     """Greedy mRMR ranking: relevance minus the mean redundancy with the columns chosen so far.
 
     The sum of the redundancies is kept per column and updated with the newest
     choice, so a round costs one pass over the columns. *redundancy* is the matrix
     of pairwise MI or a :class:`_Ranker`, which computes only the pairs that the
-    first *k_features* choices need.
+    first *k_features* choices need. Columns of a higher *tier* come first, whatever
+    their scores; see :meth:`_Ranker.evidence_tiers`.
     """
     n_features = len(relevance)
+    if tiers is None:
+        tiers = np.zeros(n_features, dtype=np.int64)
     n_ranked = _resolve_k(k_features, n_features)
     if isinstance(redundancy, _Ranker):
         against, step_done = redundancy.against, redundancy.step
@@ -1276,7 +1328,7 @@ def _mrmr_order(relevance: np.ndarray, redundancy, k_features: int | None = None
     taken = np.zeros(n_features, dtype=bool)
     for step in range(n_ranked):
         scores = relevance - total / step if step else relevance.astype(np.float64)
-        scores[taken] = -np.inf
+        scores[taken | (tiers < tiers[~taken].max())] = -np.inf
         best = _first_best(scores)
         ranking[step] = best
         taken[best] = True
@@ -1309,6 +1361,11 @@ def select_features_by_mrmr(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the mRMR criterion.
 
+    Each step picks the column with the largest relevance minus mean redundancy with the
+    columns chosen so far. Columns whose relevance passes a test at level ``refine_alpha``
+    come first, then the others with a relevance above 0, then the rest; otherwise noise,
+    which has no redundancy, would come before correlated real columns.
+
     ``binning``, ``n_bins``, ``bias_correction``, ``discrete_features`` and
     ``refine_alpha`` are as in :func:`select_features_by_mutual_information`.
 
@@ -1324,6 +1381,51 @@ def select_features_by_mrmr(
         ``k_features`` the matrix holds NaN for the pairs that were not scored.
     """
 
+    ranking, relevance, redundancy = _mrmr(
+        features,
+        target,
+        target_type=target_type,
+        sample=sample,
+        random_state=random_state,
+        encoding=encoding,
+        n_jobs=n_jobs,
+        verbose=verbose,
+        binning=binning,
+        n_bins=n_bins,
+        bias_correction=bias_correction,
+        discrete_features=discrete_features,
+        refine_alpha=refine_alpha,
+        refine_factors=refine_factors,
+        k_features=k_features,
+        backend=backend,
+        keep_pairs=return_scores,
+    )
+    if return_scores:
+        return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
+    return ranking
+
+
+def _mrmr(
+    features,
+    target,
+    *,
+    target_type,
+    sample,
+    random_state,
+    encoding,
+    n_jobs,
+    verbose,
+    binning,
+    n_bins,
+    bias_correction,
+    discrete_features,
+    refine_alpha,
+    refine_factors,
+    k_features,
+    backend,
+    keep_pairs=False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    """Ranking, MI of every column with the target and, with *keep_pairs*, redundancy."""
     features, target = as_pandas(features), as_pandas(target)
     verbose = bool(verbose)
     n_jobs = _resolve_n_jobs(n_jobs, backend)
@@ -1339,20 +1441,19 @@ def select_features_by_mrmr(
     )
 
     _resolve_k(k_features, features_array.shape[1])  # validates
+    alpha = _check_alpha(refine_alpha)
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(refine_alpha),
+        alpha,
         _resolve_factors(refine_factors, bin_kwargs, n_bins),
         n_jobs,
     )
     with _Ranker(
-        features_array, target_codes, views, correction, n_jobs, verbose, k_features
+        features_array, target_codes, views, correction, n_jobs, verbose, k_features, keep_pairs
     ) as ranker:
-        relevance = ranker.relevance
-        ranking = _mrmr_order(relevance, ranker, k_features)
-        redundancy = ranker.all_pairs() if return_scores and k_features is None else ranker.redundancy
-
-    if return_scores:
-        return ranking, np.maximum(relevance, 0.0), np.maximum(redundancy, 0.0)
-    return ranking
+        tiers = ranker.evidence_tiers(alpha)
+        ranking = _mrmr_order(ranker.relevance, ranker, k_features, tiers)
+        if keep_pairs and k_features is None:
+            ranker.all_pairs()
+    return ranking, ranker.relevance, ranker.redundancy

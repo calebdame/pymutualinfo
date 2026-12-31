@@ -51,7 +51,7 @@ criterion, relevant features tend to appear before redundant ones.
 The selectors can also be used as transformers inside a scikit‑learn pipeline:
 
 ```python
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.pipeline import Pipeline
 import pandas as pd
 from pymutualinfo.sklearn import CMIMSelector
@@ -65,13 +65,14 @@ y = pd.Series([0, 1, 1, 0])
 
 pipe = Pipeline([
     ("select", CMIMSelector(k_features=2, target_type="binary")),
-    ("model", LogisticRegression()),
+    ("model", HistGradientBoostingClassifier()),
 ])
 pipe.fit(X, y)
 ```
 
 Here `CMIMSelector` performs feature ranking before passing the selected
-columns to the classifier.
+columns to the classifier. Missing values stay in them, so the model must accept those, as this
+one does, or needs an imputer before it.
 
 `transform` returns the selected columns best first. `ranking_` holds the full ranking
 as column indices, and `get_support()` gives the usual mask in column order. After
@@ -103,6 +104,8 @@ top20 = select_features_by_mrmr(X, y, target_type="binary", k_features=20)
   pairs that were not scored, and JMI returns for a feature outside the ranking the
   score it had when the ranking stopped.
 - `min_redundancy` in CMIM needs every pair, so `k_features` saves less there.
+- Memory: without `return_scores` no table of all pairs is kept. The best 5 of 30,000 columns with 300
+  rows need less than 0.1 GB besides the data.
 - The selectors pass their `k_features` on, so `MRMRSelector(k_features=20)` is fast for
   wide tables. Their `ranking_` then holds `k_features` entries, not all columns.
   `FastMISelector` always ranks all columns.
@@ -136,15 +139,41 @@ estimator, in nats.
 
 | Method | Reference score for candidate `X` | `pymutualinfo` score |
 |---|---|---|
-| mRMR (Peng et al., 2005, MID form) | `I(X;Y) - mean_{s in S} I(X;s)` | Same. |
+| mRMR (Peng et al., 2005, MID form) | `I(X;Y) - mean_{s in S} I(X;s)` | Same, in three groups; see below. |
 | CMIM (Fleuret, 2004) | `min( I(X;Y), min_{s in S} I(X;Y given s) )` | `I(X;Y)` while `S` is empty, then `min_{s in S} I(X;Y given s)`. The `I(X;Y)` term is not part of the minimum after the first pick. |
 | JMI (Yang & Moody, 1999; Brown et al., 2012) | `sum_{s in S} I(X,s;Y)` | `I(X;Y) + sum_{s in S} I(X,s;Y)`. The relevance term stays in the sum. |
+
+Columns without information need care. A constant or empty column has relevance 0 and redundancy 0, so
+its mRMR score of 0 beats every real column that repeats a little of the ones already chosen. Noise does
+nearly the same. In tables with 8 correlated real columns, the plain criteria put a column without
+information in place 2 every time (mRMR) or late in the ranking (CMIM). So:
+
+- **mRMR** ranks three groups one after the other, each by its scores: columns whose relevance passes a
+  test at level `refine_alpha`, the other columns with a relevance above 0, and the rest. With
+  `refine_alpha=0` there is no test and the first two groups are one. The test is Pearson's
+  chi-square on the count table of the score, with the exact mean and variance over all
+  permutations.
+- **CMIM and JMI** use that information is never negative and never lost by adding a column. In CMIM a
+  conditional MI estimated below 0 counts as 0, and columns with equal scores go by relevance. In JMI
+  the joint MI of a pair counts at least as much as the MI of either column. They have no groups,
+  because a column without relevance can still matter: one that only changes the
+  effect of another column has `I(X;Y)` near 0 and is found by both.
+
+**Which one to use:** CMIM or JMI. In a test with such a column, CMIM and JMI found 97% and 98% of the
+real columns and mRMR 79%, no more than a plain ranking by MI (2,000 rows,
+`python -m research.run_uninformative_columns`). On 20 real datasets CMIM helped a model most, by
+0.020 ± 0.017 in AUC or R2 against a ranking by MI; JMI by 0.013 ± 0.016 and mRMR by 0.011 ± 0.013.
+
+**CMIM and group numbers:** after a column with about 2 rows per level (families, sessions), all
+conditional estimates are close to 0 and noise mixes with real columns. With 5 real columns and such a
+group, CMIM had 4.6 of them in the first 6 places, JMI, mRMR and a plain ranking all 5. From about 20
+rows per level on there is no difference. Leave such columns out, or use JMI.
 
 Further details:
 
 - **CMIM:** the conditional MI is computed with the chain rule, as
   `I(X;Y given s) = I(X;(Y,s)) - I(X;s)`. Each term is bias-corrected on its own, so
-  the difference can be slightly negative.
+  the difference can be slightly negative; it then counts as 0.
 - **CMIM speed:** scores are updated incrementally against the most recently selected
   feature only. This gives the same result as recomputing the minimum each round.
 - **JMI:** the extra relevance term adds a constant per candidate on top of the
@@ -229,13 +258,21 @@ columns included. Details are in `research/BINNING.md`.
 
 Time and memory, with 8 cores and the default settings (20 permutations): 20,000 rows and 300, 1,000
 and 3,000 columns take 4 s, 24 s and 164 s; 100,000 rows and 1,000 columns take 82 s. Without
-permutations it is 3 to 5 times faster. Besides the table itself it needs up to about 900 MB.
+permutations it is 3 to 5 times faster. Besides the table itself it needs up to about 1 GB. Time and
+memory grow with the number of classes: 5,000 rows, 1,000 columns and 2 permutations take 14 s and 0.2 GB
+with 2 classes, 63 s and 0.9 GB with 100. More than 100 classes raise an error; a numeric target
+needs `target_type="continuous"`, which screens it in a few bins.
 
 Limits:
 
 - **Fine patterns need more rows.** With 3,000 rows, spirals with 2.5 turns were found in 25% of
   the tables, 6 x 6 checkerboards in 13% and 6 stripes in none. Finer grids such as
   `n_levels=(2, 3, 5, 8)` help if there are enough rows.
+- **A column and its noisy copy can be "better together".** The screen has at most 5 levels per column,
+  and a noisy copy tells a little more about where a value lies within its level. If only the original
+  drives the target, that is a false finding: with 5,000 rows and 10% noise such a pair is reported
+  every time, with a gain of about 0.6% of its joint MI; with 500 rows it is not. So check pairs of
+  strongly related columns (`pairwise_mutual_information`) whose `gain` is a small share of `joint_mi`.
 - **Pairs only.** A pattern of three columns stays invisible if no pair shows a trace of it.
 - **Main effects are "better together" too.** Two columns that each help on their own say
   more together than the better one. The function does not separate that from an interaction. A

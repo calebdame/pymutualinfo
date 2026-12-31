@@ -63,6 +63,9 @@ def discretize(
     # Exact check: ``np.allclose`` would treat large-magnitude (> ~1e5) or
     # tiny-scale continuous values as integers and skip binning entirely.
     integer_valued = not is_float or np.array_equal(values, np.round(values))
+    # Every float of that size is a whole number; distinct ones say nothing about the kind.
+    if integer_valued and is_float and np.abs(values).max() >= 2.0**53:
+        integer_valued = len(np.unique(values)) < values.size
     if integer_valued:
         legacy = method == "fd" and max_bins is None
         if (max_categories is None and legacy) or (

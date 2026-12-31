@@ -22,6 +22,7 @@ from pymutualinfo import (
     select_features_by_mrmr,
     select_features_by_mutual_information,
 )
+from pymutualinfo.utils import discretize_with_missing
 from pymutualinfo._kernel import (
     CodeTable,
     Permutations,
@@ -190,7 +191,7 @@ def _reference_codes(X, y_codes, bin_kwargs):
     )
 
     def codes(view, j):
-        labels = mi.discretize_with_missing(X[:, j], **view)
+        labels = discretize_with_missing(X[:, j], **view)
         return np.unique(labels, return_inverse=True)[1].reshape(-1)
 
     first = [{key: v for key, v in view.items() if key != "refine"} for view in views]
@@ -259,7 +260,9 @@ def _cmim_reference(X, y_codes, bin_kwargs, correction):
             for j in remaining:
                 value = mi._mi_discrete(disc[j], joint, correction=correction) / n - redundancy[j, s]
                 score[j] = value if len(selected) == 1 else min(score[j], value)
-        best = remaining[mi._first_best(score[remaining])]
+        # Conditional MI is never negative; the relevance decides between equal scores.
+        now = np.maximum(score, 0) if selected else score
+        best = remaining[mi._first_best(now[remaining], ties=relevance[remaining])]
         selected.append(best)
         remaining.remove(best)
     return selected
@@ -270,6 +273,7 @@ def _jmi_reference(X, y_codes, bin_kwargs, correction):
     n, p = X.shape
     relevance, _ = _pairwise_reference(X, y_codes, bin_kwargs, correction)
     disc = _reference_codes(X, y_codes, bin_kwargs)[1]
+    alone = [mi._mi_discrete(c, y_codes, correction=correction) / n for c in disc]
     selected, remaining, score = [], list(range(p)), relevance.copy()
     while remaining:
         best = remaining[mi._first_best(score[remaining])]
@@ -278,7 +282,8 @@ def _jmi_reference(X, y_codes, bin_kwargs, correction):
         for j in remaining:
             i, k = sorted((j, best))
             pair = np.unique(np.column_stack([disc[i], disc[k]]), axis=0, return_inverse=True)[1].reshape(-1)
-            score[j] += mi._mi_discrete(pair, y_codes, correction=correction) / n
+            joint = mi._mi_discrete(pair, y_codes, correction=correction) / n
+            score[j] += max(joint, alone[j], alone[best])  # a pair knows what each column knows
     return selected, score
 
 

@@ -281,7 +281,9 @@ accurate absolute MI values (at the cost of slightly noisier rankings), use
 | Absolute MI values, n >= 5000 | `n_bins="accurate"`: RMSE 3 to 4 times lower, about 1.5 times the run time |
 | Absolute MI values, small n or very strong dependence | [`ksg_mutual_information`](#ksg_mutual_information), the nearest-neighbour estimator, 7 to 40 times slower than the default at n = 1e5 |
 | The numbers of scikit-learn's `mutual_info_regression` / `mutual_info_classif`, faster | [`ksg_mutual_information`](#ksg_mutual_information) |
-| Scores of earlier versions (FD rule) | `binning="fd", bias_correction="shuffle"` |
+| More than about 1,000 columns | `refine_alpha=0.01 / X.shape[1]`, see [Integer columns](#integer-columns) |
+| Effects with more than about 8 to 16 periods across the range of a column | [`ksg_mutual_information`](#ksg_mutual_information); the default can score them 0 |
+| Scores of version 0.1 (FD rule), except for columns with missing values | `binning="fd", bias_correction="shuffle"` |
 
 The default's coarse bins rank features well, but they underestimate strong smooth
 dependence: at a Gaussian correlation of 0.9 the bias is about -0.09 nats. `n_bins="accurate"` uses
@@ -342,6 +344,18 @@ and 8 times as many bins, each nested in the first ones. A finer resolution is u
 The costs are small: scoring takes about 1.2 times as long, and about one noise column in
 1,000 gets finer bins. `refine_factors=()` or an explicit `n_bins` keeps one bin count.
 
+The finest resolution has 8 times the first number of bins: 40 bins at 1,000 rows, 88 at 10,000. That
+limits how narrow an effect can be. For a square wave with 10% flipped labels (true MI 0.37):
+
+| Rows | 4 periods | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| 1,000 | 0.29 | 0.26 | 0.17 | 0.00 | 0.00 |
+| 2,000 | 0.31 | 0.31 | 0.23 | 0.09 | 0.00 |
+| 10,000 | 0.35 | 0.33 | 0.28 | 0.18 | 0.03 |
+
+`ksg_mutual_information` gives 0.33 to 0.39 in all of these cells. The usual sources of such effects are
+dates and times: columns for the weekday or the hour are better features than a finer estimate.
+
 Finer bins need a target and are used for the MI of a single column with it. The pair terms
 of mRMR, CMIM and JMI, `pairwise_mutual_information` and
 `pairwise_interaction_information` use the first bins, because a joint table of two
@@ -368,6 +382,9 @@ at the data type: codes stored as floats, or scaled by any factor, get the same 
   ```python
   scores = select_features_by_mutual_information(X, y, refine_alpha=0.01 / X.shape[1])
   ```
+
+  Finer bins of float columns have the same effect, and the same remedy: with 2,000 rows, 10,000
+  columns and 10 of them real, 8.0 of the first 10 are real by default and 9.2 with this rate.
 
   To ask which columns are informative at all, use `mutual_information_test`, which adjusts its
   p-values for the number of columns.

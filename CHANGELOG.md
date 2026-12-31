@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Upgrading from 0.3.0
+
+- **Scores change, and no option gives the 0.3.0 scores back exactly.** Do not compare new scores
+  with stored ones. Fit selectors again, and set every threshold on a score again (`min_relevance`,
+  `min_redundancy`, your own cut-offs).
+- **mRMR rankings change most**: columns without information no longer come before correlated real ones.
+- `bias_correction="auto"` and `"shuffle_mean"` still work and now mean `"expected"`.
+- The `n_bins` rules `"mincount20"` and `"sqrt_n_over_5"` are gone. Use a function instead, for example
+  `n_bins=lambda n: max(2, int((n / 5) ** 0.5))` for the second.
+- The constants `AUTO_RULE` and `DEFAULT_MAX_CATEGORIES` of `pymutualinfo.mutual_information` are gone,
+  because the rules they described are.
+- `binning="fd", bias_correction="shuffle"` still gives the scores of 0.1.x, except for columns with
+  missing values.
+- Tables with more than about 1,000 columns: set `refine_alpha=0.01 / X.shape[1]`.
+- Changes marked **Behaviour change** below can affect code that calls the package.
+
 ### Scores change
 
 Stored scores are not comparable with those of earlier versions. On fresh synthetic data the
@@ -13,7 +29,8 @@ periodic and narrow effects.
   of the Miller-Madow formula and 10 random permutations) left much of the bias in
   tables with a few frequent and many rare levels. A category column with a long tail
   and no information scored 0.02 nats, and noise integers with a lognormal, Zipf or
-  geometric distribution outranked real features. `"expected"` is exact in such tables,
+  geometric distribution outranked real features. `"expected"` holds in such tables
+  (it agrees with scikit-learn's expected mutual information to about 3e-6 nats),
   uses no random numbers and no private scikit-learn function, and costs no extra
   passes over the data. `"auto"` and `"shuffle_mean"` are accepted as other names for it.
 - One test decides whether an integer column is used as categories
@@ -52,6 +69,13 @@ periodic and narrow effects.
   Pass `n_bins="cbrt"` for the old scores.
 - The `"half_cbrt"` rule gives at least 2 bins. With 8 rows or
   fewer it gave 1, so every continuous column scored 0.
+- mRMR, CMIM and JMI no longer rank columns without information before real ones. A constant or empty
+  column, and most noise, came in second place in mRMR if the real columns were correlated with each other, and
+  late in the ranking in CMIM. mRMR now ranks the columns whose relevance passes a test at level
+  `refine_alpha` first, then those with a relevance above 0, then the rest. In CMIM a conditional MI
+  estimated below 0 counts as 0 and the relevance decides between equal scores. In JMI a pair of columns
+  counts at least as much as either column. On 20 real datasets the gain of mRMR over a ranking by
+  MI rises from 0.005 to 0.011 in AUC or R2; CMIM and JMI stay the same.
 - Ties: in every ranking, scores closer than 1e-12 nats are tied and the first column wins, at
   every step. Before, rounding errors of about 1e-16 could decide between copies of a column.
 
@@ -60,7 +84,8 @@ periodic and narrow effects.
 - `search_feature_pairs` searches all column pairs for pairs that say more together than
   alone, such as XOR, rings or stripes, in tables with thousands of columns. It assumes no
   shape. Each pair comes with a label (`"only together"` or `"better together"`), its joint
-  and single MI, and a p-value that accounts for the whole search.
+  and single MI, and a p-value that accounts for the whole search. A class target may have up
+  to 100 classes.
 - `mutual_information_test` returns the score, a p-value and a p-value adjusted for the number of
   features (Holm or Benjamini-Hochberg) for every feature, as a DataFrame. The p-values refer to
   all permutations of the target and stay valid for columns with many rare levels, rare
@@ -77,7 +102,8 @@ periodic and narrow effects.
 - `select_features_by_mrmr`, `select_features_by_cmim` and `select_features_by_jmi`
   accept `k_features`: the ranking stops after that many features and only the pairs
   that these choices need are scored. The result is the start of the full ranking. The
-  best 20 of 2000 columns (10,000 rows) take 1 to 1.6 s instead of 27 s or more.
+  best 20 of 2000 columns (10,000 rows) take 1 to 1.6 s instead of 27 s or more. The selectors,
+  and the functions without `return_scores`, no longer hold a table of all pairs in memory.
 - polars DataFrames and Series are accepted wherever pandas ones are, and give the
   same scores. The selectors read polars column names, and `transform` returns a
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
@@ -111,8 +137,6 @@ periodic and narrow effects.
   declared dependency (1.8 or newer); it used to arrive only through scikit-learn.
 - The tests also run on Python 3.14 and 3.15, on Windows and macOS, and with the oldest
   supported versions of every dependency.
-- The `n_bins` rules `"mincount20"` and `"sqrt_n_over_5"` are gone. Nothing used them, and a function
-  does the same: `n_bins=lambda n: max(2, int((n / 5) ** 0.5))`.
 
 ### Fixed
 
@@ -159,7 +183,8 @@ periodic and narrow effects.
     `RuntimeError` too).
   - New method `get_support`.
 - The equal-width rules work for values near 1e308 and below about 1e-150, where
-  widths and variances overflowed or underflowed.
+  widths and variances overflowed or underflowed. `"fd"` also bins float columns whose values are all
+  above 2**53 in size; it took them for integers and scored them 0.
 - Options are checked even when the call does not use them. These now raise a
   `ValueError`: `n_jobs=0`, an unknown `backend` or `encoding`, `k_features` that is
   negative or not an integer, and `discrete_features` or `candidates` that are not

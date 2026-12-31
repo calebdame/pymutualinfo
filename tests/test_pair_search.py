@@ -143,6 +143,28 @@ def test_labels_and_quota_per_kind():
     assert len(xor) == 1 and xor.kind.iloc[0] == "only together"
 
 
+def test_label_needs_more_than_half_of_the_joint_information():
+    """Two main effects and an interaction with about a third of the joint MI."""
+    rng = np.random.default_rng(11)
+    X = rng.standard_normal((20_000, 5))
+    a, b = np.sign(X[:, 1]), np.sign(X[:, 3])
+    y = (a + b + 1.0 * a * b + rng.logistic(size=len(X)) > 0).astype(int)
+    row = search_feature_pairs(X, y, n_pairs=1, n_permutations=0).iloc[0]
+    assert (row.index_1, row.index_2) == (1, 3)
+    assert 0.27 < row.synergy / row.joint_mi < 0.47
+    assert row.kind == "better together"
+
+
+def test_too_many_classes_raise():
+    rng = np.random.default_rng(12)
+    X = rng.standard_normal((500, 3))
+    y = np.arange(500) % 101
+    with pytest.raises(ValueError, match="101 classes.*target_type='continuous'"):
+        search_feature_pairs(X, y, target_type="classification")
+    search_feature_pairs(X, y, target_type="continuous", n_permutations=0)
+    search_feature_pairs(X, y % 100, target_type="classification", n_permutations=0)
+
+
 def test_several_grids_find_what_one_grid_misses():
     rng = np.random.default_rng(4)
     X = rng.random((5_000, 40))

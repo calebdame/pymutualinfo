@@ -1,0 +1,1921 @@
+kind,n,seed,ranker,real,nothing
+shared factor,500,0,mrmr,1.0,0
+shared factor,500,0,cmim,1.0,0
+shared factor,500,0,jmi,1.0,0
+shared factor,500,0,mi,1.0,0
+shared factor,500,1,mrmr,1.0,0
+shared factor,500,1,cmim,0.875,0
+shared factor,500,1,jmi,1.0,0
+shared factor,500,1,mi,1.0,0
+shared factor,500,2,mrmr,1.0,0
+shared factor,500,2,cmim,1.0,0
+shared factor,500,2,jmi,1.0,0
+shared factor,500,2,mi,1.0,0
+shared factor,500,3,mrmr,1.0,0
+shared factor,500,3,cmim,1.0,0
+shared factor,500,3,jmi,1.0,0
+shared factor,500,3,mi,1.0,0
+shared factor,500,4,mrmr,1.0,0
+shared factor,500,4,cmim,1.0,0
+shared factor,500,4,jmi,1.0,0
+shared factor,500,4,mi,1.0,0
+shared factor,500,5,mrmr,1.0,0
+shared factor,500,5,cmim,1.0,0
+shared factor,500,5,jmi,1.0,0
+shared factor,500,5,mi,1.0,0
+shared factor,500,6,mrmr,1.0,0
+shared factor,500,6,cmim,1.0,0
+shared factor,500,6,jmi,1.0,0
+shared factor,500,6,mi,1.0,0
+shared factor,500,7,mrmr,1.0,0
+shared factor,500,7,cmim,1.0,0
+shared factor,500,7,jmi,1.0,0
+shared factor,500,7,mi,1.0,0
+shared factor,500,8,mrmr,1.0,0
+shared factor,500,8,cmim,1.0,0
+shared factor,500,8,jmi,1.0,0
+shared factor,500,8,mi,1.0,0
+shared factor,500,9,mrmr,1.0,0
+shared factor,500,9,cmim,1.0,0
+shared factor,500,9,jmi,1.0,0
+shared factor,500,9,mi,1.0,0
+shared factor,500,10,mrmr,1.0,0
+shared factor,500,10,cmim,1.0,0
+shared factor,500,10,jmi,1.0,0
+shared factor,500,10,mi,1.0,0
+shared factor,500,11,mrmr,1.0,0
+shared factor,500,11,cmim,1.0,0
+shared factor,500,11,jmi,1.0,0
+shared factor,500,11,mi,1.0,0
+shared factor,500,12,mrmr,1.0,0
+shared factor,500,12,cmim,1.0,0
+shared factor,500,12,jmi,1.0,0
+shared factor,500,12,mi,1.0,0
+shared factor,500,13,mrmr,1.0,0
+shared factor,500,13,cmim,0.875,0
+shared factor,500,13,jmi,1.0,0
+shared factor,500,13,mi,1.0,0
+shared factor,500,14,mrmr,1.0,0
+shared factor,500,14,cmim,1.0,0
+shared factor,500,14,jmi,1.0,0
+shared factor,500,14,mi,1.0,0
+shared factor,500,15,mrmr,1.0,0
+shared factor,500,15,cmim,1.0,0
+shared factor,500,15,jmi,1.0,0
+shared factor,500,15,mi,1.0,0
+shared factor,500,16,mrmr,1.0,0
+shared factor,500,16,cmim,1.0,0
+shared factor,500,16,jmi,1.0,0
+shared factor,500,16,mi,1.0,0
+shared factor,500,17,mrmr,1.0,0
+shared factor,500,17,cmim,0.875,0
+shared factor,500,17,jmi,1.0,0
+shared factor,500,17,mi,1.0,0
+shared factor,500,18,mrmr,1.0,0
+shared factor,500,18,cmim,1.0,0
+shared factor,500,18,jmi,1.0,0
+shared factor,500,18,mi,1.0,0
+shared factor,500,19,mrmr,0.875,0
+shared factor,500,19,cmim,1.0,0
+shared factor,500,19,jmi,1.0,0
+shared factor,500,19,mi,1.0,0
+shared factor,500,20,mrmr,1.0,0
+shared factor,500,20,cmim,0.875,0
+shared factor,500,20,jmi,1.0,0
+shared factor,500,20,mi,1.0,0
+shared factor,500,21,mrmr,1.0,0
+shared factor,500,21,cmim,1.0,0
+shared factor,500,21,jmi,1.0,0
+shared factor,500,21,mi,1.0,0
+shared factor,500,22,mrmr,1.0,0
+shared factor,500,22,cmim,1.0,0
+shared factor,500,22,jmi,1.0,0
+shared factor,500,22,mi,1.0,0
+shared factor,500,23,mrmr,1.0,0
+shared factor,500,23,cmim,1.0,0
+shared factor,500,23,jmi,1.0,0
+shared factor,500,23,mi,1.0,0
+shared factor,500,24,mrmr,1.0,0
+shared factor,500,24,cmim,0.875,0
+shared factor,500,24,jmi,1.0,0
+shared factor,500,24,mi,1.0,0
+shared factor,500,25,mrmr,1.0,0
+shared factor,500,25,cmim,1.0,0
+shared factor,500,25,jmi,1.0,0
+shared factor,500,25,mi,1.0,0
+shared factor,500,26,mrmr,1.0,0
+shared factor,500,26,cmim,1.0,0
+shared factor,500,26,jmi,1.0,0
+shared factor,500,26,mi,1.0,0
+shared factor,500,27,mrmr,1.0,0
+shared factor,500,27,cmim,1.0,0
+shared factor,500,27,jmi,1.0,0
+shared factor,500,27,mi,1.0,0
+shared factor,500,28,mrmr,1.0,0
+shared factor,500,28,cmim,1.0,0
+shared factor,500,28,jmi,1.0,0
+shared factor,500,28,mi,1.0,0
+shared factor,500,29,mrmr,1.0,0
+shared factor,500,29,cmim,0.875,1
+shared factor,500,29,jmi,1.0,0
+shared factor,500,29,mi,1.0,0
+shared factor,500,30,mrmr,1.0,0
+shared factor,500,30,cmim,0.875,1
+shared factor,500,30,jmi,1.0,0
+shared factor,500,30,mi,1.0,0
+shared factor,500,31,mrmr,1.0,0
+shared factor,500,31,cmim,1.0,0
+shared factor,500,31,jmi,1.0,0
+shared factor,500,31,mi,1.0,0
+shared factor,500,32,mrmr,1.0,0
+shared factor,500,32,cmim,1.0,0
+shared factor,500,32,jmi,1.0,0
+shared factor,500,32,mi,1.0,0
+shared factor,500,33,mrmr,1.0,0
+shared factor,500,33,cmim,1.0,0
+shared factor,500,33,jmi,1.0,0
+shared factor,500,33,mi,1.0,0
+shared factor,500,34,mrmr,1.0,0
+shared factor,500,34,cmim,1.0,0
+shared factor,500,34,jmi,1.0,0
+shared factor,500,34,mi,1.0,0
+shared factor,500,35,mrmr,1.0,0
+shared factor,500,35,cmim,1.0,0
+shared factor,500,35,jmi,1.0,0
+shared factor,500,35,mi,1.0,0
+shared factor,500,36,mrmr,1.0,0
+shared factor,500,36,cmim,1.0,0
+shared factor,500,36,jmi,1.0,0
+shared factor,500,36,mi,1.0,0
+shared factor,500,37,mrmr,1.0,0
+shared factor,500,37,cmim,1.0,0
+shared factor,500,37,jmi,1.0,0
+shared factor,500,37,mi,1.0,0
+shared factor,500,38,mrmr,1.0,0
+shared factor,500,38,cmim,1.0,0
+shared factor,500,38,jmi,1.0,0
+shared factor,500,38,mi,1.0,0
+shared factor,500,39,mrmr,1.0,0
+shared factor,500,39,cmim,1.0,0
+shared factor,500,39,jmi,1.0,0
+shared factor,500,39,mi,1.0,0
+shared factor,2000,0,mrmr,1.0,0
+shared factor,2000,0,cmim,1.0,0
+shared factor,2000,0,jmi,1.0,0
+shared factor,2000,0,mi,1.0,0
+shared factor,2000,1,mrmr,0.875,0
+shared factor,2000,1,cmim,1.0,0
+shared factor,2000,1,jmi,1.0,0
+shared factor,2000,1,mi,1.0,0
+shared factor,2000,2,mrmr,1.0,0
+shared factor,2000,2,cmim,1.0,0
+shared factor,2000,2,jmi,1.0,0
+shared factor,2000,2,mi,1.0,0
+shared factor,2000,3,mrmr,1.0,0
+shared factor,2000,3,cmim,1.0,0
+shared factor,2000,3,jmi,1.0,0
+shared factor,2000,3,mi,1.0,0
+shared factor,2000,4,mrmr,1.0,0
+shared factor,2000,4,cmim,1.0,0
+shared factor,2000,4,jmi,1.0,0
+shared factor,2000,4,mi,1.0,0
+shared factor,2000,5,mrmr,1.0,0
+shared factor,2000,5,cmim,1.0,0
+shared factor,2000,5,jmi,1.0,0
+shared factor,2000,5,mi,1.0,0
+shared factor,2000,6,mrmr,1.0,0
+shared factor,2000,6,cmim,1.0,0
+shared factor,2000,6,jmi,1.0,0
+shared factor,2000,6,mi,1.0,0
+shared factor,2000,7,mrmr,1.0,0
+shared factor,2000,7,cmim,1.0,0
+shared factor,2000,7,jmi,1.0,0
+shared factor,2000,7,mi,1.0,0
+shared factor,2000,8,mrmr,1.0,0
+shared factor,2000,8,cmim,1.0,0
+shared factor,2000,8,jmi,1.0,0
+shared factor,2000,8,mi,1.0,0
+shared factor,2000,9,mrmr,1.0,0
+shared factor,2000,9,cmim,1.0,0
+shared factor,2000,9,jmi,1.0,0
+shared factor,2000,9,mi,1.0,0
+shared factor,2000,10,mrmr,1.0,0
+shared factor,2000,10,cmim,1.0,0
+shared factor,2000,10,jmi,1.0,0
+shared factor,2000,10,mi,1.0,0
+shared factor,2000,11,mrmr,1.0,0
+shared factor,2000,11,cmim,1.0,0
+shared factor,2000,11,jmi,1.0,0
+shared factor,2000,11,mi,1.0,0
+shared factor,2000,12,mrmr,0.875,0
+shared factor,2000,12,cmim,1.0,0
+shared factor,2000,12,jmi,1.0,0
+shared factor,2000,12,mi,1.0,0
+shared factor,2000,13,mrmr,1.0,0
+shared factor,2000,13,cmim,1.0,0
+shared factor,2000,13,jmi,1.0,0
+shared factor,2000,13,mi,1.0,0
+shared factor,2000,14,mrmr,1.0,0
+shared factor,2000,14,cmim,1.0,0
+shared factor,2000,14,jmi,1.0,0
+shared factor,2000,14,mi,1.0,0
+shared factor,2000,15,mrmr,1.0,0
+shared factor,2000,15,cmim,1.0,0
+shared factor,2000,15,jmi,1.0,0
+shared factor,2000,15,mi,1.0,0
+shared factor,2000,16,mrmr,1.0,0
+shared factor,2000,16,cmim,1.0,0
+shared factor,2000,16,jmi,1.0,0
+shared factor,2000,16,mi,1.0,0
+shared factor,2000,17,mrmr,1.0,0
+shared factor,2000,17,cmim,1.0,0
+shared factor,2000,17,jmi,1.0,0
+shared factor,2000,17,mi,1.0,0
+shared factor,2000,18,mrmr,1.0,0
+shared factor,2000,18,cmim,1.0,0
+shared factor,2000,18,jmi,1.0,0
+shared factor,2000,18,mi,1.0,0
+shared factor,2000,19,mrmr,1.0,0
+shared factor,2000,19,cmim,1.0,0
+shared factor,2000,19,jmi,1.0,0
+shared factor,2000,19,mi,1.0,0
+shared factor,2000,20,mrmr,1.0,0
+shared factor,2000,20,cmim,1.0,0
+shared factor,2000,20,jmi,1.0,0
+shared factor,2000,20,mi,1.0,0
+shared factor,2000,21,mrmr,1.0,0
+shared factor,2000,21,cmim,1.0,0
+shared factor,2000,21,jmi,1.0,0
+shared factor,2000,21,mi,1.0,0
+shared factor,2000,22,mrmr,1.0,0
+shared factor,2000,22,cmim,1.0,0
+shared factor,2000,22,jmi,1.0,0
+shared factor,2000,22,mi,1.0,0
+shared factor,2000,23,mrmr,1.0,0
+shared factor,2000,23,cmim,1.0,0
+shared factor,2000,23,jmi,1.0,0
+shared factor,2000,23,mi,1.0,0
+shared factor,2000,24,mrmr,1.0,0
+shared factor,2000,24,cmim,1.0,0
+shared factor,2000,24,jmi,1.0,0
+shared factor,2000,24,mi,1.0,0
+shared factor,2000,25,mrmr,1.0,0
+shared factor,2000,25,cmim,1.0,0
+shared factor,2000,25,jmi,1.0,0
+shared factor,2000,25,mi,1.0,0
+shared factor,2000,26,mrmr,1.0,0
+shared factor,2000,26,cmim,1.0,0
+shared factor,2000,26,jmi,1.0,0
+shared factor,2000,26,mi,1.0,0
+shared factor,2000,27,mrmr,1.0,0
+shared factor,2000,27,cmim,1.0,0
+shared factor,2000,27,jmi,1.0,0
+shared factor,2000,27,mi,1.0,0
+shared factor,2000,28,mrmr,1.0,0
+shared factor,2000,28,cmim,1.0,0
+shared factor,2000,28,jmi,1.0,0
+shared factor,2000,28,mi,1.0,0
+shared factor,2000,29,mrmr,1.0,0
+shared factor,2000,29,cmim,1.0,0
+shared factor,2000,29,jmi,1.0,0
+shared factor,2000,29,mi,1.0,0
+shared factor,2000,30,mrmr,1.0,0
+shared factor,2000,30,cmim,1.0,0
+shared factor,2000,30,jmi,1.0,0
+shared factor,2000,30,mi,1.0,0
+shared factor,2000,31,mrmr,1.0,0
+shared factor,2000,31,cmim,1.0,0
+shared factor,2000,31,jmi,1.0,0
+shared factor,2000,31,mi,1.0,0
+shared factor,2000,32,mrmr,1.0,0
+shared factor,2000,32,cmim,1.0,0
+shared factor,2000,32,jmi,1.0,0
+shared factor,2000,32,mi,1.0,0
+shared factor,2000,33,mrmr,1.0,0
+shared factor,2000,33,cmim,1.0,0
+shared factor,2000,33,jmi,1.0,0
+shared factor,2000,33,mi,1.0,0
+shared factor,2000,34,mrmr,1.0,0
+shared factor,2000,34,cmim,1.0,0
+shared factor,2000,34,jmi,1.0,0
+shared factor,2000,34,mi,1.0,0
+shared factor,2000,35,mrmr,1.0,0
+shared factor,2000,35,cmim,1.0,0
+shared factor,2000,35,jmi,1.0,0
+shared factor,2000,35,mi,1.0,0
+shared factor,2000,36,mrmr,1.0,0
+shared factor,2000,36,cmim,1.0,0
+shared factor,2000,36,jmi,1.0,0
+shared factor,2000,36,mi,1.0,0
+shared factor,2000,37,mrmr,1.0,0
+shared factor,2000,37,cmim,1.0,0
+shared factor,2000,37,jmi,1.0,0
+shared factor,2000,37,mi,1.0,0
+shared factor,2000,38,mrmr,1.0,0
+shared factor,2000,38,cmim,1.0,0
+shared factor,2000,38,jmi,1.0,0
+shared factor,2000,38,mi,1.0,0
+shared factor,2000,39,mrmr,1.0,0
+shared factor,2000,39,cmim,1.0,0
+shared factor,2000,39,jmi,1.0,0
+shared factor,2000,39,mi,1.0,0
+shared factor,8000,0,mrmr,1.0,0
+shared factor,8000,0,cmim,1.0,0
+shared factor,8000,0,jmi,1.0,0
+shared factor,8000,0,mi,1.0,0
+shared factor,8000,1,mrmr,0.875,0
+shared factor,8000,1,cmim,1.0,0
+shared factor,8000,1,jmi,1.0,0
+shared factor,8000,1,mi,1.0,0
+shared factor,8000,2,mrmr,1.0,0
+shared factor,8000,2,cmim,1.0,0
+shared factor,8000,2,jmi,1.0,0
+shared factor,8000,2,mi,1.0,0
+shared factor,8000,3,mrmr,1.0,0
+shared factor,8000,3,cmim,1.0,0
+shared factor,8000,3,jmi,1.0,0
+shared factor,8000,3,mi,1.0,0
+shared factor,8000,4,mrmr,1.0,0
+shared factor,8000,4,cmim,1.0,0
+shared factor,8000,4,jmi,1.0,0
+shared factor,8000,4,mi,1.0,0
+shared factor,8000,5,mrmr,1.0,0
+shared factor,8000,5,cmim,1.0,0
+shared factor,8000,5,jmi,1.0,0
+shared factor,8000,5,mi,1.0,0
+shared factor,8000,6,mrmr,1.0,0
+shared factor,8000,6,cmim,1.0,0
+shared factor,8000,6,jmi,1.0,0
+shared factor,8000,6,mi,1.0,0
+shared factor,8000,7,mrmr,1.0,0
+shared factor,8000,7,cmim,1.0,0
+shared factor,8000,7,jmi,1.0,0
+shared factor,8000,7,mi,1.0,0
+shared factor,8000,8,mrmr,1.0,0
+shared factor,8000,8,cmim,1.0,0
+shared factor,8000,8,jmi,1.0,0
+shared factor,8000,8,mi,1.0,0
+shared factor,8000,9,mrmr,1.0,0
+shared factor,8000,9,cmim,1.0,0
+shared factor,8000,9,jmi,1.0,0
+shared factor,8000,9,mi,1.0,0
+shared factor,8000,10,mrmr,1.0,0
+shared factor,8000,10,cmim,1.0,0
+shared factor,8000,10,jmi,1.0,0
+shared factor,8000,10,mi,1.0,0
+shared factor,8000,11,mrmr,1.0,0
+shared factor,8000,11,cmim,1.0,0
+shared factor,8000,11,jmi,1.0,0
+shared factor,8000,11,mi,1.0,0
+shared factor,8000,12,mrmr,1.0,0
+shared factor,8000,12,cmim,1.0,0
+shared factor,8000,12,jmi,1.0,0
+shared factor,8000,12,mi,1.0,0
+shared factor,8000,13,mrmr,1.0,0
+shared factor,8000,13,cmim,1.0,0
+shared factor,8000,13,jmi,1.0,0
+shared factor,8000,13,mi,1.0,0
+shared factor,8000,14,mrmr,1.0,0
+shared factor,8000,14,cmim,1.0,0
+shared factor,8000,14,jmi,1.0,0
+shared factor,8000,14,mi,1.0,0
+shared factor,8000,15,mrmr,1.0,0
+shared factor,8000,15,cmim,1.0,0
+shared factor,8000,15,jmi,1.0,0
+shared factor,8000,15,mi,1.0,0
+shared factor,8000,16,mrmr,1.0,0
+shared factor,8000,16,cmim,1.0,0
+shared factor,8000,16,jmi,1.0,0
+shared factor,8000,16,mi,1.0,0
+shared factor,8000,17,mrmr,1.0,0
+shared factor,8000,17,cmim,1.0,0
+shared factor,8000,17,jmi,1.0,0
+shared factor,8000,17,mi,1.0,0
+shared factor,8000,18,mrmr,1.0,0
+shared factor,8000,18,cmim,1.0,0
+shared factor,8000,18,jmi,1.0,0
+shared factor,8000,18,mi,1.0,0
+shared factor,8000,19,mrmr,1.0,0
+shared factor,8000,19,cmim,1.0,0
+shared factor,8000,19,jmi,1.0,0
+shared factor,8000,19,mi,1.0,0
+shared factor,8000,20,mrmr,1.0,0
+shared factor,8000,20,cmim,1.0,0
+shared factor,8000,20,jmi,1.0,0
+shared factor,8000,20,mi,1.0,0
+shared factor,8000,21,mrmr,1.0,0
+shared factor,8000,21,cmim,1.0,0
+shared factor,8000,21,jmi,1.0,0
+shared factor,8000,21,mi,1.0,0
+shared factor,8000,22,mrmr,1.0,0
+shared factor,8000,22,cmim,1.0,0
+shared factor,8000,22,jmi,1.0,0
+shared factor,8000,22,mi,1.0,0
+shared factor,8000,23,mrmr,1.0,0
+shared factor,8000,23,cmim,1.0,0
+shared factor,8000,23,jmi,1.0,0
+shared factor,8000,23,mi,1.0,0
+shared factor,8000,24,mrmr,1.0,0
+shared factor,8000,24,cmim,1.0,0
+shared factor,8000,24,jmi,1.0,0
+shared factor,8000,24,mi,1.0,0
+shared factor,8000,25,mrmr,1.0,0
+shared factor,8000,25,cmim,1.0,0
+shared factor,8000,25,jmi,1.0,0
+shared factor,8000,25,mi,1.0,0
+shared factor,8000,26,mrmr,1.0,0
+shared factor,8000,26,cmim,1.0,0
+shared factor,8000,26,jmi,1.0,0
+shared factor,8000,26,mi,1.0,0
+shared factor,8000,27,mrmr,1.0,0
+shared factor,8000,27,cmim,1.0,0
+shared factor,8000,27,jmi,1.0,0
+shared factor,8000,27,mi,1.0,0
+shared factor,8000,28,mrmr,1.0,0
+shared factor,8000,28,cmim,1.0,0
+shared factor,8000,28,jmi,1.0,0
+shared factor,8000,28,mi,1.0,0
+shared factor,8000,29,mrmr,1.0,0
+shared factor,8000,29,cmim,1.0,0
+shared factor,8000,29,jmi,1.0,0
+shared factor,8000,29,mi,1.0,0
+shared factor,8000,30,mrmr,1.0,0
+shared factor,8000,30,cmim,1.0,0
+shared factor,8000,30,jmi,1.0,0
+shared factor,8000,30,mi,1.0,0
+shared factor,8000,31,mrmr,1.0,0
+shared factor,8000,31,cmim,1.0,0
+shared factor,8000,31,jmi,1.0,0
+shared factor,8000,31,mi,1.0,0
+shared factor,8000,32,mrmr,1.0,0
+shared factor,8000,32,cmim,1.0,0
+shared factor,8000,32,jmi,1.0,0
+shared factor,8000,32,mi,1.0,0
+shared factor,8000,33,mrmr,1.0,0
+shared factor,8000,33,cmim,1.0,0
+shared factor,8000,33,jmi,1.0,0
+shared factor,8000,33,mi,1.0,0
+shared factor,8000,34,mrmr,1.0,0
+shared factor,8000,34,cmim,1.0,0
+shared factor,8000,34,jmi,1.0,0
+shared factor,8000,34,mi,1.0,0
+shared factor,8000,35,mrmr,1.0,0
+shared factor,8000,35,cmim,1.0,0
+shared factor,8000,35,jmi,1.0,0
+shared factor,8000,35,mi,1.0,0
+shared factor,8000,36,mrmr,1.0,0
+shared factor,8000,36,cmim,1.0,0
+shared factor,8000,36,jmi,1.0,0
+shared factor,8000,36,mi,1.0,0
+shared factor,8000,37,mrmr,1.0,0
+shared factor,8000,37,cmim,1.0,0
+shared factor,8000,37,jmi,1.0,0
+shared factor,8000,37,mi,1.0,0
+shared factor,8000,38,mrmr,1.0,0
+shared factor,8000,38,cmim,1.0,0
+shared factor,8000,38,jmi,1.0,0
+shared factor,8000,38,mi,1.0,0
+shared factor,8000,39,mrmr,1.0,0
+shared factor,8000,39,cmim,1.0,0
+shared factor,8000,39,jmi,1.0,0
+shared factor,8000,39,mi,1.0,0
+strong and weak,500,0,mrmr,0.7777777777777778,1
+strong and weak,500,0,cmim,0.7777777777777778,1
+strong and weak,500,0,jmi,0.7777777777777778,1
+strong and weak,500,0,mi,0.7777777777777778,1
+strong and weak,500,1,mrmr,0.8888888888888888,0
+strong and weak,500,1,cmim,0.8888888888888888,0
+strong and weak,500,1,jmi,0.8888888888888888,0
+strong and weak,500,1,mi,0.8888888888888888,0
+strong and weak,500,2,mrmr,0.8888888888888888,0
+strong and weak,500,2,cmim,0.8888888888888888,0
+strong and weak,500,2,jmi,0.8888888888888888,0
+strong and weak,500,2,mi,0.8888888888888888,0
+strong and weak,500,3,mrmr,0.8888888888888888,0
+strong and weak,500,3,cmim,0.8888888888888888,0
+strong and weak,500,3,jmi,0.7777777777777778,1
+strong and weak,500,3,mi,0.8888888888888888,0
+strong and weak,500,4,mrmr,0.8888888888888888,0
+strong and weak,500,4,cmim,0.7777777777777778,0
+strong and weak,500,4,jmi,0.8888888888888888,0
+strong and weak,500,4,mi,0.8888888888888888,0
+strong and weak,500,5,mrmr,0.8888888888888888,0
+strong and weak,500,5,cmim,0.8888888888888888,0
+strong and weak,500,5,jmi,0.8888888888888888,0
+strong and weak,500,5,mi,0.8888888888888888,0
+strong and weak,500,6,mrmr,0.8888888888888888,1
+strong and weak,500,6,cmim,0.8888888888888888,0
+strong and weak,500,6,jmi,0.8888888888888888,0
+strong and weak,500,6,mi,0.8888888888888888,0
+strong and weak,500,7,mrmr,0.7777777777777778,0
+strong and weak,500,7,cmim,0.7777777777777778,0
+strong and weak,500,7,jmi,0.8888888888888888,0
+strong and weak,500,7,mi,0.7777777777777778,0
+strong and weak,500,8,mrmr,0.8888888888888888,0
+strong and weak,500,8,cmim,0.8888888888888888,0
+strong and weak,500,8,jmi,0.8888888888888888,0
+strong and weak,500,8,mi,0.8888888888888888,0
+strong and weak,500,9,mrmr,1.0,0
+strong and weak,500,9,cmim,0.8888888888888888,0
+strong and weak,500,9,jmi,0.8888888888888888,0
+strong and weak,500,9,mi,1.0,0
+strong and weak,500,10,mrmr,0.6666666666666666,0
+strong and weak,500,10,cmim,0.7777777777777778,0
+strong and weak,500,10,jmi,0.6666666666666666,0
+strong and weak,500,10,mi,0.6666666666666666,0
+strong and weak,500,11,mrmr,0.7777777777777778,0
+strong and weak,500,11,cmim,0.7777777777777778,0
+strong and weak,500,11,jmi,0.7777777777777778,0
+strong and weak,500,11,mi,0.7777777777777778,0
+strong and weak,500,12,mrmr,0.7777777777777778,1
+strong and weak,500,12,cmim,0.7777777777777778,1
+strong and weak,500,12,jmi,0.6666666666666666,1
+strong and weak,500,12,mi,0.7777777777777778,1
+strong and weak,500,13,mrmr,0.7777777777777778,0
+strong and weak,500,13,cmim,0.8888888888888888,1
+strong and weak,500,13,jmi,0.8888888888888888,0
+strong and weak,500,13,mi,0.7777777777777778,1
+strong and weak,500,14,mrmr,0.7777777777777778,0
+strong and weak,500,14,cmim,0.7777777777777778,0
+strong and weak,500,14,jmi,0.8888888888888888,0
+strong and weak,500,14,mi,0.7777777777777778,0
+strong and weak,500,15,mrmr,0.7777777777777778,0
+strong and weak,500,15,cmim,0.7777777777777778,0
+strong and weak,500,15,jmi,0.7777777777777778,0
+strong and weak,500,15,mi,0.7777777777777778,0
+strong and weak,500,16,mrmr,0.6666666666666666,0
+strong and weak,500,16,cmim,0.6666666666666666,0
+strong and weak,500,16,jmi,0.7777777777777778,0
+strong and weak,500,16,mi,0.7777777777777778,0
+strong and weak,500,17,mrmr,0.7777777777777778,0
+strong and weak,500,17,cmim,0.8888888888888888,0
+strong and weak,500,17,jmi,0.8888888888888888,0
+strong and weak,500,17,mi,0.8888888888888888,0
+strong and weak,500,18,mrmr,0.8888888888888888,0
+strong and weak,500,18,cmim,0.7777777777777778,0
+strong and weak,500,18,jmi,0.7777777777777778,0
+strong and weak,500,18,mi,0.7777777777777778,0
+strong and weak,500,19,mrmr,0.7777777777777778,0
+strong and weak,500,19,cmim,0.8888888888888888,0
+strong and weak,500,19,jmi,0.7777777777777778,0
+strong and weak,500,19,mi,0.8888888888888888,0
+strong and weak,500,20,mrmr,1.0,0
+strong and weak,500,20,cmim,0.8888888888888888,1
+strong and weak,500,20,jmi,0.8888888888888888,1
+strong and weak,500,20,mi,0.8888888888888888,1
+strong and weak,500,21,mrmr,0.8888888888888888,0
+strong and weak,500,21,cmim,0.8888888888888888,0
+strong and weak,500,21,jmi,0.8888888888888888,0
+strong and weak,500,21,mi,0.8888888888888888,0
+strong and weak,500,22,mrmr,0.6666666666666666,0
+strong and weak,500,22,cmim,0.7777777777777778,0
+strong and weak,500,22,jmi,0.7777777777777778,0
+strong and weak,500,22,mi,0.6666666666666666,0
+strong and weak,500,23,mrmr,0.8888888888888888,0
+strong and weak,500,23,cmim,0.7777777777777778,0
+strong and weak,500,23,jmi,0.7777777777777778,0
+strong and weak,500,23,mi,0.8888888888888888,0
+strong and weak,500,24,mrmr,0.8888888888888888,0
+strong and weak,500,24,cmim,0.8888888888888888,0
+strong and weak,500,24,jmi,0.8888888888888888,0
+strong and weak,500,24,mi,0.8888888888888888,0
+strong and weak,500,25,mrmr,0.7777777777777778,0
+strong and weak,500,25,cmim,0.7777777777777778,0
+strong and weak,500,25,jmi,0.8888888888888888,0
+strong and weak,500,25,mi,0.7777777777777778,0
+strong and weak,500,26,mrmr,0.7777777777777778,0
+strong and weak,500,26,cmim,0.8888888888888888,0
+strong and weak,500,26,jmi,0.8888888888888888,0
+strong and weak,500,26,mi,0.8888888888888888,0
+strong and weak,500,27,mrmr,0.6666666666666666,0
+strong and weak,500,27,cmim,0.7777777777777778,0
+strong and weak,500,27,jmi,0.8888888888888888,0
+strong and weak,500,27,mi,0.7777777777777778,0
+strong and weak,500,28,mrmr,0.7777777777777778,0
+strong and weak,500,28,cmim,0.7777777777777778,0
+strong and weak,500,28,jmi,0.8888888888888888,0
+strong and weak,500,28,mi,0.7777777777777778,0
+strong and weak,500,29,mrmr,1.0,0
+strong and weak,500,29,cmim,0.8888888888888888,0
+strong and weak,500,29,jmi,0.8888888888888888,0
+strong and weak,500,29,mi,1.0,0
+strong and weak,500,30,mrmr,0.7777777777777778,0
+strong and weak,500,30,cmim,0.7777777777777778,0
+strong and weak,500,30,jmi,0.8888888888888888,0
+strong and weak,500,30,mi,0.7777777777777778,0
+strong and weak,500,31,mrmr,0.6666666666666666,0
+strong and weak,500,31,cmim,0.7777777777777778,0
+strong and weak,500,31,jmi,0.7777777777777778,0
+strong and weak,500,31,mi,0.6666666666666666,0
+strong and weak,500,32,mrmr,0.6666666666666666,1
+strong and weak,500,32,cmim,0.6666666666666666,0
+strong and weak,500,32,jmi,0.6666666666666666,0
+strong and weak,500,32,mi,0.6666666666666666,1
+strong and weak,500,33,mrmr,0.8888888888888888,0
+strong and weak,500,33,cmim,0.8888888888888888,0
+strong and weak,500,33,jmi,0.7777777777777778,0
+strong and weak,500,33,mi,0.8888888888888888,0
+strong and weak,500,34,mrmr,0.5555555555555556,0
+strong and weak,500,34,cmim,0.6666666666666666,0
+strong and weak,500,34,jmi,0.7777777777777778,0
+strong and weak,500,34,mi,0.5555555555555556,0
+strong and weak,500,35,mrmr,1.0,0
+strong and weak,500,35,cmim,0.8888888888888888,0
+strong and weak,500,35,jmi,1.0,0
+strong and weak,500,35,mi,1.0,0
+strong and weak,500,36,mrmr,0.7777777777777778,0
+strong and weak,500,36,cmim,0.7777777777777778,0
+strong and weak,500,36,jmi,0.8888888888888888,0
+strong and weak,500,36,mi,0.7777777777777778,0
+strong and weak,500,37,mrmr,0.8888888888888888,0
+strong and weak,500,37,cmim,0.8888888888888888,0
+strong and weak,500,37,jmi,0.8888888888888888,0
+strong and weak,500,37,mi,0.8888888888888888,0
+strong and weak,500,38,mrmr,0.6666666666666666,1
+strong and weak,500,38,cmim,0.6666666666666666,1
+strong and weak,500,38,jmi,0.5555555555555556,1
+strong and weak,500,38,mi,0.5555555555555556,1
+strong and weak,500,39,mrmr,0.8888888888888888,0
+strong and weak,500,39,cmim,0.8888888888888888,0
+strong and weak,500,39,jmi,0.8888888888888888,0
+strong and weak,500,39,mi,0.7777777777777778,0
+strong and weak,2000,0,mrmr,0.8888888888888888,0
+strong and weak,2000,0,cmim,0.7777777777777778,0
+strong and weak,2000,0,jmi,1.0,0
+strong and weak,2000,0,mi,0.7777777777777778,0
+strong and weak,2000,1,mrmr,1.0,0
+strong and weak,2000,1,cmim,1.0,0
+strong and weak,2000,1,jmi,1.0,0
+strong and weak,2000,1,mi,1.0,0
+strong and weak,2000,2,mrmr,0.8888888888888888,0
+strong and weak,2000,2,cmim,0.8888888888888888,0
+strong and weak,2000,2,jmi,0.8888888888888888,0
+strong and weak,2000,2,mi,0.8888888888888888,0
+strong and weak,2000,3,mrmr,0.8888888888888888,0
+strong and weak,2000,3,cmim,1.0,0
+strong and weak,2000,3,jmi,1.0,0
+strong and weak,2000,3,mi,1.0,0
+strong and weak,2000,4,mrmr,1.0,0
+strong and weak,2000,4,cmim,1.0,0
+strong and weak,2000,4,jmi,1.0,0
+strong and weak,2000,4,mi,1.0,0
+strong and weak,2000,5,mrmr,0.8888888888888888,0
+strong and weak,2000,5,cmim,0.8888888888888888,0
+strong and weak,2000,5,jmi,0.8888888888888888,0
+strong and weak,2000,5,mi,0.8888888888888888,0
+strong and weak,2000,6,mrmr,0.8888888888888888,0
+strong and weak,2000,6,cmim,0.8888888888888888,0
+strong and weak,2000,6,jmi,1.0,0
+strong and weak,2000,6,mi,1.0,0
+strong and weak,2000,7,mrmr,0.7777777777777778,0
+strong and weak,2000,7,cmim,0.8888888888888888,0
+strong and weak,2000,7,jmi,0.8888888888888888,0
+strong and weak,2000,7,mi,0.8888888888888888,0
+strong and weak,2000,8,mrmr,0.8888888888888888,0
+strong and weak,2000,8,cmim,0.8888888888888888,0
+strong and weak,2000,8,jmi,1.0,0
+strong and weak,2000,8,mi,0.8888888888888888,0
+strong and weak,2000,9,mrmr,1.0,0
+strong and weak,2000,9,cmim,1.0,0
+strong and weak,2000,9,jmi,1.0,0
+strong and weak,2000,9,mi,1.0,0
+strong and weak,2000,10,mrmr,0.8888888888888888,0
+strong and weak,2000,10,cmim,0.8888888888888888,0
+strong and weak,2000,10,jmi,0.8888888888888888,0
+strong and weak,2000,10,mi,0.8888888888888888,0
+strong and weak,2000,11,mrmr,1.0,0
+strong and weak,2000,11,cmim,1.0,0
+strong and weak,2000,11,jmi,1.0,0
+strong and weak,2000,11,mi,1.0,0
+strong and weak,2000,12,mrmr,0.8888888888888888,0
+strong and weak,2000,12,cmim,0.8888888888888888,0
+strong and weak,2000,12,jmi,0.8888888888888888,0
+strong and weak,2000,12,mi,0.8888888888888888,0
+strong and weak,2000,13,mrmr,0.8888888888888888,0
+strong and weak,2000,13,cmim,1.0,0
+strong and weak,2000,13,jmi,0.8888888888888888,0
+strong and weak,2000,13,mi,0.8888888888888888,0
+strong and weak,2000,14,mrmr,0.7777777777777778,0
+strong and weak,2000,14,cmim,0.8888888888888888,0
+strong and weak,2000,14,jmi,0.8888888888888888,0
+strong and weak,2000,14,mi,0.8888888888888888,0
+strong and weak,2000,15,mrmr,1.0,0
+strong and weak,2000,15,cmim,1.0,0
+strong and weak,2000,15,jmi,1.0,0
+strong and weak,2000,15,mi,1.0,0
+strong and weak,2000,16,mrmr,0.8888888888888888,0
+strong and weak,2000,16,cmim,0.8888888888888888,0
+strong and weak,2000,16,jmi,0.8888888888888888,0
+strong and weak,2000,16,mi,0.8888888888888888,0
+strong and weak,2000,17,mrmr,0.7777777777777778,0
+strong and weak,2000,17,cmim,0.7777777777777778,0
+strong and weak,2000,17,jmi,0.8888888888888888,0
+strong and weak,2000,17,mi,0.7777777777777778,0
+strong and weak,2000,18,mrmr,1.0,0
+strong and weak,2000,18,cmim,1.0,0
+strong and weak,2000,18,jmi,0.8888888888888888,0
+strong and weak,2000,18,mi,1.0,0
+strong and weak,2000,19,mrmr,1.0,0
+strong and weak,2000,19,cmim,1.0,0
+strong and weak,2000,19,jmi,1.0,0
+strong and weak,2000,19,mi,1.0,0
+strong and weak,2000,20,mrmr,1.0,0
+strong and weak,2000,20,cmim,0.8888888888888888,0
+strong and weak,2000,20,jmi,1.0,0
+strong and weak,2000,20,mi,0.8888888888888888,0
+strong and weak,2000,21,mrmr,1.0,0
+strong and weak,2000,21,cmim,1.0,0
+strong and weak,2000,21,jmi,1.0,0
+strong and weak,2000,21,mi,1.0,0
+strong and weak,2000,22,mrmr,1.0,0
+strong and weak,2000,22,cmim,1.0,0
+strong and weak,2000,22,jmi,1.0,0
+strong and weak,2000,22,mi,1.0,0
+strong and weak,2000,23,mrmr,0.8888888888888888,1
+strong and weak,2000,23,cmim,0.8888888888888888,0
+strong and weak,2000,23,jmi,0.8888888888888888,0
+strong and weak,2000,23,mi,0.8888888888888888,0
+strong and weak,2000,24,mrmr,0.8888888888888888,0
+strong and weak,2000,24,cmim,0.8888888888888888,0
+strong and weak,2000,24,jmi,1.0,0
+strong and weak,2000,24,mi,0.8888888888888888,0
+strong and weak,2000,25,mrmr,1.0,0
+strong and weak,2000,25,cmim,1.0,0
+strong and weak,2000,25,jmi,1.0,0
+strong and weak,2000,25,mi,1.0,0
+strong and weak,2000,26,mrmr,1.0,0
+strong and weak,2000,26,cmim,0.8888888888888888,0
+strong and weak,2000,26,jmi,0.8888888888888888,0
+strong and weak,2000,26,mi,1.0,0
+strong and weak,2000,27,mrmr,0.8888888888888888,0
+strong and weak,2000,27,cmim,1.0,0
+strong and weak,2000,27,jmi,0.8888888888888888,0
+strong and weak,2000,27,mi,1.0,0
+strong and weak,2000,28,mrmr,0.8888888888888888,0
+strong and weak,2000,28,cmim,1.0,0
+strong and weak,2000,28,jmi,1.0,0
+strong and weak,2000,28,mi,0.8888888888888888,0
+strong and weak,2000,29,mrmr,0.8888888888888888,0
+strong and weak,2000,29,cmim,0.8888888888888888,0
+strong and weak,2000,29,jmi,0.8888888888888888,0
+strong and weak,2000,29,mi,0.8888888888888888,0
+strong and weak,2000,30,mrmr,0.8888888888888888,0
+strong and weak,2000,30,cmim,0.8888888888888888,0
+strong and weak,2000,30,jmi,0.8888888888888888,0
+strong and weak,2000,30,mi,0.8888888888888888,0
+strong and weak,2000,31,mrmr,0.8888888888888888,0
+strong and weak,2000,31,cmim,0.8888888888888888,0
+strong and weak,2000,31,jmi,0.8888888888888888,0
+strong and weak,2000,31,mi,0.8888888888888888,0
+strong and weak,2000,32,mrmr,0.8888888888888888,0
+strong and weak,2000,32,cmim,1.0,0
+strong and weak,2000,32,jmi,1.0,0
+strong and weak,2000,32,mi,0.8888888888888888,0
+strong and weak,2000,33,mrmr,1.0,0
+strong and weak,2000,33,cmim,1.0,0
+strong and weak,2000,33,jmi,1.0,0
+strong and weak,2000,33,mi,1.0,0
+strong and weak,2000,34,mrmr,0.8888888888888888,0
+strong and weak,2000,34,cmim,1.0,0
+strong and weak,2000,34,jmi,1.0,0
+strong and weak,2000,34,mi,1.0,0
+strong and weak,2000,35,mrmr,1.0,0
+strong and weak,2000,35,cmim,1.0,0
+strong and weak,2000,35,jmi,1.0,0
+strong and weak,2000,35,mi,1.0,0
+strong and weak,2000,36,mrmr,0.8888888888888888,0
+strong and weak,2000,36,cmim,1.0,0
+strong and weak,2000,36,jmi,1.0,0
+strong and weak,2000,36,mi,1.0,0
+strong and weak,2000,37,mrmr,0.8888888888888888,0
+strong and weak,2000,37,cmim,1.0,0
+strong and weak,2000,37,jmi,1.0,0
+strong and weak,2000,37,mi,1.0,0
+strong and weak,2000,38,mrmr,0.8888888888888888,0
+strong and weak,2000,38,cmim,0.8888888888888888,0
+strong and weak,2000,38,jmi,0.8888888888888888,0
+strong and weak,2000,38,mi,1.0,0
+strong and weak,2000,39,mrmr,1.0,0
+strong and weak,2000,39,cmim,1.0,0
+strong and weak,2000,39,jmi,1.0,0
+strong and weak,2000,39,mi,1.0,0
+strong and weak,8000,0,mrmr,1.0,0
+strong and weak,8000,0,cmim,1.0,0
+strong and weak,8000,0,jmi,1.0,0
+strong and weak,8000,0,mi,1.0,0
+strong and weak,8000,1,mrmr,1.0,0
+strong and weak,8000,1,cmim,1.0,0
+strong and weak,8000,1,jmi,1.0,0
+strong and weak,8000,1,mi,1.0,0
+strong and weak,8000,2,mrmr,1.0,0
+strong and weak,8000,2,cmim,1.0,0
+strong and weak,8000,2,jmi,1.0,0
+strong and weak,8000,2,mi,1.0,0
+strong and weak,8000,3,mrmr,1.0,0
+strong and weak,8000,3,cmim,1.0,0
+strong and weak,8000,3,jmi,1.0,0
+strong and weak,8000,3,mi,1.0,0
+strong and weak,8000,4,mrmr,1.0,0
+strong and weak,8000,4,cmim,1.0,0
+strong and weak,8000,4,jmi,1.0,0
+strong and weak,8000,4,mi,1.0,0
+strong and weak,8000,5,mrmr,1.0,0
+strong and weak,8000,5,cmim,1.0,0
+strong and weak,8000,5,jmi,1.0,0
+strong and weak,8000,5,mi,1.0,0
+strong and weak,8000,6,mrmr,1.0,0
+strong and weak,8000,6,cmim,1.0,0
+strong and weak,8000,6,jmi,1.0,0
+strong and weak,8000,6,mi,1.0,0
+strong and weak,8000,7,mrmr,1.0,0
+strong and weak,8000,7,cmim,1.0,0
+strong and weak,8000,7,jmi,1.0,0
+strong and weak,8000,7,mi,1.0,0
+strong and weak,8000,8,mrmr,1.0,0
+strong and weak,8000,8,cmim,1.0,0
+strong and weak,8000,8,jmi,1.0,0
+strong and weak,8000,8,mi,1.0,0
+strong and weak,8000,9,mrmr,1.0,0
+strong and weak,8000,9,cmim,1.0,0
+strong and weak,8000,9,jmi,1.0,0
+strong and weak,8000,9,mi,1.0,0
+strong and weak,8000,10,mrmr,1.0,0
+strong and weak,8000,10,cmim,1.0,0
+strong and weak,8000,10,jmi,1.0,0
+strong and weak,8000,10,mi,1.0,0
+strong and weak,8000,11,mrmr,1.0,0
+strong and weak,8000,11,cmim,1.0,0
+strong and weak,8000,11,jmi,1.0,0
+strong and weak,8000,11,mi,1.0,0
+strong and weak,8000,12,mrmr,1.0,0
+strong and weak,8000,12,cmim,1.0,0
+strong and weak,8000,12,jmi,1.0,0
+strong and weak,8000,12,mi,1.0,0
+strong and weak,8000,13,mrmr,1.0,0
+strong and weak,8000,13,cmim,1.0,0
+strong and weak,8000,13,jmi,1.0,0
+strong and weak,8000,13,mi,1.0,0
+strong and weak,8000,14,mrmr,1.0,0
+strong and weak,8000,14,cmim,1.0,0
+strong and weak,8000,14,jmi,1.0,0
+strong and weak,8000,14,mi,1.0,0
+strong and weak,8000,15,mrmr,1.0,0
+strong and weak,8000,15,cmim,1.0,0
+strong and weak,8000,15,jmi,1.0,0
+strong and weak,8000,15,mi,1.0,0
+strong and weak,8000,16,mrmr,1.0,0
+strong and weak,8000,16,cmim,1.0,0
+strong and weak,8000,16,jmi,1.0,0
+strong and weak,8000,16,mi,1.0,0
+strong and weak,8000,17,mrmr,1.0,0
+strong and weak,8000,17,cmim,1.0,0
+strong and weak,8000,17,jmi,1.0,0
+strong and weak,8000,17,mi,1.0,0
+strong and weak,8000,18,mrmr,1.0,0
+strong and weak,8000,18,cmim,1.0,0
+strong and weak,8000,18,jmi,1.0,0
+strong and weak,8000,18,mi,1.0,0
+strong and weak,8000,19,mrmr,1.0,0
+strong and weak,8000,19,cmim,1.0,0
+strong and weak,8000,19,jmi,1.0,0
+strong and weak,8000,19,mi,1.0,0
+strong and weak,8000,20,mrmr,1.0,0
+strong and weak,8000,20,cmim,1.0,0
+strong and weak,8000,20,jmi,1.0,0
+strong and weak,8000,20,mi,1.0,0
+strong and weak,8000,21,mrmr,1.0,0
+strong and weak,8000,21,cmim,1.0,0
+strong and weak,8000,21,jmi,1.0,0
+strong and weak,8000,21,mi,1.0,0
+strong and weak,8000,22,mrmr,1.0,0
+strong and weak,8000,22,cmim,1.0,0
+strong and weak,8000,22,jmi,1.0,0
+strong and weak,8000,22,mi,1.0,0
+strong and weak,8000,23,mrmr,1.0,0
+strong and weak,8000,23,cmim,1.0,0
+strong and weak,8000,23,jmi,1.0,0
+strong and weak,8000,23,mi,1.0,0
+strong and weak,8000,24,mrmr,1.0,0
+strong and weak,8000,24,cmim,1.0,0
+strong and weak,8000,24,jmi,1.0,0
+strong and weak,8000,24,mi,1.0,0
+strong and weak,8000,25,mrmr,1.0,0
+strong and weak,8000,25,cmim,1.0,0
+strong and weak,8000,25,jmi,1.0,0
+strong and weak,8000,25,mi,1.0,0
+strong and weak,8000,26,mrmr,1.0,0
+strong and weak,8000,26,cmim,1.0,0
+strong and weak,8000,26,jmi,1.0,0
+strong and weak,8000,26,mi,1.0,0
+strong and weak,8000,27,mrmr,1.0,0
+strong and weak,8000,27,cmim,1.0,0
+strong and weak,8000,27,jmi,1.0,0
+strong and weak,8000,27,mi,1.0,0
+strong and weak,8000,28,mrmr,1.0,0
+strong and weak,8000,28,cmim,1.0,0
+strong and weak,8000,28,jmi,1.0,0
+strong and weak,8000,28,mi,1.0,0
+strong and weak,8000,29,mrmr,1.0,0
+strong and weak,8000,29,cmim,1.0,0
+strong and weak,8000,29,jmi,1.0,0
+strong and weak,8000,29,mi,1.0,0
+strong and weak,8000,30,mrmr,1.0,0
+strong and weak,8000,30,cmim,1.0,0
+strong and weak,8000,30,jmi,1.0,0
+strong and weak,8000,30,mi,1.0,0
+strong and weak,8000,31,mrmr,1.0,0
+strong and weak,8000,31,cmim,1.0,0
+strong and weak,8000,31,jmi,1.0,0
+strong and weak,8000,31,mi,1.0,0
+strong and weak,8000,32,mrmr,1.0,0
+strong and weak,8000,32,cmim,1.0,0
+strong and weak,8000,32,jmi,1.0,0
+strong and weak,8000,32,mi,1.0,0
+strong and weak,8000,33,mrmr,1.0,0
+strong and weak,8000,33,cmim,1.0,0
+strong and weak,8000,33,jmi,1.0,0
+strong and weak,8000,33,mi,1.0,0
+strong and weak,8000,34,mrmr,1.0,0
+strong and weak,8000,34,cmim,1.0,0
+strong and weak,8000,34,jmi,1.0,0
+strong and weak,8000,34,mi,1.0,0
+strong and weak,8000,35,mrmr,1.0,0
+strong and weak,8000,35,cmim,1.0,0
+strong and weak,8000,35,jmi,1.0,0
+strong and weak,8000,35,mi,1.0,0
+strong and weak,8000,36,mrmr,1.0,0
+strong and weak,8000,36,cmim,1.0,0
+strong and weak,8000,36,jmi,1.0,0
+strong and weak,8000,36,mi,1.0,0
+strong and weak,8000,37,mrmr,1.0,0
+strong and weak,8000,37,cmim,1.0,0
+strong and weak,8000,37,jmi,1.0,0
+strong and weak,8000,37,mi,1.0,0
+strong and weak,8000,38,mrmr,1.0,0
+strong and weak,8000,38,cmim,1.0,0
+strong and weak,8000,38,jmi,1.0,0
+strong and weak,8000,38,mi,1.0,0
+strong and weak,8000,39,mrmr,1.0,0
+strong and weak,8000,39,cmim,1.0,0
+strong and weak,8000,39,jmi,1.0,0
+strong and weak,8000,39,mi,1.0,0
+modifier,500,0,mrmr,0.8,0
+modifier,500,0,cmim,0.6,0
+modifier,500,0,jmi,0.8,0
+modifier,500,0,mi,0.6,1
+modifier,500,1,mrmr,0.4,0
+modifier,500,1,cmim,0.8,0
+modifier,500,1,jmi,0.8,0
+modifier,500,1,mi,0.6,0
+modifier,500,2,mrmr,0.8,0
+modifier,500,2,cmim,1.0,0
+modifier,500,2,jmi,1.0,0
+modifier,500,2,mi,0.8,0
+modifier,500,3,mrmr,0.6,0
+modifier,500,3,cmim,0.8,0
+modifier,500,3,jmi,0.8,0
+modifier,500,3,mi,0.6,0
+modifier,500,4,mrmr,0.4,1
+modifier,500,4,cmim,0.4,1
+modifier,500,4,jmi,0.4,0
+modifier,500,4,mi,0.4,1
+modifier,500,5,mrmr,0.8,0
+modifier,500,5,cmim,0.8,0
+modifier,500,5,jmi,0.8,0
+modifier,500,5,mi,0.6,0
+modifier,500,6,mrmr,0.6,1
+modifier,500,6,cmim,0.8,0
+modifier,500,6,jmi,0.8,0
+modifier,500,6,mi,0.6,1
+modifier,500,7,mrmr,0.8,0
+modifier,500,7,cmim,0.8,0
+modifier,500,7,jmi,0.8,0
+modifier,500,7,mi,0.8,0
+modifier,500,8,mrmr,0.8,0
+modifier,500,8,cmim,0.8,0
+modifier,500,8,jmi,0.8,0
+modifier,500,8,mi,0.8,0
+modifier,500,9,mrmr,0.6,0
+modifier,500,9,cmim,0.6,0
+modifier,500,9,jmi,0.6,1
+modifier,500,9,mi,0.6,1
+modifier,500,10,mrmr,0.8,0
+modifier,500,10,cmim,1.0,0
+modifier,500,10,jmi,0.8,0
+modifier,500,10,mi,0.8,0
+modifier,500,11,mrmr,0.8,0
+modifier,500,11,cmim,0.6,0
+modifier,500,11,jmi,1.0,0
+modifier,500,11,mi,0.8,0
+modifier,500,12,mrmr,0.6,0
+modifier,500,12,cmim,0.8,0
+modifier,500,12,jmi,0.6,0
+modifier,500,12,mi,0.6,0
+modifier,500,13,mrmr,0.4,1
+modifier,500,13,cmim,0.6,0
+modifier,500,13,jmi,0.6,0
+modifier,500,13,mi,0.4,1
+modifier,500,14,mrmr,0.4,0
+modifier,500,14,cmim,0.8,0
+modifier,500,14,jmi,0.6,0
+modifier,500,14,mi,0.4,0
+modifier,500,15,mrmr,0.8,0
+modifier,500,15,cmim,0.8,0
+modifier,500,15,jmi,1.0,0
+modifier,500,15,mi,0.8,0
+modifier,500,16,mrmr,0.8,0
+modifier,500,16,cmim,0.8,0
+modifier,500,16,jmi,0.8,0
+modifier,500,16,mi,0.8,0
+modifier,500,17,mrmr,0.6,1
+modifier,500,17,cmim,0.6,0
+modifier,500,17,jmi,0.6,0
+modifier,500,17,mi,0.6,0
+modifier,500,18,mrmr,0.6,0
+modifier,500,18,cmim,0.6,0
+modifier,500,18,jmi,1.0,0
+modifier,500,18,mi,0.8,0
+modifier,500,19,mrmr,0.6,0
+modifier,500,19,cmim,0.8,0
+modifier,500,19,jmi,0.8,0
+modifier,500,19,mi,0.8,0
+modifier,500,20,mrmr,0.4,0
+modifier,500,20,cmim,0.6,0
+modifier,500,20,jmi,0.6,0
+modifier,500,20,mi,0.4,0
+modifier,500,21,mrmr,0.8,0
+modifier,500,21,cmim,0.8,1
+modifier,500,21,jmi,0.8,1
+modifier,500,21,mi,0.8,1
+modifier,500,22,mrmr,0.6,0
+modifier,500,22,cmim,0.6,0
+modifier,500,22,jmi,0.8,0
+modifier,500,22,mi,0.6,0
+modifier,500,23,mrmr,0.6,0
+modifier,500,23,cmim,0.8,0
+modifier,500,23,jmi,0.6,0
+modifier,500,23,mi,0.6,0
+modifier,500,24,mrmr,0.6,0
+modifier,500,24,cmim,0.8,0
+modifier,500,24,jmi,0.8,0
+modifier,500,24,mi,0.6,0
+modifier,500,25,mrmr,0.8,0
+modifier,500,25,cmim,0.8,0
+modifier,500,25,jmi,1.0,0
+modifier,500,25,mi,0.8,0
+modifier,500,26,mrmr,0.4,0
+modifier,500,26,cmim,0.6,0
+modifier,500,26,jmi,0.6,0
+modifier,500,26,mi,0.4,0
+modifier,500,27,mrmr,0.6,0
+modifier,500,27,cmim,0.6,0
+modifier,500,27,jmi,0.6,0
+modifier,500,27,mi,0.6,0
+modifier,500,28,mrmr,0.8,0
+modifier,500,28,cmim,0.8,0
+modifier,500,28,jmi,1.0,0
+modifier,500,28,mi,0.8,0
+modifier,500,29,mrmr,0.8,0
+modifier,500,29,cmim,0.8,1
+modifier,500,29,jmi,0.8,0
+modifier,500,29,mi,0.8,1
+modifier,500,30,mrmr,0.6,0
+modifier,500,30,cmim,0.8,0
+modifier,500,30,jmi,0.6,0
+modifier,500,30,mi,0.6,0
+modifier,500,31,mrmr,0.8,0
+modifier,500,31,cmim,1.0,0
+modifier,500,31,jmi,1.0,0
+modifier,500,31,mi,0.8,1
+modifier,500,32,mrmr,0.8,0
+modifier,500,32,cmim,0.6,0
+modifier,500,32,jmi,0.8,0
+modifier,500,32,mi,0.8,0
+modifier,500,33,mrmr,0.4,0
+modifier,500,33,cmim,0.6,0
+modifier,500,33,jmi,0.6,0
+modifier,500,33,mi,0.4,0
+modifier,500,34,mrmr,0.8,0
+modifier,500,34,cmim,0.6,0
+modifier,500,34,jmi,0.8,0
+modifier,500,34,mi,0.6,0
+modifier,500,35,mrmr,0.6,0
+modifier,500,35,cmim,0.8,0
+modifier,500,35,jmi,0.8,0
+modifier,500,35,mi,0.6,0
+modifier,500,36,mrmr,0.6,0
+modifier,500,36,cmim,0.6,0
+modifier,500,36,jmi,0.6,0
+modifier,500,36,mi,0.4,0
+modifier,500,37,mrmr,0.8,0
+modifier,500,37,cmim,0.8,0
+modifier,500,37,jmi,0.8,0
+modifier,500,37,mi,0.8,0
+modifier,500,38,mrmr,0.6,0
+modifier,500,38,cmim,0.8,0
+modifier,500,38,jmi,0.6,0
+modifier,500,38,mi,0.4,0
+modifier,500,39,mrmr,0.8,0
+modifier,500,39,cmim,0.8,0
+modifier,500,39,jmi,0.8,0
+modifier,500,39,mi,0.6,0
+modifier,2000,0,mrmr,0.8,0
+modifier,2000,0,cmim,0.8,0
+modifier,2000,0,jmi,1.0,0
+modifier,2000,0,mi,0.8,0
+modifier,2000,1,mrmr,0.6,0
+modifier,2000,1,cmim,0.8,0
+modifier,2000,1,jmi,0.8,0
+modifier,2000,1,mi,0.6,0
+modifier,2000,2,mrmr,0.8,0
+modifier,2000,2,cmim,1.0,0
+modifier,2000,2,jmi,1.0,0
+modifier,2000,2,mi,0.8,0
+modifier,2000,3,mrmr,0.8,0
+modifier,2000,3,cmim,1.0,0
+modifier,2000,3,jmi,1.0,0
+modifier,2000,3,mi,0.8,0
+modifier,2000,4,mrmr,0.8,0
+modifier,2000,4,cmim,1.0,0
+modifier,2000,4,jmi,1.0,0
+modifier,2000,4,mi,0.8,0
+modifier,2000,5,mrmr,0.8,1
+modifier,2000,5,cmim,1.0,0
+modifier,2000,5,jmi,1.0,0
+modifier,2000,5,mi,0.8,1
+modifier,2000,6,mrmr,0.8,0
+modifier,2000,6,cmim,1.0,0
+modifier,2000,6,jmi,1.0,0
+modifier,2000,6,mi,0.8,0
+modifier,2000,7,mrmr,0.8,0
+modifier,2000,7,cmim,1.0,0
+modifier,2000,7,jmi,1.0,0
+modifier,2000,7,mi,0.8,0
+modifier,2000,8,mrmr,0.8,0
+modifier,2000,8,cmim,0.8,0
+modifier,2000,8,jmi,1.0,0
+modifier,2000,8,mi,0.8,0
+modifier,2000,9,mrmr,0.8,0
+modifier,2000,9,cmim,1.0,0
+modifier,2000,9,jmi,1.0,0
+modifier,2000,9,mi,0.8,0
+modifier,2000,10,mrmr,1.0,0
+modifier,2000,10,cmim,1.0,0
+modifier,2000,10,jmi,1.0,0
+modifier,2000,10,mi,1.0,0
+modifier,2000,11,mrmr,0.6,0
+modifier,2000,11,cmim,1.0,0
+modifier,2000,11,jmi,1.0,0
+modifier,2000,11,mi,0.8,0
+modifier,2000,12,mrmr,0.6,0
+modifier,2000,12,cmim,1.0,0
+modifier,2000,12,jmi,1.0,0
+modifier,2000,12,mi,0.8,0
+modifier,2000,13,mrmr,0.8,0
+modifier,2000,13,cmim,1.0,0
+modifier,2000,13,jmi,1.0,0
+modifier,2000,13,mi,0.8,0
+modifier,2000,14,mrmr,0.8,0
+modifier,2000,14,cmim,1.0,0
+modifier,2000,14,jmi,0.8,0
+modifier,2000,14,mi,0.8,0
+modifier,2000,15,mrmr,0.8,0
+modifier,2000,15,cmim,1.0,0
+modifier,2000,15,jmi,1.0,0
+modifier,2000,15,mi,0.8,0
+modifier,2000,16,mrmr,0.8,0
+modifier,2000,16,cmim,1.0,0
+modifier,2000,16,jmi,1.0,0
+modifier,2000,16,mi,0.8,0
+modifier,2000,17,mrmr,0.8,0
+modifier,2000,17,cmim,0.8,0
+modifier,2000,17,jmi,0.8,0
+modifier,2000,17,mi,0.8,0
+modifier,2000,18,mrmr,0.8,0
+modifier,2000,18,cmim,1.0,0
+modifier,2000,18,jmi,1.0,0
+modifier,2000,18,mi,0.8,0
+modifier,2000,19,mrmr,0.8,0
+modifier,2000,19,cmim,1.0,0
+modifier,2000,19,jmi,1.0,0
+modifier,2000,19,mi,0.8,0
+modifier,2000,20,mrmr,0.8,1
+modifier,2000,20,cmim,1.0,0
+modifier,2000,20,jmi,1.0,0
+modifier,2000,20,mi,0.8,1
+modifier,2000,21,mrmr,0.8,0
+modifier,2000,21,cmim,1.0,0
+modifier,2000,21,jmi,1.0,0
+modifier,2000,21,mi,0.8,0
+modifier,2000,22,mrmr,0.8,0
+modifier,2000,22,cmim,1.0,0
+modifier,2000,22,jmi,1.0,0
+modifier,2000,22,mi,0.8,0
+modifier,2000,23,mrmr,1.0,0
+modifier,2000,23,cmim,1.0,0
+modifier,2000,23,jmi,1.0,0
+modifier,2000,23,mi,1.0,0
+modifier,2000,24,mrmr,0.6,0
+modifier,2000,24,cmim,0.8,0
+modifier,2000,24,jmi,0.8,0
+modifier,2000,24,mi,0.8,0
+modifier,2000,25,mrmr,0.8,0
+modifier,2000,25,cmim,1.0,0
+modifier,2000,25,jmi,1.0,0
+modifier,2000,25,mi,0.8,0
+modifier,2000,26,mrmr,0.8,0
+modifier,2000,26,cmim,1.0,0
+modifier,2000,26,jmi,1.0,0
+modifier,2000,26,mi,0.8,0
+modifier,2000,27,mrmr,0.8,0
+modifier,2000,27,cmim,0.8,0
+modifier,2000,27,jmi,0.8,0
+modifier,2000,27,mi,0.8,0
+modifier,2000,28,mrmr,0.8,0
+modifier,2000,28,cmim,0.8,1
+modifier,2000,28,jmi,1.0,0
+modifier,2000,28,mi,0.8,0
+modifier,2000,29,mrmr,0.8,0
+modifier,2000,29,cmim,1.0,0
+modifier,2000,29,jmi,1.0,0
+modifier,2000,29,mi,0.8,0
+modifier,2000,30,mrmr,0.8,0
+modifier,2000,30,cmim,1.0,0
+modifier,2000,30,jmi,1.0,0
+modifier,2000,30,mi,0.8,0
+modifier,2000,31,mrmr,0.8,0
+modifier,2000,31,cmim,1.0,0
+modifier,2000,31,jmi,1.0,0
+modifier,2000,31,mi,0.8,0
+modifier,2000,32,mrmr,0.8,0
+modifier,2000,32,cmim,1.0,0
+modifier,2000,32,jmi,1.0,0
+modifier,2000,32,mi,0.8,0
+modifier,2000,33,mrmr,0.8,0
+modifier,2000,33,cmim,1.0,0
+modifier,2000,33,jmi,1.0,0
+modifier,2000,33,mi,0.8,0
+modifier,2000,34,mrmr,0.8,0
+modifier,2000,34,cmim,1.0,0
+modifier,2000,34,jmi,1.0,0
+modifier,2000,34,mi,0.8,0
+modifier,2000,35,mrmr,0.8,0
+modifier,2000,35,cmim,1.0,0
+modifier,2000,35,jmi,1.0,0
+modifier,2000,35,mi,0.8,0
+modifier,2000,36,mrmr,0.8,0
+modifier,2000,36,cmim,1.0,0
+modifier,2000,36,jmi,1.0,0
+modifier,2000,36,mi,0.8,0
+modifier,2000,37,mrmr,0.8,0
+modifier,2000,37,cmim,1.0,0
+modifier,2000,37,jmi,1.0,0
+modifier,2000,37,mi,0.8,0
+modifier,2000,38,mrmr,0.8,0
+modifier,2000,38,cmim,1.0,0
+modifier,2000,38,jmi,1.0,0
+modifier,2000,38,mi,0.8,0
+modifier,2000,39,mrmr,0.8,0
+modifier,2000,39,cmim,1.0,0
+modifier,2000,39,jmi,1.0,0
+modifier,2000,39,mi,0.8,0
+modifier,8000,0,mrmr,0.8,0
+modifier,8000,0,cmim,1.0,0
+modifier,8000,0,jmi,1.0,0
+modifier,8000,0,mi,0.8,0
+modifier,8000,1,mrmr,0.8,0
+modifier,8000,1,cmim,1.0,0
+modifier,8000,1,jmi,1.0,0
+modifier,8000,1,mi,1.0,0
+modifier,8000,2,mrmr,0.8,0
+modifier,8000,2,cmim,1.0,0
+modifier,8000,2,jmi,1.0,0
+modifier,8000,2,mi,0.8,0
+modifier,8000,3,mrmr,0.8,0
+modifier,8000,3,cmim,1.0,0
+modifier,8000,3,jmi,1.0,0
+modifier,8000,3,mi,0.8,0
+modifier,8000,4,mrmr,0.8,0
+modifier,8000,4,cmim,1.0,0
+modifier,8000,4,jmi,1.0,0
+modifier,8000,4,mi,0.8,0
+modifier,8000,5,mrmr,0.8,0
+modifier,8000,5,cmim,1.0,0
+modifier,8000,5,jmi,1.0,0
+modifier,8000,5,mi,0.8,0
+modifier,8000,6,mrmr,0.8,0
+modifier,8000,6,cmim,1.0,0
+modifier,8000,6,jmi,1.0,0
+modifier,8000,6,mi,0.8,0
+modifier,8000,7,mrmr,0.8,0
+modifier,8000,7,cmim,1.0,0
+modifier,8000,7,jmi,1.0,0
+modifier,8000,7,mi,0.8,0
+modifier,8000,8,mrmr,0.8,1
+modifier,8000,8,cmim,1.0,0
+modifier,8000,8,jmi,1.0,0
+modifier,8000,8,mi,0.8,0
+modifier,8000,9,mrmr,0.8,0
+modifier,8000,9,cmim,1.0,0
+modifier,8000,9,jmi,1.0,0
+modifier,8000,9,mi,0.8,0
+modifier,8000,10,mrmr,0.8,0
+modifier,8000,10,cmim,1.0,0
+modifier,8000,10,jmi,1.0,0
+modifier,8000,10,mi,0.8,0
+modifier,8000,11,mrmr,0.8,0
+modifier,8000,11,cmim,1.0,0
+modifier,8000,11,jmi,1.0,0
+modifier,8000,11,mi,0.8,0
+modifier,8000,12,mrmr,0.8,0
+modifier,8000,12,cmim,1.0,0
+modifier,8000,12,jmi,1.0,0
+modifier,8000,12,mi,0.8,0
+modifier,8000,13,mrmr,1.0,0
+modifier,8000,13,cmim,1.0,0
+modifier,8000,13,jmi,1.0,0
+modifier,8000,13,mi,1.0,0
+modifier,8000,14,mrmr,0.8,0
+modifier,8000,14,cmim,1.0,0
+modifier,8000,14,jmi,1.0,0
+modifier,8000,14,mi,0.8,1
+modifier,8000,15,mrmr,0.8,0
+modifier,8000,15,cmim,1.0,0
+modifier,8000,15,jmi,1.0,0
+modifier,8000,15,mi,0.8,1
+modifier,8000,16,mrmr,0.8,0
+modifier,8000,16,cmim,1.0,0
+modifier,8000,16,jmi,1.0,0
+modifier,8000,16,mi,0.8,0
+modifier,8000,17,mrmr,0.8,0
+modifier,8000,17,cmim,1.0,0
+modifier,8000,17,jmi,1.0,0
+modifier,8000,17,mi,0.8,0
+modifier,8000,18,mrmr,0.8,0
+modifier,8000,18,cmim,1.0,0
+modifier,8000,18,jmi,1.0,0
+modifier,8000,18,mi,0.8,0
+modifier,8000,19,mrmr,0.8,0
+modifier,8000,19,cmim,1.0,0
+modifier,8000,19,jmi,1.0,0
+modifier,8000,19,mi,0.8,0
+modifier,8000,20,mrmr,0.8,0
+modifier,8000,20,cmim,1.0,0
+modifier,8000,20,jmi,1.0,0
+modifier,8000,20,mi,0.8,0
+modifier,8000,21,mrmr,0.8,0
+modifier,8000,21,cmim,1.0,0
+modifier,8000,21,jmi,1.0,0
+modifier,8000,21,mi,0.8,0
+modifier,8000,22,mrmr,0.8,1
+modifier,8000,22,cmim,1.0,0
+modifier,8000,22,jmi,1.0,0
+modifier,8000,22,mi,0.8,0
+modifier,8000,23,mrmr,0.8,0
+modifier,8000,23,cmim,1.0,0
+modifier,8000,23,jmi,1.0,0
+modifier,8000,23,mi,0.8,0
+modifier,8000,24,mrmr,0.8,0
+modifier,8000,24,cmim,1.0,0
+modifier,8000,24,jmi,1.0,0
+modifier,8000,24,mi,0.8,0
+modifier,8000,25,mrmr,0.8,0
+modifier,8000,25,cmim,1.0,0
+modifier,8000,25,jmi,1.0,0
+modifier,8000,25,mi,0.8,0
+modifier,8000,26,mrmr,1.0,0
+modifier,8000,26,cmim,1.0,0
+modifier,8000,26,jmi,1.0,0
+modifier,8000,26,mi,1.0,0
+modifier,8000,27,mrmr,0.8,0
+modifier,8000,27,cmim,1.0,0
+modifier,8000,27,jmi,1.0,0
+modifier,8000,27,mi,0.8,0
+modifier,8000,28,mrmr,0.8,0
+modifier,8000,28,cmim,1.0,0
+modifier,8000,28,jmi,1.0,0
+modifier,8000,28,mi,0.8,0
+modifier,8000,29,mrmr,1.0,0
+modifier,8000,29,cmim,1.0,0
+modifier,8000,29,jmi,1.0,0
+modifier,8000,29,mi,0.8,0
+modifier,8000,30,mrmr,0.8,1
+modifier,8000,30,cmim,1.0,0
+modifier,8000,30,jmi,1.0,0
+modifier,8000,30,mi,0.8,0
+modifier,8000,31,mrmr,0.8,0
+modifier,8000,31,cmim,1.0,0
+modifier,8000,31,jmi,1.0,0
+modifier,8000,31,mi,0.8,0
+modifier,8000,32,mrmr,0.8,0
+modifier,8000,32,cmim,1.0,0
+modifier,8000,32,jmi,1.0,0
+modifier,8000,32,mi,0.8,0
+modifier,8000,33,mrmr,0.8,0
+modifier,8000,33,cmim,1.0,0
+modifier,8000,33,jmi,1.0,0
+modifier,8000,33,mi,0.8,0
+modifier,8000,34,mrmr,0.8,0
+modifier,8000,34,cmim,1.0,0
+modifier,8000,34,jmi,1.0,0
+modifier,8000,34,mi,0.8,0
+modifier,8000,35,mrmr,0.8,0
+modifier,8000,35,cmim,1.0,0
+modifier,8000,35,jmi,1.0,0
+modifier,8000,35,mi,0.8,0
+modifier,8000,36,mrmr,0.8,0
+modifier,8000,36,cmim,1.0,0
+modifier,8000,36,jmi,1.0,0
+modifier,8000,36,mi,0.8,0
+modifier,8000,37,mrmr,0.8,0
+modifier,8000,37,cmim,1.0,0
+modifier,8000,37,jmi,1.0,0
+modifier,8000,37,mi,0.8,0
+modifier,8000,38,mrmr,0.8,0
+modifier,8000,38,cmim,1.0,0
+modifier,8000,38,jmi,1.0,0
+modifier,8000,38,mi,0.8,0
+modifier,8000,39,mrmr,1.0,0
+modifier,8000,39,cmim,1.0,0
+modifier,8000,39,jmi,1.0,0
+modifier,8000,39,mi,0.8,0
+groups,500,0,mrmr,0.8333333333333334,0
+groups,500,0,cmim,0.8333333333333334,0
+groups,500,0,jmi,0.8333333333333334,0
+groups,500,0,mi,0.8333333333333334,0
+groups,500,1,mrmr,1.0,0
+groups,500,1,cmim,0.6666666666666666,0
+groups,500,1,jmi,1.0,0
+groups,500,1,mi,1.0,0
+groups,500,2,mrmr,1.0,0
+groups,500,2,cmim,1.0,0
+groups,500,2,jmi,0.8333333333333334,0
+groups,500,2,mi,0.8333333333333334,0
+groups,500,3,mrmr,1.0,0
+groups,500,3,cmim,1.0,0
+groups,500,3,jmi,1.0,0
+groups,500,3,mi,1.0,0
+groups,500,4,mrmr,0.8333333333333334,0
+groups,500,4,cmim,0.6666666666666666,0
+groups,500,4,jmi,0.8333333333333334,0
+groups,500,4,mi,0.8333333333333334,0
+groups,500,5,mrmr,1.0,0
+groups,500,5,cmim,0.6666666666666666,0
+groups,500,5,jmi,1.0,0
+groups,500,5,mi,1.0,0
+groups,500,6,mrmr,0.8333333333333334,0
+groups,500,6,cmim,0.8333333333333334,1
+groups,500,6,jmi,0.8333333333333334,0
+groups,500,6,mi,0.8333333333333334,0
+groups,500,7,mrmr,1.0,0
+groups,500,7,cmim,0.8333333333333334,0
+groups,500,7,jmi,1.0,0
+groups,500,7,mi,1.0,0
+groups,500,8,mrmr,0.8333333333333334,1
+groups,500,8,cmim,0.8333333333333334,1
+groups,500,8,jmi,0.8333333333333334,1
+groups,500,8,mi,0.8333333333333334,1
+groups,500,9,mrmr,1.0,0
+groups,500,9,cmim,0.8333333333333334,0
+groups,500,9,jmi,1.0,0
+groups,500,9,mi,1.0,0
+groups,500,10,mrmr,1.0,0
+groups,500,10,cmim,0.6666666666666666,0
+groups,500,10,jmi,1.0,0
+groups,500,10,mi,1.0,0
+groups,500,11,mrmr,0.6666666666666666,0
+groups,500,11,cmim,0.6666666666666666,0
+groups,500,11,jmi,0.6666666666666666,0
+groups,500,11,mi,0.6666666666666666,0
+groups,500,12,mrmr,0.8333333333333334,0
+groups,500,12,cmim,0.8333333333333334,0
+groups,500,12,jmi,0.8333333333333334,0
+groups,500,12,mi,0.8333333333333334,0
+groups,500,13,mrmr,1.0,0
+groups,500,13,cmim,0.8333333333333334,0
+groups,500,13,jmi,1.0,0
+groups,500,13,mi,1.0,0
+groups,500,14,mrmr,1.0,0
+groups,500,14,cmim,0.8333333333333334,0
+groups,500,14,jmi,0.8333333333333334,0
+groups,500,14,mi,0.8333333333333334,0
+groups,500,15,mrmr,1.0,0
+groups,500,15,cmim,0.8333333333333334,0
+groups,500,15,jmi,1.0,0
+groups,500,15,mi,1.0,0
+groups,500,16,mrmr,0.8333333333333334,0
+groups,500,16,cmim,0.8333333333333334,0
+groups,500,16,jmi,0.8333333333333334,0
+groups,500,16,mi,0.8333333333333334,0
+groups,500,17,mrmr,1.0,0
+groups,500,17,cmim,0.6666666666666666,0
+groups,500,17,jmi,0.8333333333333334,0
+groups,500,17,mi,0.8333333333333334,0
+groups,500,18,mrmr,1.0,0
+groups,500,18,cmim,0.8333333333333334,0
+groups,500,18,jmi,1.0,0
+groups,500,18,mi,1.0,0
+groups,500,19,mrmr,1.0,0
+groups,500,19,cmim,0.6666666666666666,0
+groups,500,19,jmi,1.0,0
+groups,500,19,mi,1.0,0
+groups,500,20,mrmr,1.0,0
+groups,500,20,cmim,0.6666666666666666,0
+groups,500,20,jmi,1.0,0
+groups,500,20,mi,1.0,0
+groups,500,21,mrmr,0.8333333333333334,0
+groups,500,21,cmim,0.8333333333333334,0
+groups,500,21,jmi,0.8333333333333334,0
+groups,500,21,mi,0.8333333333333334,0
+groups,500,22,mrmr,0.8333333333333334,0
+groups,500,22,cmim,0.8333333333333334,0
+groups,500,22,jmi,1.0,0
+groups,500,22,mi,1.0,0
+groups,500,23,mrmr,1.0,0
+groups,500,23,cmim,0.5,0
+groups,500,23,jmi,1.0,0
+groups,500,23,mi,1.0,0
+groups,500,24,mrmr,0.8333333333333334,0
+groups,500,24,cmim,0.6666666666666666,0
+groups,500,24,jmi,0.8333333333333334,0
+groups,500,24,mi,0.8333333333333334,0
+groups,500,25,mrmr,1.0,0
+groups,500,25,cmim,0.8333333333333334,0
+groups,500,25,jmi,1.0,0
+groups,500,25,mi,1.0,0
+groups,500,26,mrmr,0.8333333333333334,0
+groups,500,26,cmim,0.5,0
+groups,500,26,jmi,1.0,0
+groups,500,26,mi,1.0,0
+groups,500,27,mrmr,0.8333333333333334,0
+groups,500,27,cmim,0.8333333333333334,0
+groups,500,27,jmi,0.8333333333333334,0
+groups,500,27,mi,0.8333333333333334,0
+groups,500,28,mrmr,0.8333333333333334,0
+groups,500,28,cmim,0.5,0
+groups,500,28,jmi,0.8333333333333334,0
+groups,500,28,mi,0.8333333333333334,0
+groups,500,29,mrmr,0.8333333333333334,0
+groups,500,29,cmim,0.8333333333333334,0
+groups,500,29,jmi,0.8333333333333334,0
+groups,500,29,mi,0.8333333333333334,0
+groups,500,30,mrmr,0.8333333333333334,0
+groups,500,30,cmim,0.8333333333333334,0
+groups,500,30,jmi,1.0,0
+groups,500,30,mi,0.8333333333333334,0
+groups,500,31,mrmr,0.8333333333333334,1
+groups,500,31,cmim,0.8333333333333334,1
+groups,500,31,jmi,0.8333333333333334,1
+groups,500,31,mi,0.8333333333333334,1
+groups,500,32,mrmr,0.8333333333333334,0
+groups,500,32,cmim,0.8333333333333334,0
+groups,500,32,jmi,0.8333333333333334,0
+groups,500,32,mi,0.8333333333333334,0
+groups,500,33,mrmr,1.0,0
+groups,500,33,cmim,0.5,1
+groups,500,33,jmi,1.0,0
+groups,500,33,mi,1.0,0
+groups,500,34,mrmr,0.8333333333333334,0
+groups,500,34,cmim,0.8333333333333334,0
+groups,500,34,jmi,0.8333333333333334,0
+groups,500,34,mi,0.8333333333333334,0
+groups,500,35,mrmr,0.8333333333333334,0
+groups,500,35,cmim,0.8333333333333334,0
+groups,500,35,jmi,0.8333333333333334,0
+groups,500,35,mi,0.8333333333333334,0
+groups,500,36,mrmr,1.0,0
+groups,500,36,cmim,1.0,0
+groups,500,36,jmi,1.0,0
+groups,500,36,mi,1.0,0
+groups,500,37,mrmr,1.0,0
+groups,500,37,cmim,0.8333333333333334,0
+groups,500,37,jmi,0.8333333333333334,0
+groups,500,37,mi,0.8333333333333334,0
+groups,500,38,mrmr,0.8333333333333334,0
+groups,500,38,cmim,0.8333333333333334,0
+groups,500,38,jmi,0.8333333333333334,0
+groups,500,38,mi,0.8333333333333334,0
+groups,500,39,mrmr,0.8333333333333334,1
+groups,500,39,cmim,0.8333333333333334,0
+groups,500,39,jmi,0.8333333333333334,0
+groups,500,39,mi,0.8333333333333334,0
+groups,2000,0,mrmr,1.0,0
+groups,2000,0,cmim,0.6666666666666666,0
+groups,2000,0,jmi,1.0,0
+groups,2000,0,mi,1.0,0
+groups,2000,1,mrmr,1.0,0
+groups,2000,1,cmim,0.6666666666666666,0
+groups,2000,1,jmi,1.0,0
+groups,2000,1,mi,1.0,0
+groups,2000,2,mrmr,1.0,0
+groups,2000,2,cmim,0.8333333333333334,0
+groups,2000,2,jmi,1.0,0
+groups,2000,2,mi,1.0,0
+groups,2000,3,mrmr,1.0,0
+groups,2000,3,cmim,0.8333333333333334,0
+groups,2000,3,jmi,1.0,0
+groups,2000,3,mi,1.0,0
+groups,2000,4,mrmr,1.0,0
+groups,2000,4,cmim,0.8333333333333334,0
+groups,2000,4,jmi,1.0,0
+groups,2000,4,mi,1.0,0
+groups,2000,5,mrmr,1.0,0
+groups,2000,5,cmim,0.8333333333333334,0
+groups,2000,5,jmi,1.0,0
+groups,2000,5,mi,1.0,0
+groups,2000,6,mrmr,1.0,0
+groups,2000,6,cmim,1.0,0
+groups,2000,6,jmi,1.0,0
+groups,2000,6,mi,1.0,0
+groups,2000,7,mrmr,1.0,0
+groups,2000,7,cmim,0.8333333333333334,0
+groups,2000,7,jmi,1.0,0
+groups,2000,7,mi,1.0,0
+groups,2000,8,mrmr,1.0,0
+groups,2000,8,cmim,0.8333333333333334,0
+groups,2000,8,jmi,1.0,0
+groups,2000,8,mi,1.0,0
+groups,2000,9,mrmr,1.0,0
+groups,2000,9,cmim,1.0,0
+groups,2000,9,jmi,1.0,0
+groups,2000,9,mi,1.0,0
+groups,2000,10,mrmr,1.0,0
+groups,2000,10,cmim,0.8333333333333334,0
+groups,2000,10,jmi,1.0,0
+groups,2000,10,mi,1.0,0
+groups,2000,11,mrmr,1.0,0
+groups,2000,11,cmim,0.8333333333333334,0
+groups,2000,11,jmi,1.0,0
+groups,2000,11,mi,1.0,0
+groups,2000,12,mrmr,1.0,0
+groups,2000,12,cmim,1.0,0
+groups,2000,12,jmi,1.0,0
+groups,2000,12,mi,1.0,0
+groups,2000,13,mrmr,1.0,0
+groups,2000,13,cmim,0.8333333333333334,0
+groups,2000,13,jmi,1.0,0
+groups,2000,13,mi,1.0,0
+groups,2000,14,mrmr,1.0,0
+groups,2000,14,cmim,1.0,0
+groups,2000,14,jmi,1.0,0
+groups,2000,14,mi,1.0,0
+groups,2000,15,mrmr,1.0,0
+groups,2000,15,cmim,1.0,0
+groups,2000,15,jmi,1.0,0
+groups,2000,15,mi,1.0,0
+groups,2000,16,mrmr,1.0,0
+groups,2000,16,cmim,0.8333333333333334,0
+groups,2000,16,jmi,1.0,0
+groups,2000,16,mi,1.0,0
+groups,2000,17,mrmr,1.0,0
+groups,2000,17,cmim,0.8333333333333334,0
+groups,2000,17,jmi,1.0,0
+groups,2000,17,mi,1.0,0
+groups,2000,18,mrmr,1.0,0
+groups,2000,18,cmim,0.8333333333333334,0
+groups,2000,18,jmi,1.0,0
+groups,2000,18,mi,1.0,0
+groups,2000,19,mrmr,1.0,0
+groups,2000,19,cmim,1.0,0
+groups,2000,19,jmi,1.0,0
+groups,2000,19,mi,1.0,0
+groups,2000,20,mrmr,1.0,0
+groups,2000,20,cmim,1.0,0
+groups,2000,20,jmi,1.0,0
+groups,2000,20,mi,1.0,0
+groups,2000,21,mrmr,1.0,0
+groups,2000,21,cmim,0.8333333333333334,0
+groups,2000,21,jmi,1.0,0
+groups,2000,21,mi,1.0,0
+groups,2000,22,mrmr,1.0,0
+groups,2000,22,cmim,1.0,0
+groups,2000,22,jmi,1.0,0
+groups,2000,22,mi,1.0,0
+groups,2000,23,mrmr,1.0,0
+groups,2000,23,cmim,0.8333333333333334,0
+groups,2000,23,jmi,1.0,0
+groups,2000,23,mi,1.0,0
+groups,2000,24,mrmr,1.0,0
+groups,2000,24,cmim,1.0,0
+groups,2000,24,jmi,1.0,0
+groups,2000,24,mi,1.0,0
+groups,2000,25,mrmr,1.0,0
+groups,2000,25,cmim,0.6666666666666666,0
+groups,2000,25,jmi,1.0,0
+groups,2000,25,mi,1.0,0
+groups,2000,26,mrmr,1.0,0
+groups,2000,26,cmim,0.8333333333333334,0
+groups,2000,26,jmi,1.0,0
+groups,2000,26,mi,1.0,0
+groups,2000,27,mrmr,1.0,0
+groups,2000,27,cmim,1.0,0
+groups,2000,27,jmi,1.0,0
+groups,2000,27,mi,1.0,0
+groups,2000,28,mrmr,1.0,0
+groups,2000,28,cmim,1.0,0
+groups,2000,28,jmi,1.0,0
+groups,2000,28,mi,1.0,0
+groups,2000,29,mrmr,1.0,0
+groups,2000,29,cmim,0.6666666666666666,0
+groups,2000,29,jmi,1.0,0
+groups,2000,29,mi,1.0,0
+groups,2000,30,mrmr,1.0,0
+groups,2000,30,cmim,0.5,0
+groups,2000,30,jmi,1.0,0
+groups,2000,30,mi,1.0,0
+groups,2000,31,mrmr,1.0,0
+groups,2000,31,cmim,0.8333333333333334,0
+groups,2000,31,jmi,1.0,0
+groups,2000,31,mi,1.0,0
+groups,2000,32,mrmr,1.0,0
+groups,2000,32,cmim,0.8333333333333334,0
+groups,2000,32,jmi,1.0,0
+groups,2000,32,mi,1.0,0
+groups,2000,33,mrmr,1.0,0
+groups,2000,33,cmim,0.6666666666666666,0
+groups,2000,33,jmi,1.0,0
+groups,2000,33,mi,1.0,0
+groups,2000,34,mrmr,1.0,0
+groups,2000,34,cmim,0.6666666666666666,0
+groups,2000,34,jmi,1.0,0
+groups,2000,34,mi,1.0,0
+groups,2000,35,mrmr,1.0,0
+groups,2000,35,cmim,0.8333333333333334,0
+groups,2000,35,jmi,1.0,0
+groups,2000,35,mi,1.0,0
+groups,2000,36,mrmr,1.0,0
+groups,2000,36,cmim,0.8333333333333334,0
+groups,2000,36,jmi,1.0,0
+groups,2000,36,mi,1.0,0
+groups,2000,37,mrmr,1.0,0
+groups,2000,37,cmim,1.0,0
+groups,2000,37,jmi,1.0,0
+groups,2000,37,mi,1.0,0
+groups,2000,38,mrmr,1.0,0
+groups,2000,38,cmim,0.6666666666666666,0
+groups,2000,38,jmi,1.0,0
+groups,2000,38,mi,1.0,0
+groups,2000,39,mrmr,1.0,0
+groups,2000,39,cmim,1.0,0
+groups,2000,39,jmi,1.0,0
+groups,2000,39,mi,1.0,0
+groups,8000,0,mrmr,1.0,0
+groups,8000,0,cmim,0.8333333333333334,0
+groups,8000,0,jmi,1.0,0
+groups,8000,0,mi,1.0,0
+groups,8000,1,mrmr,1.0,0
+groups,8000,1,cmim,1.0,0
+groups,8000,1,jmi,1.0,0
+groups,8000,1,mi,1.0,0
+groups,8000,2,mrmr,1.0,0
+groups,8000,2,cmim,0.8333333333333334,0
+groups,8000,2,jmi,1.0,0
+groups,8000,2,mi,1.0,0
+groups,8000,3,mrmr,1.0,0
+groups,8000,3,cmim,1.0,0
+groups,8000,3,jmi,1.0,0
+groups,8000,3,mi,1.0,0
+groups,8000,4,mrmr,1.0,0
+groups,8000,4,cmim,1.0,0
+groups,8000,4,jmi,1.0,0
+groups,8000,4,mi,1.0,0
+groups,8000,5,mrmr,1.0,0
+groups,8000,5,cmim,1.0,0
+groups,8000,5,jmi,1.0,0
+groups,8000,5,mi,1.0,0
+groups,8000,6,mrmr,1.0,0
+groups,8000,6,cmim,1.0,0
+groups,8000,6,jmi,1.0,0
+groups,8000,6,mi,1.0,0
+groups,8000,7,mrmr,1.0,0
+groups,8000,7,cmim,1.0,0
+groups,8000,7,jmi,1.0,0
+groups,8000,7,mi,1.0,0
+groups,8000,8,mrmr,1.0,0
+groups,8000,8,cmim,1.0,0
+groups,8000,8,jmi,1.0,0
+groups,8000,8,mi,1.0,0
+groups,8000,9,mrmr,1.0,0
+groups,8000,9,cmim,1.0,0
+groups,8000,9,jmi,1.0,0
+groups,8000,9,mi,1.0,0
+groups,8000,10,mrmr,1.0,0
+groups,8000,10,cmim,1.0,0
+groups,8000,10,jmi,1.0,0
+groups,8000,10,mi,1.0,0
+groups,8000,11,mrmr,1.0,0
+groups,8000,11,cmim,0.8333333333333334,0
+groups,8000,11,jmi,1.0,0
+groups,8000,11,mi,1.0,0
+groups,8000,12,mrmr,1.0,0
+groups,8000,12,cmim,0.8333333333333334,0
+groups,8000,12,jmi,1.0,0
+groups,8000,12,mi,1.0,0
+groups,8000,13,mrmr,1.0,0
+groups,8000,13,cmim,1.0,0
+groups,8000,13,jmi,1.0,0
+groups,8000,13,mi,1.0,0
+groups,8000,14,mrmr,1.0,0
+groups,8000,14,cmim,0.8333333333333334,1
+groups,8000,14,jmi,1.0,0
+groups,8000,14,mi,1.0,0
+groups,8000,15,mrmr,1.0,0
+groups,8000,15,cmim,1.0,0
+groups,8000,15,jmi,1.0,0
+groups,8000,15,mi,1.0,0
+groups,8000,16,mrmr,1.0,0
+groups,8000,16,cmim,1.0,0
+groups,8000,16,jmi,1.0,0
+groups,8000,16,mi,1.0,0
+groups,8000,17,mrmr,1.0,0
+groups,8000,17,cmim,1.0,0
+groups,8000,17,jmi,1.0,0
+groups,8000,17,mi,1.0,0
+groups,8000,18,mrmr,1.0,0
+groups,8000,18,cmim,0.6666666666666666,0
+groups,8000,18,jmi,1.0,0
+groups,8000,18,mi,1.0,0
+groups,8000,19,mrmr,1.0,0
+groups,8000,19,cmim,0.8333333333333334,0
+groups,8000,19,jmi,1.0,0
+groups,8000,19,mi,1.0,0
+groups,8000,20,mrmr,1.0,0
+groups,8000,20,cmim,1.0,0
+groups,8000,20,jmi,1.0,0
+groups,8000,20,mi,1.0,0
+groups,8000,21,mrmr,1.0,0
+groups,8000,21,cmim,1.0,0
+groups,8000,21,jmi,1.0,0
+groups,8000,21,mi,1.0,0
+groups,8000,22,mrmr,1.0,0
+groups,8000,22,cmim,0.8333333333333334,0
+groups,8000,22,jmi,1.0,0
+groups,8000,22,mi,1.0,0
+groups,8000,23,mrmr,1.0,0
+groups,8000,23,cmim,0.8333333333333334,0
+groups,8000,23,jmi,1.0,0
+groups,8000,23,mi,1.0,0
+groups,8000,24,mrmr,1.0,0
+groups,8000,24,cmim,0.8333333333333334,0
+groups,8000,24,jmi,1.0,0
+groups,8000,24,mi,1.0,0
+groups,8000,25,mrmr,1.0,0
+groups,8000,25,cmim,1.0,0
+groups,8000,25,jmi,1.0,0
+groups,8000,25,mi,1.0,0
+groups,8000,26,mrmr,1.0,0
+groups,8000,26,cmim,1.0,0
+groups,8000,26,jmi,1.0,0
+groups,8000,26,mi,1.0,0
+groups,8000,27,mrmr,1.0,0
+groups,8000,27,cmim,1.0,0
+groups,8000,27,jmi,1.0,0
+groups,8000,27,mi,1.0,0
+groups,8000,28,mrmr,1.0,0
+groups,8000,28,cmim,1.0,0
+groups,8000,28,jmi,1.0,0
+groups,8000,28,mi,1.0,0
+groups,8000,29,mrmr,1.0,0
+groups,8000,29,cmim,0.8333333333333334,0
+groups,8000,29,jmi,1.0,0
+groups,8000,29,mi,1.0,0
+groups,8000,30,mrmr,1.0,0
+groups,8000,30,cmim,0.8333333333333334,0
+groups,8000,30,jmi,1.0,0
+groups,8000,30,mi,1.0,0
+groups,8000,31,mrmr,1.0,0
+groups,8000,31,cmim,1.0,0
+groups,8000,31,jmi,1.0,0
+groups,8000,31,mi,1.0,0
+groups,8000,32,mrmr,1.0,0
+groups,8000,32,cmim,0.8333333333333334,0
+groups,8000,32,jmi,1.0,0
+groups,8000,32,mi,1.0,0
+groups,8000,33,mrmr,1.0,0
+groups,8000,33,cmim,0.8333333333333334,0
+groups,8000,33,jmi,1.0,0
+groups,8000,33,mi,1.0,0
+groups,8000,34,mrmr,1.0,0
+groups,8000,34,cmim,1.0,0
+groups,8000,34,jmi,1.0,0
+groups,8000,34,mi,1.0,0
+groups,8000,35,mrmr,1.0,0
+groups,8000,35,cmim,1.0,0
+groups,8000,35,jmi,1.0,0
+groups,8000,35,mi,1.0,0
+groups,8000,36,mrmr,1.0,0
+groups,8000,36,cmim,1.0,0
+groups,8000,36,jmi,1.0,0
+groups,8000,36,mi,1.0,0
+groups,8000,37,mrmr,1.0,0
+groups,8000,37,cmim,0.8333333333333334,0
+groups,8000,37,jmi,1.0,0
+groups,8000,37,mi,1.0,0
+groups,8000,38,mrmr,1.0,0
+groups,8000,38,cmim,0.8333333333333334,0
+groups,8000,38,jmi,1.0,0
+groups,8000,38,mi,1.0,0
+groups,8000,39,mrmr,1.0,0
+groups,8000,39,cmim,1.0,0
+groups,8000,39,jmi,1.0,0
+groups,8000,39,mi,1.0,0

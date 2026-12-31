@@ -64,3 +64,13 @@ def test_frequency_encoding_scores_tell_categories_of_equal_size_apart():
     assert frequency == pytest.approx(label, abs=1e-12) and label[0] > 0.6
     encoded, _ = encode_features(X, method="frequency")
     assert np.all(encoded == 0.05)  # the public encoder returns plain frequencies
+
+
+def test_type_hints_can_be_resolved():
+    import inspect
+    import typing
+
+    import pymutualinfo.encoding as encoding
+
+    for _, function in inspect.getmembers(encoding, inspect.isfunction):
+        typing.get_type_hints(function)

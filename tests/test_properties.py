@@ -5,8 +5,7 @@ from sklearn.metrics import mutual_info_score
 from hypothesis import given, strategies as st
 from hypothesis.extra.numpy import arrays
 
-from pymutualinfo.feature_selection import _encode_pair, select_features_by_jmi
-from pymutualinfo.feature_selection import select_features_by_cmim
+from pymutualinfo.feature_selection import select_features_by_cmim, select_features_by_jmi
 from pymutualinfo.mutual_information import _mi_discrete
 
 _labels = st.one_of(
@@ -21,14 +20,6 @@ def _pairs(draw):
     a = draw(arrays(np.float64, n, elements=_labels))
     b = draw(arrays(np.float64, n, elements=_labels))
     return a, b
-
-
-@given(_pairs())
-def test_encode_pair_is_injective(pair):
-    a, b = pair
-    encoded = _encode_pair(a, b)
-    assert encoded.shape == a.shape
-    assert len(np.unique(encoded)) == len(set(zip(a.tolist(), b.tolist())))
 
 
 @given(_pairs())
@@ -53,7 +44,7 @@ def test_jmi_scores_are_invariant_to_relabelling_features():
     X, y = _relabel_dataset()
     _, base = select_features_by_jmi(X, y, return_scores=True)
     # Negative labels and few-valued non-integer labels used to collide or be
-    # truncated in _encode_pair.
+    # truncated.
     shifted = np.column_stack([X[:, 0] - 5, X[:, 1] * 0.25, X[:, 2]])
     _, moved = select_features_by_jmi(shifted, y, return_scores=True)
     assert np.allclose(base, moved)

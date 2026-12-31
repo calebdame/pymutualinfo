@@ -76,16 +76,16 @@ its redundant copies is in the top k.
 - **CMIM and mRMR find every signal** on `nonlinear-reg`, `skewed-classif` and `redundant-multiclass`, where
   a ranking by MI finds 0.58 to 0.83. CMIM is as good as or better than sklearn's ranking on 9 of 10
   combinations; the exception is `discrete-xor` at n=2e4 (0.33 vs 0.44).
-- **mRMR scores low on `linear-classif`** (0.43 to 0.50). That is an artefact of the metric: five
-  redundant columns are linear combinations of the informative ones and count as relevant, while mRMR avoids them.
+- **mRMR finds 0.97 to 1.00 on `linear-classif`.** It found 0.43 to 0.50 until it ranked noise columns behind
+  columns that pass a test of their relevance: noise has no redundancy, so it passed correlated real columns.
 - **No ranking finds a pure XOR interaction** (`discrete-xor`). `search_feature_pairs` does.
 - **Rank agreement** with sklearn on the relevant features is 0.83 to 1.00 on four datasets, and 0.10 to 0.45 on
   `redundant-multiclass`, where near-duplicate features tie.
 
 ### Recommendations
 
-- Use `pymutualinfo` for speed, for NaN or categorical data, and for redundancy-aware selection. Prefer CMIM or
-  mRMR when features may be redundant.
+- Use `pymutualinfo` for speed, for NaN or categorical data, and for redundancy-aware selection. Prefer CMIM
+  when features may be redundant.
 - When the absolute MI value matters on smooth data with strong dependence at small n, use
   `ksg_mutual_information`.
 - Use one thread for small inputs (n < 1e5).
@@ -225,9 +225,9 @@ its redundant copies is in the top k.
 | dataset | n | pymutualinfo MI | pymutualinfo mRMR | pymutualinfo CMIM | pymutualinfo JMI | sklearn MI |
 |---|---|---|---|---|---|---|
 | discrete-xor | 2,000 | 0.33 | 0.33 | 0.33 | 0.33 | 0.33 |
-| discrete-xor | 20,000 | 0.44 | 0.44 | 0.33 | 0.33 | 0.44 |
-| linear-classif | 2,000 | 1.00 | 0.50 | 1.00 | 1.00 | 0.90 |
-| linear-classif | 20,000 | 1.00 | 0.43 | 1.00 | 1.00 | 0.90 |
+| discrete-xor | 20,000 | 0.44 | 0.33 | 0.33 | 0.44 | 0.44 |
+| linear-classif | 2,000 | 1.00 | 0.97 | 1.00 | 1.00 | 0.90 |
+| linear-classif | 20,000 | 1.00 | 1.00 | 1.00 | 1.00 | 0.90 |
 | nonlinear-reg | 2,000 | 0.80 | 1.00 | 1.00 | 0.80 | 0.80 |
 | nonlinear-reg | 20,000 | 0.80 | 1.00 | 1.00 | 0.80 | 0.80 |
 | redundant-multiclass | 2,000 | 0.58 | 1.00 | 1.00 | 1.00 | 0.75 |

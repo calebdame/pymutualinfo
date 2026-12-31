@@ -1,6 +1,6 @@
 """Utilities for encoding categorical features."""
 
-from typing import Dict, Tuple
+from typing import Any, Dict, Tuple
 import pandas as pd
 import numpy as np
 
@@ -10,7 +10,7 @@ from ._polars import as_pandas
 
 def encode_frame(
     features: pd.DataFrame | np.ndarray, method: str = "label", *, distinct: bool = False
-) -> Tuple[pd.DataFrame, Dict[str, "LabelEncoder | Dict[str, float]"]]:
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Copy of *features* with its categorical columns encoded, and the encoders.
 
     Categories with the same frequency get the same code with ``method="frequency"``.
@@ -21,7 +21,7 @@ def encode_frame(
     # every worker process of a parallel run would otherwise pay.
     from sklearn.preprocessing import LabelEncoder
 
-    encoders: Dict[str, "LabelEncoder | Dict[str, float]"] = {}
+    encoders: Dict[str, Any] = {}
 
     if isinstance(features, np.ndarray):
         features = pd.DataFrame(features)
@@ -61,7 +61,7 @@ def encode_frame(
 
 def encode_features(
     features: pd.DataFrame | np.ndarray, method: str = "label"
-) -> Tuple[np.ndarray, Dict[str, "LabelEncoder | Dict[str, float]"]]:
+) -> Tuple[np.ndarray, Dict[str, Any]]:
     """Encode categorical columns in *features* using the specified method.
 
     Parameters

@@ -1,5 +1,7 @@
 """``k_features`` stops the rankers early and gives the start of the full ranking."""
 
+import tracemalloc
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -150,3 +152,18 @@ def test_a_short_ranking_counts_few_tables(name, monkeypatch):
     full, short = tables(), tables(k_features=5)
     assert short <= 150 * 2 * 5
     assert short < full / 7
+
+
+@pytest.mark.parametrize("name", RANKERS)
+def test_memory_does_not_grow_with_the_square_of_the_columns(name):
+    rng = np.random.default_rng(3)
+    X = rng.standard_normal((40, 4000))  # a table of all pairs would take 128 MB
+    y = (X[:, 0] > 0).astype(int)
+    tracemalloc.start()
+    try:
+        SELECTORS[name](k_features=2, target_type="binary").fit(X, y)
+        RANKERS[name](X, y, target_type="binary", k_features=2)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 60e6
