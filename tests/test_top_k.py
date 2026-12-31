@@ -1,7 +1,5 @@
 """``k_features`` stops the rankers early and gives the start of the full ranking."""
 
-import time
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -117,16 +115,33 @@ def test_selectors_rank_only_the_columns_they_return(name):
 
 
 @pytest.mark.parametrize("name", RANKERS)
-def test_a_short_ranking_is_much_faster_for_a_wide_table(name):
+def test_a_short_ranking_counts_few_tables(name, monkeypatch):
+    """5 of 300 columns need about 1/30 of the joint tables of a full ranking.
+
+    The tables are counted, not the seconds: a time limit would depend on the machine.
+    """
+    import pymutualinfo._kernel as kernel
+    import pymutualinfo.feature_selection as feature_selection
+    import pymutualinfo.mutual_information as mutual_information
+
     rng = np.random.default_rng(1)
-    X = rng.standard_normal((1000, 300))
+    X = rng.standard_normal((400, 300))
     y = (X[:, 0] + X[:, 1] > 0).astype(int)
+    counted = []
+    original = kernel.joint_stats
 
-    def seconds(**options):
-        start = time.perf_counter()
-        RANKERS[name](X, y, target_type="binary", **options)
-        return time.perf_counter() - start
+    def counting(table, columns, *args, **kwargs):
+        counted.append(len(columns))
+        return original(table, columns, *args, **kwargs)
 
-    seconds(k_features=5)  # warm up
-    # 5 of 300 columns need about 1/30 of the pairs.
-    assert seconds(k_features=5) < seconds() / 4
+    monkeypatch.setattr(mutual_information, "joint_stats", counting)
+    monkeypatch.setattr(feature_selection, "joint_stats", counting)
+
+    def tables(**options):
+        counted.clear()
+        RANKERS[name](X, y, target_type="binary", bias_correction="miller_madow", **options)
+        return sum(counted)
+
+    full, short = tables(), tables(k_features=5)
+    assert short <= 300 * 2 * 5
+    assert short < full / 15
