@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import multiprocessing
 from collections import Counter
 from typing import TYPE_CHECKING, Iterable, Tuple, Dict
@@ -103,6 +104,35 @@ def _discrete_mask(
 _SPARSE_SAFE_CORRECTIONS = frozenset({"auto", "shuffle", "shuffle_mean", "expected"})
 
 
+#: An integer column with many levels is used as categories when that view beats rank
+#: bins by more than this many standard deviations of its own null distribution.
+CATEGORY_VIEW_MARGIN = 3.0
+
+
+def _null_spread(feature: np.ndarray, target: np.ndarray) -> float:
+    """Standard deviation of ``n`` times the MI estimate if there is no dependence.
+
+    ``2 n MI`` of independent variables is about chi-square distributed, with as many
+    degrees of freedom as the table has free cells; only occupied cells count, so
+    the value also holds for the sparse table of a column with many levels.
+    """
+    levels_f, f_idx = _factorize(feature)
+    levels_t, t_idx = _factorize(target)
+    cells = len(_factorize(f_idx * len(levels_t) + t_idx)[0])
+    return float(np.sqrt(max(cells - len(levels_f) - len(levels_t) + 1, 1) / 2.0))
+
+
+def _category_view_wins(
+    gain: float, feature_codes: np.ndarray, target_codes: np.ndarray
+) -> bool:
+    """Whether a view with raw categories beats rank bins by more than chance.
+
+    *gain* is ``n`` times the difference of the two estimates. Taking the larger
+    of two noisy estimates would lift the scores of noise columns.
+    """
+    return gain > 0 and gain > CATEGORY_VIEW_MARGIN * _null_spread(feature_codes, target_codes)
+
+
 def _is_ambiguous_integer(column: np.ndarray, bin_kwargs: dict) -> bool:
     """Integer column that the rule would bin although it may be nominal."""
     if bin_kwargs.get("method") in {None, "fd", "none"}:
@@ -129,10 +159,11 @@ def _column_views(
     ``discrete_features="auto"``, an integer column with more distinct values
     than ``max_categories`` may be ordinal (counts, amounts) or nominal (codes,
     IDs): binning its ranks helps the first and destroys the second. Both views
-    are lower bounds of the same MI, so the one with the larger bias-corrected MI
-    with the target is used. Without a target (pairwise MI) the choice is made per
-    pair. The choice needs a correction that handles sparse tables (``auto`` or a
-    permutation correction); with the others such columns are binned.
+    are lower bounds of the same MI, so the category view is used when its
+    bias-corrected MI with the target is larger by more than chance explains
+    (:func:`_category_view_wins`). Without a target (pairwise MI) the choice is made
+    per pair. The choice needs a correction that handles sparse tables (``auto`` or
+    a permutation correction); with the others such columns are binned.
     """
     mask = _discrete_mask(features, discrete_features, encoding)
     explicit = not (
@@ -153,13 +184,13 @@ def _column_views(
                 views.append({"views": [binned, _CATEGORICAL]})
             else:
                 col = features_array[:, i]
+                col_codes = _factorize(discretize_with_missing(col, **_CATEGORICAL))[1]
                 scores = [
-                    _mi_discrete(
-                        discretize_with_missing(col, **view), target_codes, correction=correction
-                    )
-                    for view in (binned, _CATEGORICAL)
+                    _mi_discrete(codes, target_codes, correction=correction)
+                    for codes in (discretize_with_missing(col, **binned), col_codes)
                 ]
-                views.append(_CATEGORICAL if scores[1] > scores[0] else binned)
+                wins = _category_view_wins(scores[1] - scores[0], col_codes, target_codes)
+                views.append(_CATEGORICAL if wins else binned)
         else:
             views.append(bin_kwargs)
     return views
@@ -718,7 +749,7 @@ def _route_pairwise_mi(
         for i in range(n_features)
     ]
     # Columns with several candidate views (ambiguous integer columns without a
-    # target) take, per pair, the view combination with the largest MI.
+    # target): per pair, categories replace rank bins where they clearly win.
     alternatives = {
         i: [discretize_with_missing(features[:, i], **v) for v in col_binning[i]["views"]]
         for i in range(n_features)
@@ -775,9 +806,11 @@ def _route_pairwise_mi(
             if j == i or (j in alternatives and j < i):
                 continue
             j_views = alternatives.get(j, [disc[:, j]])
-            best = max(
-                _mi_discrete(a, b, correction=correction) for a in i_views for b in j_views
-            )
+            best = binned = mi_matrix[i, j] * features.shape[0]
+            for a, b in list(itertools.product(i_views, j_views))[1:]:
+                value = _mi_discrete(a, b, correction=correction)
+                if value > best and _category_view_wins(value - binned, a, b):
+                    best = value
             mi_matrix[i, j] = mi_matrix[j, i] = best / features.shape[0]
 
     return mi_matrix

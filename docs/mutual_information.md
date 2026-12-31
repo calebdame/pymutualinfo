@@ -199,10 +199,13 @@ target are never binned.
 Except for `"fd"`, integer-valued columns with at most 32 distinct values
 (`DEFAULT_MAX_CATEGORIES`) are used as categories. A column with more may be ordinal
 (counts, amounts: rank bins keep the signal) or nominal (codes, IDs: rank bins mix
-unrelated codes). With `discrete_features="auto"`, the view with the larger
-bias-corrected MI with the target is used. Both views underestimate the true MI, so the
-larger one is the better estimate. `pairwise_mutual_information` has no target, so it
-chooses per pair. The choice needs a correction that stays unbiased on very sparse
+unrelated codes). With `discrete_features="auto"`, such a column is used as categories if
+that view's bias-corrected MI with the target is larger by more than 3 standard
+deviations of the estimate for independent data, and in rank bins otherwise. Without
+that margin, chance alone would lift the scores of integer noise columns. The price: a
+weak nominal column at small n is binned and scores low; list it in
+`discrete_features` if you know it is nominal. `pairwise_mutual_information` has no
+target, so it chooses per pair. The choice needs a correction that stays unbiased on very sparse
 tables (`"auto"`, `"shuffle"`, `"shuffle_mean"` or `"expected"`); with the others,
 such columns are binned.
 

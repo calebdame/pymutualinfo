@@ -60,6 +60,13 @@
   which lost up to 40% of the MI. Such columns now get up to one more bin per point
   mass; columns without point masses, or with point masses only at the ends of
   their range, score as before.
+- **Behaviour change:** an integer column with more than 32 distinct values is used as
+  categories only if that view beats rank bins by more than 3 null standard
+  deviations; before, the larger estimate always won. Integer noise columns
+  outranked a weak real feature in 26% of runs at n = 20000 and 40% at n = 5000; now
+  in 1% and 6%. Weak nominal columns (codes, IDs) at small n score lower; list them in
+  `discrete_features` to keep them as categories. The same margin applies to every
+  pair in `pairwise_mutual_information`.
 - Warnings point at the line that called the package.
 - **Behaviour change:** a continuous target with infinite values raises a
   `ValueError`. Before, one infinite value could silently turn every score into 0
