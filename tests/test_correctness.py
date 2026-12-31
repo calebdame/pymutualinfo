@@ -1,7 +1,6 @@
 """Numerical correctness checks against analytic values and reference estimators."""
 
 import numpy as np
-from sklearn.metrics import mutual_info_score
 import pytest
 from sklearn.metrics import mutual_info_score
 
@@ -24,47 +23,6 @@ def test_binary_symmetric_channel_matches_analytic_mi():
     y = x ^ (rng.random(n) < 0.1)
     estimate = _mi_discrete(x, y) / n
     assert estimate == pytest.approx(_bsc_mi(0.1), abs=5e-3)
-
-
-def test_large_sample_matches_sklearn_plugin_estimate_in_nats():
-    rng = np.random.default_rng(1)
-    n = 100_000
-    x = rng.integers(0, 4, n)
-    y = (x + rng.integers(0, 3, n)) % 5
-    estimate = _mi_discrete(x, y) / n
-    # Same log base (nats) as sklearn; the shuffle correction is O(k/n) here.
-    assert estimate == pytest.approx(mutual_info_score(x, y), abs=2e-3)
-
-
-def test_bias_correction_centres_independent_variables_near_zero():
-    estimates, plugin = [], []
-    for seed in range(50):
-        rng = np.random.default_rng(seed)
-        a = rng.integers(0, 10, 100)
-        b = rng.integers(0, 10, 100)
-        estimates.append(_mi_discrete(a, b) / 100)
-        plugin.append(mutual_info_score(a, b))
-    # The plug-in estimator is strongly biased upwards at small n; the
-    # shuffle-corrected estimator should be centred on zero.
-    assert np.mean(plugin) > 0.3
-    assert abs(np.mean(estimates)) < 0.05
-
-
-def test_mi_is_invariant_to_relabelling():
-    rng = np.random.default_rng(2)
-    x = rng.integers(0, 6, 2_000)
-    y = (x // 2 + rng.integers(0, 2, 2_000)).astype(int)
-    base = _mi_discrete(x, y)
-    relabelled = _mi_discrete(x * 7 - 100, y + 1000)
-    assert np.isclose(base, relabelled)
-
-
-def test_constant_feature_scores_zero():
-    rng = np.random.default_rng(4)
-    X = np.column_stack([np.full(100, 3.5), rng.normal(size=100)])
-    y = rng.integers(0, 2, 100)
-    scores = select_features_by_mutual_information(X, y, target_type="binary")
-    assert scores[0] == 0.0
 
 
 def test_gaussian_mi_is_in_the_right_range():

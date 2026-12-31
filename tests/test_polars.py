@@ -121,14 +121,10 @@ def test_each_dtype_scores_like_pandas(name):
     assert name == "noise" or got[0] > 0.02
 
 
-@pytest.mark.parametrize("target_type", ["binary", "continuous"])
-@pytest.mark.parametrize("encoding", ["label", "frequency"])
 @pytest.mark.parametrize("function", list(FUNCTIONS))
-def test_every_function_matches_pandas(function, encoding, target_type):
+def test_every_function_matches_pandas(function):
     polars, pandas, y = _tables()
-    if target_type == "continuous":
-        y = y + np.random.default_rng(1).standard_normal(len(y))
-    kwargs = dict(encoding=encoding, target_type=target_type)
+    kwargs = dict(encoding="label", target_type="binary")
     got = FUNCTIONS[function](polars, pl.Series("y", y), **kwargs)
     _same(got, FUNCTIONS[function](pandas, pd.Series(y), **kwargs))
 

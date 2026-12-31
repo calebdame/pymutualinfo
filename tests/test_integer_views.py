@@ -75,15 +75,15 @@ def test_integer_noise_of_any_shape_ranks_below_real_signals(shape):
 def test_integer_noise_does_not_outrank_weak_signal():
     """The category view must win by more than chance, or noise scores rise."""
     n, wins, noise = 5_000, 0, []
-    for seed in range(40):
+    for seed in range(20):
         rng = np.random.default_rng(seed)
         y = rng.integers(0, 2, n)
         X = np.column_stack([rng.normal(size=n) + 0.12 * y, rng.integers(0, n // 4, n)])
         weak, integer = select_features_by_mutual_information(X, y)
         wins += integer > weak
         noise.append(integer)
-    # Taking the larger estimate gave 16 wins and a mean noise score of 0.0024.
-    assert wins <= 6
+    # Taking the larger estimate gave 16 wins in 40 runs and a mean noise score of 0.0024.
+    assert wins <= 3
     assert np.mean(noise) < 0.001
 
 
@@ -105,6 +105,12 @@ def test_rankers_and_pairwise_mi_apply_the_same_choice():
     # Without a target the view pair is chosen per pair.
     pair = pairwise_mutual_information(np.column_stack([codes, codes % 2]))
     assert pair[0, 1] > 0.6
+    # Both columns nominal with many levels: two sets of codes for the same thing.
+    other = rng.permutation(200)[codes.astype(int)]
+    both = np.column_stack([codes, other])
+    expected = pairwise_mutual_information(both, discrete_features=True)
+    np.testing.assert_allclose(pairwise_mutual_information(both), expected)
+    assert expected[0, 1] > 2
 
 
 def test_few_levels_follow_the_same_test():
@@ -121,16 +127,16 @@ def test_few_levels_follow_the_same_test():
 
 
 def test_nearly_unique_amounts_stay_binned():
-    """The test finds extra information within the bins, but its table is too sparse to use."""
+    """Their table is too sparse to show what they know, even if the test lets them through."""
     rng = np.random.default_rng(19)
-    z = rng.standard_normal(20_000)
-    amounts = np.round(1e6 * np.exp(z))[:, None]
-    y = z + 0.3 * rng.standard_normal(20_000)
-    score = select_features_by_mutual_information(amounts, y, target_type="continuous")
-    binned = select_features_by_mutual_information(
-        amounts, y, target_type="continuous", discrete_features=False
-    )
-    assert score[0] == binned[0] > 0.8
+    z = rng.standard_normal(2_000)
+    amounts = np.round(300 * np.exp(z))[:, None]
+    options = dict(target_type="continuous", refine_factors=())
+    y = z + 0.3 * rng.standard_normal(2_000)
+    binned = select_features_by_mutual_information(amounts, y, discrete_features=False, **options)
+    for alpha in (0.001, 1.0):  # at 1.0 only the comparison of the two estimates is left
+        score = select_features_by_mutual_information(amounts, y, refine_alpha=alpha, **options)
+        assert score[0] == binned[0] > 0.8
 
 
 def test_refine_alpha_sets_the_error_rate():

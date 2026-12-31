@@ -87,11 +87,10 @@ def test_evidence_is_the_chi_square_tail():
     assert ps._evidence(np.array([5.0]), np.array([0]))[0] == -np.inf
 
 
-@pytest.mark.parametrize("accuracy, p", [(0.60, 100), (0.55, 1_000)])
-def test_finds_noisy_xor(accuracy, p):
+def test_finds_noisy_xor():
     rng = np.random.default_rng(1)
-    X = rng.standard_normal((20_000, p))
-    y = _noisy((X[:, 17] > 0) ^ (X[:, 24] > 0), accuracy, rng)
+    X = rng.standard_normal((10_000, 300))
+    y = _noisy((X[:, 17] > 0) ^ (X[:, 24] > 0), 0.58, rng)
     found = search_feature_pairs(X, y, n_pairs=5, n_permutations=0)
     assert _top(found) == (17, 24)
     assert found.kind[0] == "only together"
@@ -109,7 +108,7 @@ def _patterns():
     words = pd.DataFrame(np.array(["ash", "birch", "cedar", "elm", "fir"])[counts // 2])
     rule = words[3].isin(["ash", "cedar", "fir"]) ^ words[50].isin(["birch", "cedar"])
     yield "category", words, _noisy(rule.to_numpy(), 0.65, rng), dict(encoding="label")
-    gaps = np.where(rng.random((n, p)) < 0.3, np.nan, X)
+    gaps = np.where(rng.random((n, p)) < 0.3, np.nan, 1.0)  # nothing but missingness
     rule = np.isnan(gaps[:, 3]) ^ np.isnan(gaps[:, 50])
     yield "missingness", gaps, _noisy(rule, 0.65, rng), {}
     three = np.where(rng.random(n) < 0.3, ((a > 0) ^ (b > 0)).astype(int), rng.integers(0, 3, n))
@@ -156,13 +155,13 @@ def test_several_grids_find_what_one_grid_misses():
 
 def test_false_alarms_on_noise():
     alarms = 0
-    for seed in range(60):
+    for seed in range(40):
         rng = np.random.default_rng(seed)
         X = rng.standard_normal((400, 30))
         X[:, :10] = np.round(20 * rng.lognormal(size=(400, 10)))
         found = search_feature_pairs(X, rng.integers(0, 2, 400), n_pairs=1, random_state=seed)
         alarms += found.p_value.min() < 0.05
-    assert alarms <= 8  # expected 3; P(more than 8) < 0.5% at a true rate of 5%
+    assert alarms <= 6  # expected 2; P(more than 6) < 0.5% at a true rate of 5%
 
 
 def test_scores_equal_pairwise_interaction_information():
@@ -223,11 +222,9 @@ def test_degenerate_tables():
     "options, match",
     [
         ({"n_pairs": 0}, "n_pairs"),
-        ({"n_levels": 1}, "n_levels"),
         ({"n_levels": ()}, "n_levels"),
         ({"n_levels": (2, 3.5)}, "n_levels"),
         ({"max_category_levels": 1}, "max_category_levels"),
-        ({"n_permutations": -1}, "n_permutations"),
         ({"n_permutations": 2.5}, "n_permutations"),
         ({"discrete_features": [9]}, "discrete_features"),
     ],

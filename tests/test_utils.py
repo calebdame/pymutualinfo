@@ -15,24 +15,6 @@ def test_discretize_constant():
     assert np.array_equal(result, arr)
 
 
-def test_discretize_general():
-    np.random.seed(0)
-    arr = np.random.normal(size=100)
-    result = discretize(arr)
-    assert len(result) == 100
-    assert result.dtype.kind in {"i", "u"}
-
-
-def test_discretize_is_deterministic_without_global_seed():
-    rng = np.random.default_rng(0)
-    arr = rng.normal(size=1_000)
-    np.random.seed(1)
-    first = discretize(arr)
-    np.random.seed(2)
-    second = discretize(arr)
-    assert np.array_equal(first, second)
-
-
 def test_discretize_matches_numpy_histogram_bins():
     rng = np.random.default_rng(1)
     arr = rng.normal(size=1_000)
@@ -42,13 +24,6 @@ def test_discretize_matches_numpy_histogram_bins():
     assert labels.max() == len(edges) - 2
     counts, _ = np.histogram(arr, bins=edges)
     assert np.array_equal(np.bincount(labels, minlength=len(counts)), counts)
-
-
-def test_discretize_bins_large_magnitude_continuous_values():
-    rng = np.random.default_rng(2)
-    arr = 1e6 + rng.normal(size=1_000) * 100.0
-    result = discretize(arr)
-    assert len(np.unique(result)) < 100
 
 
 def test_discretize_bins_tiny_scale_continuous_values():

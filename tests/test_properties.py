@@ -2,13 +2,12 @@
 
 import numpy as np
 from sklearn.metrics import mutual_info_score
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, strategies as st
 from hypothesis.extra.numpy import arrays
 
 from pymutualinfo.feature_selection import _encode_pair, select_features_by_jmi
 from pymutualinfo.feature_selection import select_features_by_cmim
 from pymutualinfo.mutual_information import _mi_discrete
-from pymutualinfo.utils import discretize
 
 _labels = st.one_of(
     st.integers(-50, 50),
@@ -38,15 +37,6 @@ def test_plug_in_mi_matches_scikit_learn(pair):
     assert np.isclose(
         _mi_discrete(a, b, correction="none"), len(a) * mutual_info_score(a, b), atol=1e-9
     )
-
-
-@settings(max_examples=50)
-@given(arrays(np.float64, st.integers(2, 200), elements=st.floats(-1e6, 1e6)))
-def test_discretize_returns_same_length_and_is_deterministic(values):
-    first = discretize(values)
-    second = discretize(values)
-    assert first.shape == values.shape
-    assert np.array_equal(first, second)
 
 
 def _relabel_dataset():

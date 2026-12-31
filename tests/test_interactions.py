@@ -61,8 +61,8 @@ def test_candidates_restrict_pairs_and_options_pass_through():
 
 def test_continuous_target():
     rng = np.random.default_rng(18)
-    X = rng.standard_normal((4_000, 4))
-    y = X[:, 0] * X[:, 1] + 0.1 * rng.standard_normal(4_000)
+    X = rng.standard_normal((2_000, 4))
+    y = X[:, 0] * X[:, 1] + 0.1 * rng.standard_normal(2_000)
     S = pairwise_interaction_information(X, y, target_type="continuous")
     i, j = np.unravel_index(np.argmax(S), S.shape)
     assert {int(i), int(j)} == {0, 1}

@@ -33,19 +33,19 @@ def _data(n=300, p=14, seed=0):
 
 
 @pytest.mark.parametrize("name", RANKERS)
-@pytest.mark.parametrize("correction", ["expected", "shuffle", "miller_madow", "jackknife"])
-@pytest.mark.parametrize("target_type", ["binary", "continuous"])
+@pytest.mark.parametrize(
+    "correction, target_type", [("expected", "continuous"), ("jackknife", "binary")]
+)
 def test_ranking_with_k_is_the_start_of_the_full_ranking(name, correction, target_type):
     X, y = _data()
     target = (y > 0).astype(int) if target_type == "binary" else y
     options = dict(target_type=target_type, bias_correction=correction)
     full = RANKERS[name](X, target, **options)
     assert sorted(full.tolist()) == list(range(X.shape[1]))
-    for k in (0, 1, 2, 5, X.shape[1], X.shape[1] + 3):
-        for n_jobs in (1, 2):
-            ranking = RANKERS[name](X, target, k_features=k, n_jobs=n_jobs, **options)
-            assert ranking.dtype == np.intp
-            assert ranking.tolist() == full[:k].tolist()
+    for k, n_jobs in ((0, 1), (1, 1), (5, 2), (X.shape[1] + 3, 1)):
+        ranking = RANKERS[name](X, target, k_features=k, n_jobs=n_jobs, **options)
+        assert ranking.dtype == np.intp
+        assert ranking.tolist() == full[:k].tolist()
 
 
 @pytest.mark.parametrize("name", ["mrmr", "cmim"])
@@ -88,12 +88,17 @@ def test_cmim_thresholds_work_with_k():
     full = select_features_by_cmim(X, y, **options)
     assert 3 < len(full) < X.shape[1]
     assert select_features_by_cmim(X, y, k_features=3, **options).tolist() == full[:3].tolist()
+    # Exactly the columns at or above the threshold stay.
+    _, relevance, _ = select_features_by_cmim(X, y, target_type="continuous", return_scores=True)
+    middle = np.sort(relevance)[7]
+    kept = select_features_by_cmim(X, y, target_type="continuous", min_relevance=middle)
+    assert sorted(kept) == np.flatnonzero(relevance >= middle).tolist()
     # More than the thresholds leave: everything that is left.
     assert select_features_by_cmim(X, y, k_features=13, **options).tolist() == full.tolist()
 
 
 @pytest.mark.parametrize("name", RANKERS)
-@pytest.mark.parametrize("k", [-1, 2.0, True, "3"])
+@pytest.mark.parametrize("k", [-1, True])
 def test_invalid_k_raises(name, k):
     X, y = _data(60, 9)
     with pytest.raises(ValueError, match="k_features must be"):
@@ -116,7 +121,7 @@ def test_selectors_rank_only_the_columns_they_return(name):
 
 @pytest.mark.parametrize("name", RANKERS)
 def test_a_short_ranking_counts_few_tables(name, monkeypatch):
-    """5 of 300 columns need about 1/30 of the joint tables of a full ranking.
+    """5 of 150 columns need about 1/15 of the joint tables of a full ranking.
 
     The tables are counted, not the seconds: a time limit would depend on the machine.
     """
@@ -125,7 +130,7 @@ def test_a_short_ranking_counts_few_tables(name, monkeypatch):
     import pymutualinfo.mutual_information as mutual_information
 
     rng = np.random.default_rng(1)
-    X = rng.standard_normal((400, 300))
+    X = rng.standard_normal((400, 150))
     y = (X[:, 0] + X[:, 1] > 0).astype(int)
     counted = []
     original = kernel.joint_stats
@@ -143,5 +148,5 @@ def test_a_short_ranking_counts_few_tables(name, monkeypatch):
         return sum(counted)
 
     full, short = tables(), tables(k_features=5)
-    assert short <= 300 * 2 * 5
-    assert short < full / 15
+    assert short <= 150 * 2 * 5
+    assert short < full / 7

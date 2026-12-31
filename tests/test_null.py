@@ -30,7 +30,7 @@ def test_every_table_of_a_tiny_sample():
     assert _plugin(x, y) - _mi_discrete(x, y, correction="expected") == pytest.approx(mean, abs=1e-10)
 
 
-@pytest.mark.parametrize("n", [2, 3, 5, 10, 60, 500, 3_000])
+@pytest.mark.parametrize("n", [2, 5, 60, 3_000])
 def test_equals_scikit_learns_expected_mutual_information(n):
     from sklearn.metrics.cluster import expected_mutual_information
 

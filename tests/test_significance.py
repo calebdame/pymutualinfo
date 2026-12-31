@@ -115,6 +115,20 @@ def test_rare_rows_use_permutations():
         assert sig._tail_is_smooth(rows, cols, np.sqrt(variance), third / variance**1.5) is smooth
 
 
+def test_rare_rows_that_meet_by_chance_get_the_permutation_p_value():
+    rng = np.random.default_rng(6)
+    x = rng.normal(size=1000)
+    x[:3] = np.nan
+    y = (np.arange(1000) % 100 == 1).astype(int)  # ten rows, one of them among the three
+    options = dict(refine_factors=(), n_permutations=20_000)
+    auto, permuted, analytic = (
+        mutual_information_test(x[:, None], y, method=method, **options).p_value[0]
+        for method in ("auto", "permutation", "analytic")
+    )
+    assert auto == permuted
+    assert not np.isclose(auto, analytic, rtol=0.05)
+
+
 def noise_columns(kind, n, p, rng):
     if kind == "float":
         return rng.normal(size=(n, p))

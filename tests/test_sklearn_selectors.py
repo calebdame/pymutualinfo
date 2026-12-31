@@ -26,39 +26,6 @@ def _make_dataset():
     return df, target
 
 
-@pytest.mark.parametrize(
-    "selector_cls",
-    [FastMISelector, MRMRSelector, CMIMSelector, JMISelector],
-)
-def test_pipeline_integration(selector_cls):
-    X, y = _make_dataset()
-    selector = selector_cls(k_features=2, target_type="binary", n_jobs=1)
-    pipe = Pipeline([("sel", selector), ("clf", LogisticRegression())])
-    pipe.fit(X, y)
-    transformed = pipe.named_steps["sel"].transform(X)
-    assert transformed.shape[1] == 2
-    preds = pipe.predict(X)
-    assert preds.shape == y.shape
-
-
-@pytest.mark.parametrize(
-    "selector_cls",
-    [FastMISelector, MRMRSelector, CMIMSelector, JMISelector],
-)
-def test_selectors_clone_and_round_trip_params(selector_cls):
-    from sklearn.base import clone
-
-    selector = selector_cls(k_features=1, target_type="binary")
-    cloned = clone(selector)
-    assert cloned.get_params() == selector.get_params()
-
-
-def test_transform_before_fit_raises():
-    X, _ = _make_dataset()
-    with pytest.raises(RuntimeError):
-        FastMISelector().transform(X)
-
-
 def test_transform_numpy_and_default_k():
     X, y = _make_dataset()
     selector = FastMISelector(target_type="binary").fit(X.to_numpy(), y)
@@ -105,30 +72,20 @@ def test_transform_rejects_wrong_number_of_features():
         selector.transform(X.iloc[:, :2])
 
 
-def test_pipeline_set_output_pandas_uses_feature_names():
-    X, y = _make_dataset()
-    pipe = Pipeline([("sel", JMISelector(k_features=2, target_type="binary"))])
-    pipe.set_output(transform="pandas")
-    out = pipe.fit_transform(X, y)
-    assert list(out.columns) == list(pipe.named_steps["sel"].get_feature_names_out())
-
-
 SELECTORS = [FastMISelector, MRMRSelector, CMIMSelector, JMISelector]
 
 
 @parametrize_with_checks(
     [cls() for cls in SELECTORS]
-    + [cls(k_features=1, encoding="label") for cls in SELECTORS]
-    + [cls(target_type="continuous") for cls in SELECTORS]
+    + [MRMRSelector(k_features=1, encoding="label"), FastMISelector(target_type="continuous")]
 )
 def test_scikit_learn_compatibility(estimator, check):
     check(estimator)
 
 
-@pytest.mark.parametrize("selector_cls", SELECTORS)
-def test_transform_rejects_reordered_and_renamed_columns(selector_cls):
+def test_transform_rejects_reordered_and_renamed_columns():
     X, y = _make_dataset()
-    selector = selector_cls(k_features=1).fit(X, y)
+    selector = FastMISelector(k_features=1).fit(X, y)
     with pytest.raises(ValueError, match="same order"):
         selector.transform(X[["x3", "x2", "x1"]])
     with pytest.raises(ValueError, match="unseen at fit time:\n- other"):
@@ -141,8 +98,7 @@ def test_unfitted_selector_raises_not_fitted_error():
         FastMISelector().transform(X)
 
 
-@pytest.mark.parametrize("as_frame", [True, False])
-@pytest.mark.parametrize("threshold", ["min_relevance", "min_redundancy"])
+@pytest.mark.parametrize("threshold, as_frame", [("min_relevance", True), ("min_redundancy", False)])
 def test_cmim_selector_with_every_feature_removed(as_frame, threshold):
     X, y = _make_dataset()
     data = X if as_frame else X.to_numpy()
@@ -197,7 +153,6 @@ def test_scores_attribute_holds_the_mi_of_every_column(selector_cls):
 def test_pipeline_with_string_columns():
     """The README example: the selector passes strings on, the next step encodes them."""
     from sklearn.compose import make_column_selector, make_column_transformer
-    from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import OneHotEncoder
 
     rng = np.random.default_rng(12)

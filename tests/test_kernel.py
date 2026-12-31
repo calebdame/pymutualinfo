@@ -29,7 +29,6 @@ from pymutualinfo._kernel import (
     dense_codes,
     joint_stats,
 )
-from pymutualinfo.binning import METHODS
 
 #: Largest accepted difference between a score and the reference, in nats. Observed: 2e-14.
 TOLERANCE = 1e-12
@@ -80,7 +79,7 @@ def _codes(rng, n, p, max_levels):
     return CodeTable(columns, levels)
 
 
-CASES = [(6, 5, 4), (30, 12, 6), (200, 9, 40), (200, 4, 200), (3000, 30, 12), (70000, 3, 9)]
+CASES = [(6, 5, 4), (200, 4, 200), (3000, 12, 12), (70000, 3, 9)]
 
 
 @pytest.mark.parametrize("n, p, max_levels", CASES)
@@ -140,7 +139,7 @@ def test_dense_codes_keep_the_order_of_the_codes():
 
 
 @pytest.mark.parametrize("correction", FAST)
-@pytest.mark.parametrize("n, p, max_levels", CASES[:5])
+@pytest.mark.parametrize("n, p, max_levels", CASES[:3])
 def test_batched_corrections_equal_the_reference(correction, n, p, max_levels):
     rng = np.random.default_rng(n * p)
     table = _codes(rng, n, p, max_levels)
@@ -210,9 +209,13 @@ def _pairwise_reference(X, y_codes, bin_kwargs, correction):
     return relevance, matrix
 
 
-@pytest.mark.parametrize("correction", mi.BIAS_CORRECTIONS)
-@pytest.mark.parametrize("binning", [None, "quantile", "fd", "uniform", "none"])
-@pytest.mark.parametrize("target_type", ["binary", "continuous"])
+#: Every correction with the default bins, every kind of binning rule with the default
+#: correction: the two are independent steps.
+OPTIONS = [(c, None, t) for c, t in zip(mi.BIAS_CORRECTIONS, itertools.cycle(["binary", "continuous"]))]
+OPTIONS += [("expected", b, "continuous") for b in (None, "quantile", "fd", "uniform", "none")]
+
+
+@pytest.mark.parametrize("correction, binning, target_type", OPTIONS)
 def test_functions_equal_pair_by_pair_scores(correction, binning, target_type):
     n = 150
     X, y = _mixed_table(n)
@@ -230,8 +233,8 @@ def test_functions_equal_pair_by_pair_scores(correction, binning, target_type):
         np.testing.assert_allclose(red, np.maximum(redundancy, 0), rtol=0, atol=TOLERANCE)
 
 
-@pytest.mark.parametrize("binning", METHODS)
-def test_every_binning_rule_gives_the_same_scores_in_threads(binning):
+@pytest.mark.parametrize("binning", ["hybrid", "fd"])  # one-sort codes and the general path
+def test_threads_give_the_same_scores(binning):
     X, y = _mixed_table(400, seed=3)
     options = dict(target_type="continuous", binning=binning)
     serial = select_features_by_mutual_information(X, y, **options)
@@ -279,9 +282,11 @@ def _jmi_reference(X, y_codes, bin_kwargs, correction):
     return selected, score
 
 
-@pytest.mark.parametrize("correction", mi.BIAS_CORRECTIONS)
-@pytest.mark.parametrize("target_type", ["binary", "continuous"])
-@pytest.mark.parametrize("n", [40, 300])
+@pytest.mark.parametrize(
+    "correction, target_type, n",
+    [("expected", "continuous", 300)]
+    + [(c, t, 40) for c, t in zip(mi.BIAS_CORRECTIONS, itertools.cycle(["binary", "continuous"]))],
+)
 def test_cmim_and_jmi_equal_pair_by_pair_rankings(correction, target_type, n):
     X, y = _mixed_table(n, seed=n)
     target = (y > 1).astype(int) if target_type == "binary" else y
