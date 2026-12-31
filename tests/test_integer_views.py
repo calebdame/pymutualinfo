@@ -45,6 +45,31 @@ def test_views_are_chosen_per_column():
     assert views[1] == {"method": "none"}  # nominal codes: categories
 
 
+def test_integer_noise_does_not_outrank_weak_signal():
+    """The category view must win by more than chance, or noise scores rise."""
+    n, wins, noise = 5_000, 0, []
+    for seed in range(40):
+        rng = np.random.default_rng(seed)
+        y = rng.integers(0, 2, n)
+        X = np.column_stack([rng.normal(size=n) + 0.12 * y, rng.integers(0, n // 4, n)])
+        weak, integer = select_features_by_mutual_information(X, y)
+        wins += integer > weak
+        noise.append(integer)
+    # Taking the larger estimate gave 16 wins and a mean noise score of 0.0024.
+    assert wins <= 6
+    assert np.mean(noise) < 0.001
+
+
+def test_pairwise_mi_of_integer_noise():
+    scores = []
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        X = np.column_stack([rng.integers(0, 100, 2_000), rng.integers(0, 3, 2_000)])
+        scores.append(pairwise_mutual_information(X)[0, 1])
+    # 0.0036 with the larger estimate.
+    assert np.mean(scores) < 0.002
+
+
 def test_rankers_and_pairwise_mi_apply_the_same_choice():
     _, _, codes, y2, rng = _ordinal_and_nominal()
     X = np.column_stack([codes, rng.standard_normal(codes.size)])

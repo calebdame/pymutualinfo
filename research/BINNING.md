@@ -291,9 +291,10 @@ ranking picks among near-duplicate copies. See
 Integer-valued columns with more than 32 distinct values are ambiguous. They may be
 ordinal (counts, amounts), where rank bins keep the signal, or nominal (codes, IDs),
 where rank bins mix unrelated codes. The default chosen above always binned them.
-Now, with `discrete_features="auto"`, each such column uses the view with the larger
-bias-corrected MI with the target: its values as categories, or rank bins. Both views
-underestimate the same MI, so the larger estimate is the better one.
+Now, with `discrete_features="auto"`, each such column gets both views: its values as
+categories, and rank bins. Both underestimate the same MI, so the clearly larger
+estimate is the better one; categories must win by a margin, chosen in
+[Margin for the category view](#margin-for-the-category-view).
 `pairwise_mutual_information` has no target and chooses per pair. An explicit
 `discrete_features` turns the choice off.
 
@@ -340,9 +341,68 @@ column, so it would look highly informative. A first version without the guard
 dropped mRMR source coverage with `bias_correction="miller_madow"` from 0.97 to 0.90.
 With these corrections, integer columns with more than 32 values are binned as before.
 
-**Cost.** Each ambiguous column needs one extra MI evaluation. A noise integer column
-with more than 32 levels gets the larger of two noisy null estimates, a small upward
-bias that did not change any ranking metric above.
+**Cost.** Each ambiguous column needs one extra MI evaluation.
+
+### Margin for the category view
+
+The first version took the larger estimate. An integer noise column with many levels
+then got the larger of two noisy null estimates, and the category view of such a column
+is by far the noisier one. The ranking benchmarks above hardly notice, but noise
+columns outranked weak real features. `python -m research.run_integer_views --preset full`
+compares rules for the choice:
+
+- `max`: the larger estimate (the first version).
+- `chi2:c`: categories only if they win by more than `c` null standard deviations,
+  `sqrt(df / 2) / n`, with the degrees of freedom of the occupied cells
+  (`cells - levels - classes + 1`).
+- `perm:c`: the same with the standard deviation of 10 permutations.
+- `significant:c`: the larger estimate, but categories only if they are themselves more
+  than `c` permutation standard deviations above the permutation mean.
+- `binned`: never categories.
+
+*Noise part*: share of 300 runs in which an integer noise column with `max(40, n / 4)`
+levels scores above a weak real float column (true MI 0.0018 nats, binary target).
+*Mixed part*: the mixed-cardinality benchmark (n=300-10,000, 12 seeds, 2 and 5 classes).
+*Main part*: the two mixed scenarios of the ranking benchmark (n=300-10,000, 12 seeds).
+
+| Rule | Noise wins, n=500 | 2,000 | 5,000 | 20,000 | Mixed: Spearman | Mixed: precision@k | Main: Spearman | Main: precision@k |
+|---|---|---|---|---|---|---|---|---|
+| max (before) | 58% | 49% | 40% | 26% | **0.934** | 0.914 | 0.793 | 0.845 |
+| chi2:1 | 47% | 34% | 25% | 21% | 0.932 | 0.913 | 0.793 | 0.845 |
+| chi2:2 | 40% | 24% | 11% | 7% | 0.931 | 0.916 | 0.794 | 0.845 |
+| **chi2:3 (default)** | 38% | 20% | 6% | 1% | 0.929 | 0.918 | 0.795 | **0.846** |
+| chi2:4 | 37% | 17% | 5% | 0% | 0.927 | 0.916 | 0.795 | 0.846 |
+| perm:2 | 39% | 21% | 9% | 5% | 0.932 | 0.917 | 0.794 | 0.845 |
+| perm:3 | 38% | 19% | 6% | 0% | 0.926 | 0.917 | 0.794 | 0.846 |
+| significant:2 | 39% | 20% | 10% | 4% | 0.932 | **0.920** | 0.796 | 0.846 |
+| significant:3 | 38% | 19% | 6% | 0% | 0.926 | 0.918 | **0.796** | 0.846 |
+| binned | 37% | 17% | 4% | 0% | 0.852 | 0.913 | 0.796 | 0.846 |
+
+- The rate cannot go below that of `binned`: at small n a float noise column also beats
+  the weak feature that often. A margin of 3 closes 94% of the gap between `max` and
+  `binned`; a margin of 2 closes 79%.
+- The margin costs 0.004 in Spearman on the mixed benchmark, all of it at n=300, and
+  gains 0.004 in precision@k, because fewer noise columns reach the top.
+- `chi2:3` was chosen over the permutation rules: at the same rate of false winners
+  it keeps more weak nominal signal, it is deterministic, and it needs no extra
+  permutations. The chi-square value is 0.5 to 1.7 times the permutation standard
+  deviation over tables with 40 to `10 n` levels.
+- What is lost is weak nominal signal at small n. Share of the true MI kept for a
+  nominal column with 100 levels and a binary target (48 seeds; values above 1 for
+  `max` are upward bias, not accuracy):
+
+  | True MI | Rule | n=300 | 1,000 | 3,000 | 10,000 |
+  |---|---|---|---|---|---|
+  | 0.0025 | max | 3.46 | 3.83 | 1.41 | 1.08 |
+  | | chi2:3 | 0.26 | 1.08 | 0.23 | 0.79 |
+  | 0.010 | max | 1.57 | 1.71 | 1.05 | 1.03 |
+  | | chi2:3 | 0.49 | 0.91 | 0.85 | 1.02 |
+  | 0.037 | max | 0.92 | 1.16 | 1.06 | 1.00 |
+  | | chi2:3 | 0.50 | 1.12 | 1.06 | 1.00 |
+  | 0.131 | max | 0.92 | 1.10 | 1.02 | 0.99 |
+  | | chi2:3 | 0.91 | 1.10 | 1.02 | 0.99 |
+
+  A user who knows that a column is nominal should list it in `discrete_features`.
 
 ## 4. Selection (mRMR, CMIM, JMI)
 
@@ -648,6 +708,7 @@ python -m research.run_ranking --preset full --suite ksweep
 python -m research.run_absolute --preset full              # ~2 min
 python -m research.run_selection --preset full             # ~1 min
 python -m research.run_kbias --preset full
+python -m research.run_integer_views --preset full        # ~1 min on 4 cores
 python -m research.run_speed --preset full                 # single process; keep the machine idle
 python -m research.report                                  # tables_full.md and fig_*.png
 ```
