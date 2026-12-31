@@ -95,7 +95,9 @@ DataFrame, `transform` returns one.
 
 The defaults are tuned for ranking and selecting features. For accurate absolute MI
 values at n >= 5000, use `n_bins="accurate"`. For small samples with very strong
-dependence, a kNN estimator on ranks is more accurate. The
+dependence, the nearest-neighbour estimator `ksg_mutual_information` is more accurate; it
+returns the numbers of scikit-learn's `mutual_info_regression` and `mutual_info_classif`,
+several times faster. The
 [settings-by-goal table](https://github.com/calebdame/pymutualinfo/blob/main/docs/mutual_information.md#which-settings-for-which-goal)
 covers these cases and the binning, bias-correction and integer-column options.
 
@@ -103,7 +105,7 @@ covers these cases and the binning, bias-correction and integer-column options.
 
 - [Mutual information](https://github.com/calebdame/pymutualinfo/blob/main/docs/mutual_information.md):
   `select_features_by_mutual_information`, `pairwise_mutual_information`,
-  `select_features_by_mrmr` and the estimator options.
+  `select_features_by_mrmr`, `ksg_mutual_information` and the estimator options.
 - [Feature selection](https://github.com/calebdame/pymutualinfo/blob/main/docs/feature_selection.md):
   CMIM, JMI, interaction information, the pair search and the scikit-learn selectors.
 - [Encoding](https://github.com/calebdame/pymutualinfo/blob/main/docs/encoding.md) and

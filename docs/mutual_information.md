@@ -149,6 +149,95 @@ ranking = select_features_by_mrmr(X, y, target_type="binary")
 
 This returns an array of feature indices in the order they should be selected.
 
+## `ksg_mutual_information`
+
+```python
+ksg_mutual_information(
+    features: pd.DataFrame | pl.DataFrame | np.ndarray,
+    target: pd.Series | pl.Series | np.ndarray,
+    *,
+    target_type: str | None = None,
+    discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
+    n_neighbors: int = 3,
+    random_state: int | np.random.RandomState | np.random.Generator | None = None,
+    n_jobs: int | None = None,
+    sample: float = 1.0,
+    encoding: str | None = None,
+) -> np.ndarray
+```
+
+The nearest-neighbour (KSG) estimator, with the numbers of scikit-learn. With
+`target_type="continuous"` it returns what `sklearn.feature_selection.mutual_info_regression`
+returns, and with `"binary"` or `"classification"` what `mutual_info_classif` returns, for
+the same data, `discrete_features`, `n_neighbors` and `random_state`. The difference is
+about 1e-14 nats; the tests allow 1e-12. It is not a wrapper: the neighbour search and the
+counts are reimplemented with SciPy and NumPy, which makes it faster:
+
+| Case (one core, scikit-learn 1.10) | scikit-learn | `ksg_mutual_information` |
+|---|---|---|
+| Continuous features and target, 10,000 x 100 | 2.85 s | 0.91 s |
+| Continuous features and target, 100,000 x 100 | 30.7 s | 10.3 s |
+| Continuous features, class target, 100,000 x 100 | 15.7 s | 1.70 s |
+| Integer features with 1000 levels (`discrete_features=True`), continuous target, 10,000 x 100 | 28.3 s | 0.23 s |
+
+```python
+from sklearn.feature_selection import mutual_info_regression
+from pymutualinfo import ksg_mutual_information
+
+ours = ksg_mutual_information(X, y, target_type="continuous", random_state=0)
+theirs = mutual_info_regression(X, y, random_state=0)   # same numbers, slower
+```
+
+### Histogram or nearest neighbours?
+
+| | Histogram functions (default) | `ksg_mutual_information` |
+|---|---|---|
+| Use for | Ranking and selecting features; large tables | Absolute MI values; small samples; very strong dependence; results that must match scikit-learn |
+| Speed | Fastest | 10 to 30 times slower for continuous columns |
+| Ranking quality on mixed tabular data | Better (see the README table) | Worse on heavy tails, point masses and integer columns |
+| Absolute values | Biased low for strong smooth dependence (`n_bins="accurate"` helps from n = 5000) | Close to the true value for smooth continuous data |
+| Missing values | A category of their own | `ValueError` |
+| Invariant to monotone transforms | Yes (rank bins) | No: scale by the standard deviation only. Pass ranks for heavy tails. |
+| Deterministic | Yes | Only with an integer `random_state` (tie-breaking noise) |
+| mRMR, CMIM, JMI, pairwise MI | Yes | No |
+
+### Parameters
+
+| Name | Type | Description |
+|------|------|-------------|
+| `features`, `target` | as in the other functions | The same input types and conversions; see [Input types](#input-types). |
+| `target_type` | `str` | `"continuous"`/`"regression"` or `"binary"`/`"classification"`. Defaults to `"binary"`, as everywhere in this package. Each distinct value of a class target is a class. |
+| `discrete_features` | `"auto"`, `bool`, indices or mask | Columns whose values are categories. `"auto"` (default) selects the columns encoded by `encoding`; all numeric columns are continuous, as in scikit-learn. There is no automatic integer rule here: list integer codes yourself. |
+| `n_neighbors` | `int` | Number of neighbours, default 3. More neighbours: less variance, more bias. |
+| `random_state` | `int`, `RandomState`, `Generator` or `None` | Seed of the tie-breaking noise and of the row sample. `None` uses the global NumPy state. scikit-learn accepts no `Generator`, so with one there is nothing to be equal to. |
+| `n_jobs` | `int` | Number of threads (not processes). `-1` uses half the CPUs. |
+| `sample` | `float` | Fraction of rows to use. |
+| `encoding` | `str` | `"label"` or `"frequency"` for string and categorical columns. |
+
+Returns the scores in nats, one per column, clipped at 0.
+
+### What "equal to scikit-learn" covers
+
+- Checked against scikit-learn 1.2.0, 1.3.2, 1.4.2, 1.5.2, 1.6.1, 1.7.2, 1.8.0, 1.9.1 and
+  1.10.0 on ties, constant columns, zero-inflated and heavy-tailed data, outliers, large
+  offsets, integers, rare and single-member classes, and 4 to 60,000 rows. The test suite
+  repeats the comparison with the installed scikit-learn. A later scikit-learn release may
+  change its preprocessing; this function then keeps its numbers.
+- scikit-learn adds noise of relative size 1e-10 to continuous variables. This function
+  draws the same noise in the same order, so tied data gives the same numbers for the same
+  integer seed.
+- Missing and infinite feature values raise a `ValueError`, as in scikit-learn.
+- Differences in behaviour: a class target with non-integer values gives a warning here and
+  an error in scikit-learn; strings, dates, nullable columns and polars input work here.
+- One known exception: a `float32` target with *discrete* features that have classes of at
+  most `2 * n_neighbors + 1` rows. scikit-learn computes those distances in single
+  precision, and the scores can differ. Cast the target to `float64` on both sides.
+- scikit-learn 1.2 scales `float32` and integer feature tables in their own type; from
+  1.3 on it converts them to `float64` first. This function gives the numbers of 1.3 and
+  later for such tables, and of every checked release for `float64` tables.
+
+`FastMISelector(estimator="ksg", n_neighbors=3)` ranks with this estimator.
+
 ## Parallel runs
 
 `n_jobs` starts worker processes. On Windows, on macOS and, from Python 3.14 on, on Linux,
@@ -179,7 +268,8 @@ accurate absolute MI values (at the cost of slightly noisier rankings), use
 |------|----------|
 | Rank or select features | defaults (`binning="hybrid"`, `n_bins="half_cbrt"`, `bias_correction="auto"`) |
 | Absolute MI values, n >= 5000 | `n_bins="accurate"`: same speed as the default, RMSE about 5x lower |
-| Absolute MI values, small n or very strong dependence | scikit-learn's KSG estimator on rank-transformed columns (recipe below), 10-50x slower |
+| Absolute MI values, small n or very strong dependence | [`ksg_mutual_information`](#ksg_mutual_information), the nearest-neighbour estimator, 10-30x slower than the default |
+| The numbers of scikit-learn's `mutual_info_regression` / `mutual_info_classif`, faster | [`ksg_mutual_information`](#ksg_mutual_information) |
 | Scores of earlier versions (FD rule) | `binning="fd", bias_correction="shuffle"` |
 
 The default's coarse bins (`ceil(n^(1/3) / 2)`) rank features best, but they
@@ -189,14 +279,17 @@ dependence strength, so the order is preserved. `n_bins="accurate"` uses
 `ceil(n^(1/3))` bins below 1000 rows and `ceil(2 n^(1/3))` from there on; its bias at
 a correlation of 0.9 is about -0.04.
 
-KSG on ranks, for absolute values at small n:
+For absolute values at small n, use the nearest-neighbour estimator. On heavy-tailed
+columns it is more accurate on ranks:
 
 ```python
 import numpy as np
 from scipy.stats import rankdata
-from sklearn.feature_selection import mutual_info_regression
+from pymutualinfo import ksg_mutual_information
 
-mi = mutual_info_regression(np.apply_along_axis(rankdata, 0, X), rankdata(y))
+mi = ksg_mutual_information(
+    np.apply_along_axis(rankdata, 0, X), rankdata(y), target_type="continuous", random_state=0
+)
 ```
 
 `discrete_features` lists columns whose values are categories, never binned:
