@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+from ._null import ExpectedCounts
 from ._polars import as_pandas
 from .binning import equal_frequency_codes
 from .mutual_information import (
@@ -307,15 +308,18 @@ def _score_pairs(
     *views* maps a column to its discretize options.
     """
     n_samples = features.shape[0]
+    null = ExpectedCounts(np.bincount(target_codes.astype(np.int64)), n_samples)
     codes, n_levels, single = {}, {}, {}
     for i in sorted({i for pair in pairs for i in pair}):
         disc = discretize_with_missing(features[:, i], **views[i])
         uniq, idx = np.unique(disc, return_inverse=True)
         codes[i] = idx.reshape(-1).astype(np.int64)
         n_levels[i] = len(uniq)
-        single[i] = _mi_discrete(codes[i], target_codes, correction=correction) / n_samples
+        single[i] = _mi_discrete(codes[i], target_codes, correction=correction, null=null) / n_samples
     joint = [
-        _mi_discrete(codes[i] * n_levels[j] + codes[j], target_codes, correction=correction)
+        _mi_discrete(
+            codes[i] * n_levels[j] + codes[j], target_codes, correction=correction, null=null
+        )
         / n_samples
         for i, j in pairs
     ]

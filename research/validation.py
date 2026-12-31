@@ -308,12 +308,38 @@ REAL = {
 }
 
 
+#: Real datasets for the published comparison. None was looked at while the package was
+#: developed; the ones in ``REAL`` were, and two of them (cpu_act, madelon) shaped choices.
+REAL_FINAL = {
+    "nomao": (1486, "classification"),
+    "jasmine": (41143, "classification"),
+    "sylvine": (41146, "classification"),
+    "christine": (41142, "classification"),
+    "fabert": (41164, "classification"),
+    "sick": (38, "classification"),
+    "splice": (46, "classification"),
+    "dna": (40670, "classification"),
+    "segment": (40984, "classification"),
+    "satimage": (182, "classification"),
+    "gas-drift": (1476, "classification"),
+    "mfeat-factors": (12, "classification"),
+    "eeg-eye-state": (1471, "classification"),
+    "steel-plates-fault": (40982, "classification"),
+    "qsar-biodeg": (1494, "classification"),
+    "MagicTelescope": (1120, "classification"),
+    "elevators": (216, "continuous"),
+    "puma32H": (308, "continuous"),
+    "wind": (503, "continuous"),
+    "MiamiHousing2016": (43093, "continuous"),
+}
+
+
 def load_real(name: str, max_rows: int = 6000):
     """``(DataFrame, target, target type)``; large tables are subsampled with a fixed seed."""
     import pandas as pd
     from sklearn import datasets
 
-    source, target_type = REAL[name]
+    source, target_type = {**REAL, **REAL_FINAL}[name]
     if source == "sklearn":
         data = getattr(datasets, f"load_{name}")(as_frame=True)
         X, y = data.data, data.target

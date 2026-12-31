@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from ._kernel import CodeTable, dense_codes, dense_limit, joint_stats, xlogx_sum
+from ._null import ExpectedCounts
 from ._polars import as_pandas
 from .mutual_information import (
     DEFAULT_REFINE_ALPHA,
@@ -439,17 +440,18 @@ def pairwise_interaction_information(
         if candidates is None
         else _column_indices(candidates, n_features, "candidates")
     )
+    null = ExpectedCounts(np.bincount(target_codes.astype(np.int64)), n_samples)
     codes, n_levels, relevance = {}, {}, {}
     for i in cols:
         disc = discretize_with_missing(features_array[:, i], **_binning_for(views, int(i)))
         uniq, idx = np.unique(disc, return_inverse=True)
         codes[i] = idx.reshape(-1).astype(np.int64)
         n_levels[i] = len(uniq)
-        relevance[i] = _mi_discrete(codes[i], target_codes, correction=correction) / n_samples
+        relevance[i] = _mi_discrete(codes[i], target_codes, correction=correction, null=null) / n_samples
     out = np.zeros((n_features, n_features))
     for a, i in enumerate(cols):
         for j in cols[a + 1 :]:
             pair = codes[i] * n_levels[j] + codes[j]
-            joint = _mi_discrete(pair, target_codes, correction=correction) / n_samples
+            joint = _mi_discrete(pair, target_codes, correction=correction, null=null) / n_samples
             out[i, j] = out[j, i] = joint - relevance[i] - relevance[j]
     return out

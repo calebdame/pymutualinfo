@@ -48,6 +48,7 @@ from sklearn.metrics import mutual_info_score
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from pymutualinfo import (  # noqa: E402
+    ksg_mutual_information,
     select_features_by_cmim,
     select_features_by_jmi,
     select_features_by_mrmr,
@@ -59,16 +60,19 @@ warnings.filterwarnings("ignore")
 PRESETS = {
     "small": dict(
         core_n=[1_000, 10_000], core_p=[10, 100], wide_n=[10_000], variant_n=[10_000],
+        rank_p=[200],
         jobs=[1, 8], acc_n=[100, 1_000], acc_reps=10, sel_n=[2_000], sel_seeds=2,
     ),
     "medium": dict(
         core_n=[1_000, 10_000, 100_000, 1_000_000], core_p=[10, 100], wide_n=[10_000],
         variant_n=[10_000, 100_000], jobs=[1, 8], acc_n=[100, 1_000, 10_000],
+        rank_p=[200, 1_000],
         acc_reps=20, sel_n=[2_000, 20_000], sel_seeds=3,
     ),
     "large": dict(
         core_n=[1_000, 10_000, 100_000, 1_000_000], core_p=[10, 100, 1_000],
         wide_n=[10_000, 100_000], variant_n=[10_000, 100_000, 1_000_000], jobs=[1, 8],
+        rank_p=[200, 1_000, 5_000],
         acc_n=[100, 1_000, 10_000, 100_000], acc_reps=30, sel_n=[2_000, 20_000, 100_000],
         sel_seeds=5,
     ),
@@ -186,6 +190,7 @@ class SpeedRow:
     n_jobs: int
     fast: float | None
     sk: float | str | None
+    ksg: float | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -214,13 +219,17 @@ def run_speed(cfg, cap, log):
         if kind == "mixed":
             kw["encoding"] = "label"
         fast = _best_time(lambda: select_features_by_mutual_information(X_fast, y, **kw))
-        sk = None
+        sk = ksg = None
         if sklearn and X_sk is not None:
             sk = _time_sklearn(X_sk, y, target_kind, disc, n_jobs, cap)
-        row = SpeedRow(kind, target_kind, n, p, n_jobs, fast, sk)
+            # The same estimator as scikit-learn's, with the same numbers.
+            ksg = _best_time(lambda: ksg_mutual_information(
+                X_sk, y, target_type=kw["target_type"], discrete_features=disc, random_state=0,
+                n_jobs=n_jobs))
+        row = SpeedRow(kind, target_kind, n, p, n_jobs, fast, sk, ksg)
         rows.append(row)
         log(f"speed {kind:9s} {target_kind:10s} n={n:>8d} p={p:>5d} jobs={n_jobs} "
-            f"fast={_fmt_t(fast)} sk={_fmt_t(sk)}")
+            f"fast={_fmt_t(fast)} sk={_fmt_t(sk)} ksg={_fmt_t(ksg)}")
 
     for n in cfg["core_n"]:
         for p in cfg["core_p"]:
@@ -232,6 +241,24 @@ def run_speed(cfg, cap, log):
         for kind in ["gaussian", "t3", "lognormal", "lowcard", "ids", "float32", "mixed", "nan"]:
             for target_kind in ["binary", "multiclass", "continuous"]:
                 case(kind, target_kind, n, 10, 1)
+    return rows
+
+
+def run_rankers(cfg, log):
+    """Time of the rankers for all columns and for the best 20, on 10,000 rows."""
+    rows = []
+    rng = np.random.default_rng(0)
+    for p in cfg["rank_p"]:
+        X = rng.normal(size=(10_000, p))
+        X[:, p // 2 :] = X[:, : p - p // 2] + rng.normal(size=(10_000, p - p // 2))
+        y = (X[:, 0] + X[:, 1] + rng.normal(size=10_000) > 0).astype(int)
+        for name, fn in [("mRMR", select_features_by_mrmr), ("CMIM", select_features_by_cmim),
+                         ("JMI", select_features_by_jmi)]:
+            for jobs in cfg["jobs"]:
+                full = _best_time(lambda: fn(X, y, n_jobs=jobs), budget=2.0)
+                top = _best_time(lambda: fn(X, y, n_jobs=jobs, k_features=20), budget=2.0)
+                rows.append(dict(method=name, p=p, n_jobs=jobs, full=full, top20=top))
+                log(f"rank {name} p={p} jobs={jobs} all={_fmt_t(full)} top20={_fmt_t(top)}")
     return rows
 
 
@@ -413,7 +440,7 @@ def run_selection(cfg, log):
 # --------------------------------------------------------------------- reports
 
 
-def markdown_report(speed, acc, sel, ranks, cap) -> str:
+def markdown_report(speed, acc, sel, ranks, cap, rankers=()) -> str:
     parts = []
     if speed:
         parts.append("### Speed: Gaussian features, binary target\n")
@@ -426,9 +453,10 @@ def markdown_report(speed, acc, sel, ranks, cap) -> str:
         rows = []
         for r in core:
             ratio = (f"{r.sk / r.fast:.0f}x" if isinstance(r.sk, float) and r.fast else "")
-            rows.append([f"{r.n:,}", r.p, r.n_jobs, _fmt_t(r.fast), _fmt_t(r.sk), ratio])
+            rows.append([f"{r.n:,}", r.p, r.n_jobs, _fmt_t(r.fast), _fmt_t(r.sk), ratio,
+                         _fmt_t(r.ksg)])
         parts.append(_md_table(["n", "p", "n_jobs", "pymutualinfo (s)", "sklearn (s)",
-                                "speed-up"], rows))
+                                "speed-up", "KSG in pymutualinfo (s)"], rows))
         parts.append(f"\n`>cap` = sklearn projected beyond the {cap:.0f}s cap from a 2-column "
                      "probe and not run.\n")
         parts.append("### Speed: data and target variants (p=10, n_jobs=1)\n")
@@ -441,9 +469,15 @@ def markdown_report(speed, acc, sel, ranks, cap) -> str:
             seen.add(key)
             ratio = (f"{r.sk / r.fast:.0f}x" if isinstance(r.sk, float) and r.fast else "")
             sk = "unsupported (NaN)" if r.kind == "nan" else _fmt_t(r.sk)
-            rows.append([r.kind, r.target, f"{r.n:,}", _fmt_t(r.fast), sk, ratio])
+            rows.append([r.kind, r.target, f"{r.n:,}", _fmt_t(r.fast), sk, ratio,
+                         "" if r.ksg is None else _fmt_t(r.ksg)])
         parts.append(_md_table(["data", "target", "n", "pymutualinfo (s)", "sklearn (s)",
-                                "speed-up"], rows))
+                                "speed-up", "KSG in pymutualinfo (s)"], rows))
+    if rankers:
+        parts.append("\n### Speed: rankers, n=10,000, binary target\n")
+        parts.append(_md_table(["method", "p", "n_jobs", "all columns (s)", "best 20 (s)"],
+                               [[r["method"], f"{r['p']:,}", r["n_jobs"], _fmt_t(r["full"]), _fmt_t(r["top20"])]
+                                for r in rankers]))
     if acc:
         parts.append("\n### Accuracy against analytic MI (nats)\n")
         rows = []
@@ -483,7 +517,7 @@ def markdown_report(speed, acc, sel, ranks, cap) -> str:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--preset", choices=PRESETS, default="medium")
-    parser.add_argument("--sections", default="speed,accuracy,selection")
+    parser.add_argument("--sections", default="speed,rankers,accuracy,selection")
     parser.add_argument("--sk-cap", type=float, default=60.0,
                         help="skip sklearn runs projected to exceed this many seconds")
     parser.add_argument("--json", help="write raw results to this JSON file")
@@ -495,7 +529,7 @@ def main(argv=None):
             raw = json.load(fh)
         speed = [SpeedRow(**r) for r in raw["speed"]]
         print(markdown_report(speed, raw["accuracy"], raw["selection"], raw["ranks"],
-                              args.sk_cap))
+                              args.sk_cap, raw.get("rankers", ())))
         return
     cfg = PRESETS[args.preset]
     sections = set(args.sections.split(","))
@@ -505,9 +539,10 @@ def main(argv=None):
 
     started = time.perf_counter()
     speed = run_speed(cfg, args.sk_cap, log) if "speed" in sections else []
+    rankers = run_rankers(cfg, log) if "rankers" in sections else []
     acc = run_accuracy(cfg, log) if "accuracy" in sections else []
     sel, ranks = run_selection(cfg, log) if "selection" in sections else ([], [])
-    report = markdown_report(speed, acc, sel, ranks, args.sk_cap)
+    report = markdown_report(speed, acc, sel, ranks, args.sk_cap, rankers)
     log(f"total {time.perf_counter() - started:.0f}s")
     if args.markdown:
         with open(args.markdown, "w") as fh:
@@ -517,7 +552,7 @@ def main(argv=None):
     if args.json:
         with open(args.json, "w") as fh:
             json.dump(dict(speed=[r.__dict__ for r in speed], accuracy=acc,
-                           selection=sel, ranks=ranks), fh, indent=1, default=float)
+                           selection=sel, ranks=ranks, rankers=rankers), fh, indent=1, default=float)
 
 
 if __name__ == "__main__":

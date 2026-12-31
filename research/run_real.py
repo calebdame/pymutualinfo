@@ -6,7 +6,7 @@ several classes) or R2.
 
 Usage::
 
-    python -m research.run_real --tag NAME [--configs "a;b"] [--data "x;y"] [--jobs 6]
+    python -m research.run_real --tag NAME [--configs "a;b"] [--data "x;y"|final] [--jobs 6]
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ CONFIGS = {
 KS = (5, 10)
 
 
-def rankings(X, y, target_type, names):
+def rankings(X, y, target_type, names, only):
     """Yield ``(config, ranker, ranking)`` for one training set."""
     import pymutualinfo as pmi
 
@@ -50,8 +50,8 @@ def rankings(X, y, target_type, names):
         kw = dict(CONFIGS[name], target_type=target_type, encoding="label")
         if kw.get("discrete_features") == "binned":
             kw["discrete_features"] = np.array(text)
-        for ranker, fn in rankers.items():
-            yield name, ranker, fn(**kw)
+        for ranker in only:
+            yield name, ranker, rankers[ranker](**kw)
 
 
 def references(X, y, target_type, seed):
@@ -61,13 +61,14 @@ def references(X, y, target_type, seed):
     text = [not pd.api.types.is_numeric_dtype(t) for t in X.dtypes]
     for column in X.columns[text]:
         coded[column] = pd.factorize(X[column])[0]
-    coded = coded.astype(float).fillna(coded.astype(float).median())
+    coded = coded.astype(float)
+    coded = coded.fillna(coded.median()).fillna(0.0)  # 0 for a column without any value
     yield "sklearn KSG", "mi", np.argsort(-pmi.ksg_mutual_information(
         coded, y, target_type=target_type, discrete_features=np.array(text), random_state=0), kind="stable")
     yield "random", "mi", np.random.default_rng(seed).permutation(X.shape[1])
 
 
-def fold_task(dataset, fold, names, with_references):
+def fold_task(dataset, fold, names, with_references, only):
     from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
     from sklearn.metrics import r2_score, roc_auc_score
     from sklearn.model_selection import KFold, StratifiedKFold
@@ -80,7 +81,7 @@ def fold_task(dataset, fold, names, with_references):
     splitter = (KFold if regression else StratifiedKFold)(5, shuffle=True, random_state=0)
     train, test = list(splitter.split(X, y))[fold]
     X_train, X_test = X.iloc[train], X.iloc[test]
-    ranked = list(rankings(X_train, y[train], target_type, names))
+    ranked = list(rankings(X_train, y[train], target_type, names, only))
     if with_references:
         ranked += list(references(X_train, y[train], target_type, fold))
     coded = X.copy()
@@ -114,19 +115,21 @@ def summarise(rows: pd.DataFrame, reference: str) -> pd.DataFrame:
 
 
 def main(argv=None):
-    from .validation import REAL
+    from .validation import REAL, REAL_FINAL
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
     ap.add_argument("--configs", default="default")
     ap.add_argument("--data", default=";".join(REAL))
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--rankers", default="mi,mrmr,cmim,jmi")
     ap.add_argument("--references", action="store_true")
     args = ap.parse_args(argv)
     os.environ["OMP_NUM_THREADS"] = "1"
     t0 = time.perf_counter()
     names = args.configs.split(";")
-    tasks = [(d, f, names, args.references) for d in args.data.split(";") for f in range(5)]
+    data = list(REAL_FINAL) if args.data == "final" else args.data.split(";")
+    tasks = [(d, f, names, args.references, args.rankers.split(",")) for d in data for f in range(5)]
     out = Parallel(n_jobs=args.jobs)(delayed(fold_task)(*t) for t in tasks)
     rows = pd.DataFrame([r for rs in out for r in rs])
     RESULTS.mkdir(exist_ok=True)
@@ -135,6 +138,14 @@ def main(argv=None):
     print(rows.pivot_table(index=["dataset", "ranker"], columns=["k", "config"], values="score").round(3).to_string())
     if len(names) > 1:
         print(summarise(rows, names[0]).round(4).to_string())
+    if args.references:
+        # Rankings by MI only: the package against the references.
+        cells = rows[rows.ranker == "mi"].groupby(["config", "k", "dataset"]).score.mean().unstack("config")
+        print("\nmean rank (1 is best):\n", cells.rank(axis=1, ascending=False).mean().round(2).to_string())
+        difference = cells.sub(cells["sklearn KSG"], axis=0).groupby("dataset").mean()
+        half = 1.96 * difference.std() / np.sqrt(len(difference))
+        print("\nagainst scikit-learn KSG:\n", pd.DataFrame({"mean": difference.mean(), "+-": half,
+              "better": (difference > 0.005).sum(), "worse": (difference < -0.005).sum()}).round(4).to_string())
     print(f"done in {time.perf_counter() - t0:.0f}s")
 
 

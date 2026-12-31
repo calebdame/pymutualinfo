@@ -1,60 +1,44 @@
 # Binning and bias correction for histogram MI
 
-Branch `experiments/binning`. This study looks at where the Freedman-Diaconis (FD) rule
-fails as a binning rule for mutual information, and compares fixes. The main criterion
-is ranking quality: ordering features by MI correctly, precision@k of the informative
-features and Spearman correlation with the true MI order. Absolute error is reported as
-a secondary criterion. Every number below is reproducible with the commands in
-[Reproducing](#reproducing). Full tables are in `research/results/tables_full.md`.
+How the default estimator of the package was chosen, and what it is worth. The study started
+from the Freedman-Diaconis (FD) rule of version 0.1, looks at where it fails for mutual
+information, and compares alternatives. The main criterion is ranking quality: ordering
+features by MI correctly, precision@k of the informative features and Spearman correlation with
+the true MI order. Absolute error is a secondary criterion. Every number is reproducible
+with the commands in [Reproducing](#reproducing). Full tables are in
+`research/results/tables_full.md`.
+
+"Default" in the tables is the current default through the public code path. `fd/shuffle (0.1)` is
+the estimator of version 0.1.
 
 ## Summary
 
 - **FD has three failure modes, all large:**
   - It falls back to raw values. When FD asks for at least as many bins as there are
     distinct values, `discretize` returns the raw values, so every row becomes its own
-    category. The shuffle correction then cancels the signal exactly, and the score is
-    about 0. This happens with heavy tails (Cauchy, Pareto), with a large point mass
-    (zero inflation; IQR about 0) and with high-cardinality integer columns, which are
-    never binned. At n=5000 and rho=0.6, the estimate/truth ratio is 0.06 for Cauchy and
-    zero-inflated Gaussian, 0.01 for integer counts and 0.00 for integer IDs.
+    category and the score is about 0. This happens with heavy tails, with a large point mass
+    and with high-cardinality integer columns.
   - It uses equal-width bins over the range. Skewed columns put almost all rows in a few
-    bins: the ratio is 0.54 for lognormal(sigma=2), 0.26 for Pareto and 0.67 for x^3.
-  - Its bin count depends on the shape of each feature. At n=3000, FD uses 15 bins for a
-    uniform, 37 for a Gaussian, 153 for a lognormal and 279 for a cube of the *same*
-    latent variable. Each bin count gives a different discretisation loss and noise
-    level, so FD scores depend on the marginal shape as well as on the dependence, and
-    rankings across features become unreliable.
-- **Fix: rank-based ("hybrid") equal-frequency bins with a common bin count
-  `k = ceil(n^(1/3) / 2)` and a deterministic bias correction.**
-  - Bins are taken on ranks, so the scores do not change under any monotone transform
-    of a column.
-  - Every feature gets the same `k`, which removes the shape dependence.
-  - Each heavy point mass (zero inflation, censoring caps) gets a bin of its own.
-  - The bias correction is Miller-Madow, switching to a 10-permutation mean when the
-    table is sparse.
-- **Ranking results on 800 synthetic datasets with exact ground truth:**
-  - Spearman with the true MI rises from 0.58 to 0.85, and precision@k from 0.69 to 0.90.
-  - sklearn's KSG gets 0.67 and 0.74, KSG on ranks 0.68 and 0.75.
-  - The proposed default ties the adaptive Darbellay-Vajda partition (0.85 and 0.90,
-    continuous targets only) at a quarter of its cost.
-  - Selection improves for every ranker. Weighted source coverage of the first 10 picks:
-    mRMR 0.86 → 0.97, CMIM 0.85 → 0.95, JMI 0.80 → 0.89.
-- **Speed:** the proposed default is **about 2x faster** than FD for scores
-  (n=1e5, p=50: 0.25 s vs 0.50 s) and for the rankers (CMIM 0.17 s vs 0.31 s per run).
-  It is about 50x faster than sklearn's KSG.
-- **Absolute MI:** across all marginals the RMSE improves 2-7x over FD (n=5000: 0.044 vs
-  0.185). The bin count that ranks best is coarse, though, so it still underestimates
-  strong smooth dependence (rho=0.9: bias -0.13 vs FD's -0.27).
-  - For absolute values, use `n_bins="cbrt"` (RMSE 0.019 at n=5000) or, at n >= 5000,
-    `n_bins="2cbrt"` (0.010).
-  - Otherwise use sklearn's KSG on rank-transformed data, the most accurate absolute
-    estimator tested: RMSE 0.010 at n=5000, bias within 0.003 at every rho.
-- **Recommendation (implemented on this branch):**
-  - The default changes to `binning="hybrid"`, `n_bins="half_cbrt"`,
-    `bias_correction="auto"`.
-  - Integer columns with up to 32 distinct values stay categories.
-  - The new `discrete_features` argument marks nominal columns, such as label-encoded
-    strings or IDs, which are then never binned.
+    bins.
+  - Its bin count depends on the shape of each feature, so scores depend on the marginal
+    shape as well as on the dependence.
+- **The default:**
+  - rank-based ("hybrid") bins, so scores do not change under monotone transforms, and a
+    bin of its own for each heavy point mass;
+  - `ceil(n^(1/3) / 2)` bins for every column to start with, and 2, 4 or 8 times as many where a
+    test finds something in them;
+  - the exact mean of the MI under independence as bias correction.
+- **Ranking on 800 synthetic datasets with exact ground truth** (tuning data): Spearman with the
+  true MI rises from 0.58 (version 0.1) to 0.85, and precision@k from 0.69 to 0.90.
+- **Against scikit-learn on data used for nothing else** ([below](#against-scikit-learn-on-fresh-data)):
+  Spearman 0.78 against 0.63 for smooth shapes and 0.51 against 0.43 for fine ones. On 20 real
+  datasets the ranking by MI helps a model as much as scikit-learn's, not more; CMIM helps more.
+- **Speed:** scores for 50 columns with 1e5 rows take 0.10 s on one core, against 0.34 s with the
+  rule of version 0.1.
+- **Absolute MI:** the RMSE is 2 to 10 times lower than with FD. The default still underestimates
+  strong smooth dependence (rho=0.9: bias -0.09). For absolute values use `n_bins="cbrt"` or
+  `"accurate"`, or the nearest-neighbour estimator on ranks, which is the most accurate one
+  below a few thousand rows.
 
 ## Setup
 
@@ -107,21 +91,21 @@ more than 64 values are binned. The legacy rule never bins integer columns.
 
 Mean estimate divided by the true MI at rho=0.6, n=5000, continuous target (12 seeds):
 
-| Marginal | FD (current) | Scott | Knuth | Proposed | hybrid[cbrt] MM | sklearn KSG | KSG on ranks |
+| Marginal | FD (0.1) | Scott | Knuth | Default | hybrid[cbrt] MM | sklearn KSG | KSG on ranks |
 |---|---|---|---|---|---|---|---|
-| gauss | 0.87 | 0.92 | 0.94 | 0.90 | 0.96 | 1.00 | 1.01 |
-| uniform | 0.90 | 0.92 | **0.00** | 0.90 | 0.96 | 1.00 | 1.01 |
-| exp | 0.85 | 0.86 | 0.77 | 0.90 | 0.96 | 1.00 | 1.01 |
-| lognormal2 | **0.54** | **0.38** | **0.45** | 0.90 | 0.96 | 0.93 | 1.01 |
-| cube | 0.67 | 0.82 | 0.84 | 0.90 | 0.96 | 0.99 | 1.01 |
-| Cauchy | **0.06** | **0.34** | **0.27** | 0.90 | 0.96 | 0.87 | 1.01 |
-| Pareto | **0.26** | **0.28** | **0.33** | 0.90 | 0.96 | 0.88 | 1.01 |
-| zero-inflated 50% Gaussian | **0.06** | 0.82 | 0.58 | 0.83 | 0.94 | 1.03 | 1.03 |
-| zero-inflated 70% lognormal | **0.40** | 0.56 | 0.66 | 0.72 | 0.86 | 0.95 | 1.06 |
-| floored at 40% | 0.81 | 0.79 | 0.83 | 0.92 | 0.97 | 1.00 | 1.02 |
-| integer counts | **0.01** | 0.91 | 0.89 | 0.90 | 0.96 | 1.01 | 1.01 |
-| integer IDs | **0.00** | 0.91 | **0.00** | 0.90 | 0.96 | 1.00 | 1.01 |
-| rounded (9 levels) | 0.96 | 0.97 | 0.97 | 0.93 | 0.99 | 0.99 | 0.99 |
+| gauss | 0.87 | 0.92 | 0.94 | 0.93 | 0.96 | 1.00 | 1.01 |
+| uniform | 0.90 | 0.92 | **0.00** | 0.93 | 0.96 | 1.00 | 1.01 |
+| exp | 0.85 | 0.86 | 0.77 | 0.93 | 0.96 | 1.00 | 1.01 |
+| lognormal2 | **0.54** | **0.38** | **0.45** | 0.93 | 0.96 | 0.93 | 1.01 |
+| cube | 0.67 | 0.82 | 0.84 | 0.93 | 0.96 | 0.99 | 1.01 |
+| Cauchy | **0.06** | **0.34** | **0.27** | 0.93 | 0.96 | 0.87 | 1.01 |
+| Pareto | **0.26** | **0.28** | **0.33** | 0.93 | 0.96 | 0.88 | 1.01 |
+| zero-inflated 50% Gaussian | **0.06** | 0.82 | 0.58 | 0.94 | 0.93 | 1.03 | 1.03 |
+| zero-inflated 70% lognormal | **0.40** | 0.56 | 0.66 | 0.93 | 0.86 | 0.95 | 1.06 |
+| floored at 40% | 0.81 | 0.79 | 0.83 | 0.93 | 0.97 | 1.00 | 1.02 |
+| integer counts | **0.01** | 0.91 | 0.89 | 0.93 | 0.96 | 1.01 | 1.01 |
+| integer IDs | **0.00** | 0.91 | **0.00** | 0.93 | 0.96 | 1.00 | 1.01 |
+| rounded (9 levels) | 0.96 | 0.97 | 0.97 | 0.92 | 0.99 | 0.99 | 0.99 |
 
 Every strictly monotone marginal gets the identical ratio under the rank-based rules.
 That is the invariance that makes rankings robust to marginal shape.
@@ -156,9 +140,9 @@ That is the invariance that makes rankings robust to marginal shape.
    differs between features, as the table above shows (15 to 279 bins for the same
    latent variable). Section 3 shows why that alone reorders features.
 4. **Strong smooth dependence.** At rho=0.9, FD's bias is -0.27 nats over all marginals
-   and -0.07 for a clean Gaussian at n=1e4, which matches `benchmarks/RESULTS.md`.
-   This is discretisation loss. The proposed rule halves it, and `n_bins="cbrt"` or
-   `"2cbrt"` nearly remove it (section 5).
+   and -0.07 for a clean Gaussian at n=1e4, which is
+   discretisation loss. The default cuts it to a third, and `n_bins="cbrt"` or
+   `"2cbrt"` reduce it further (section 5).
 
 ### Other failure modes checked
 
@@ -167,7 +151,7 @@ That is the invariance that makes rankings robust to marginal shape.
 | Censoring/caps | The FD ratio drops to 0.81-0.89. Hybrid gives the cap its own bin: 0.92-0.97. |
 | Multimodal | FD is fine (0.91). Equal-width rules work on bimodal data. |
 | Low-cardinality integers | Unaffected under every rule (they stay categories). |
-| Very small n (200-300) | FD's Spearman is 0.36. The proposed default gets 0.67. FD's per-feature bin counts (13-60 at n=300) are far too many. |
+| Very small n (200-300) | FD's Spearman is 0.36. The default gets 0.67. FD's per-feature bin counts (13-60 at n=300) are far too many. |
 | Very large n | FD bin counts grow like `n^(1/3) * range / IQR`, so the bins for heavy tails grow faster than n_unique and hit the fallback. Rank bins grow like `n^(1/3)` whatever the shape. |
 
 ## 2. Ranking
@@ -178,8 +162,8 @@ Mean over the 800 datasets (scenarios × targets × n × seeds):
 
 | Estimator | Spearman | Kendall | Precision@k | Top-10 overlap | NDCG@10 |
 |---|---|---|---|---|---|
-| fd/shuffle (current) | 0.577 | 0.480 | 0.687 | 0.667 | 0.754 |
-| fd, integer columns binned | 0.613 | 0.512 | 0.706 | 0.698 | 0.794 |
+| fd/shuffle (0.1) | 0.579 | 0.484 | 0.686 | 0.666 | 0.754 |
+| fd, integer columns binned | 0.616 | 0.516 | 0.706 | 0.697 | 0.793 |
 | scott | 0.713 | 0.594 | 0.791 | 0.787 | 0.882 |
 | MAD width | 0.707 | 0.591 | 0.786 | 0.795 | 0.886 |
 | Qn width | 0.708 | 0.592 | 0.785 | 0.792 | 0.886 |
@@ -187,45 +171,90 @@ Mean over the 800 datasets (scenarios × targets × n × seeds):
 | knuth | 0.687 | 0.570 | 0.780 | 0.765 | 0.843 |
 | shimazaki | 0.676 | 0.559 | 0.771 | 0.759 | 0.837 |
 | fd capped at `2 n^(1/3)` | 0.658 | 0.541 | 0.759 | 0.741 | 0.837 |
-| uniform width, `k = n^(1/3)` | 0.651 | 0.534 | 0.758 | 0.726 | 0.825 |
+| uniform width, `k = n^(1/3)` | 0.651 | 0.534 | 0.758 | 0.725 | 0.825 |
 | quantile `k = n^(1/3)` / shuffle | 0.811 | 0.702 | 0.861 | 0.880 | 0.954 |
-| hybrid `k = n^(1/3)` / shuffle | 0.811 | 0.702 | 0.860 | 0.879 | 0.954 |
-| hybrid `k = n^(1/3)` / Miller-Madow | 0.834 | 0.727 | 0.877 | 0.892 | 0.961 |
-| hybrid `k = 2 n^(1/3)` / shuffle | 0.751 | 0.642 | 0.816 | 0.827 | 0.912 |
-| **hybrid `k = n^(1/3)/2` / auto (proposed)** | **0.849** | **0.744** | **0.898** | **0.908** | **0.965** |
+| hybrid `k = n^(1/3)` / shuffle | 0.811 | 0.702 | 0.860 | 0.879 | 0.953 |
+| hybrid `k = n^(1/3)` / Miller-Madow | 0.835 | 0.727 | 0.877 | 0.893 | 0.961 |
+| hybrid `k = 2 n^(1/3)` / shuffle | 0.751 | 0.642 | 0.817 | 0.827 | 0.913 |
+| hybrid `k = n^(1/3)/2` / Miller-Madow | 0.851 | 0.745 | 0.899 | 0.908 | 0.967 |
+| **default** | **0.853** | **0.748** | **0.900** | **0.910** | **0.969** |
 | Darbellay-Vajda (continuous targets only) | 0.847 | 0.744 | 0.901 | 0.894 | 0.962 |
-| sklearn KSG | 0.666 | 0.565 | 0.737 | 0.756 | 0.877 |
+| sklearn KSG | 0.666 | 0.565 | 0.737 | 0.755 | 0.877 |
 | sklearn KSG on ranks | 0.677 | 0.575 | 0.749 | 0.757 | 0.884 |
 
-On continuous targets only, where Darbellay-Vajda (DV) applies, the proposed default and
-DV are tied: Spearman 0.847 for both, precision@k 0.895 vs 0.901.
+On continuous targets only, where Darbellay-Vajda (DV) applies, the default (0.852) and DV
+(0.847) are tied.
 
 ### Spearman by scenario and target
 
 | Estimator | Gaussian/linear | Heavy tails | Mixed/linear | Mixed/nonlinear | Binary | Continuous | Multiclass | Skewed |
 |---|---|---|---|---|---|---|---|---|
-| fd/shuffle (current) | 0.781 | 0.435 | 0.552 | 0.529 | 0.620 | 0.534 | 0.606 | 0.538 |
-| proposed | **0.890** | **0.867** | **0.873** | **0.768** | **0.851** | **0.847** | **0.852** | **0.847** |
+| fd/shuffle (0.1) | 0.781 | 0.444 | 0.552 | 0.530 | 0.623 | 0.537 | 0.608 | 0.541 |
+| default | **0.889** | **0.867** | **0.875** | **0.779** | **0.852** | **0.852** | **0.854** | **0.852** |
 | sklearn KSG | 0.701 | 0.687 | 0.682 | 0.596 | 0.661 | 0.672 | 0.674 | 0.658 |
 | sklearn KSG on ranks | 0.706 | 0.697 | 0.680 | 0.626 | 0.671 | 0.682 | 0.674 | 0.682 |
 
-The proposed default wins even in the all-Gaussian control (0.89 vs 0.78). The cause
+The default wins even in the all-Gaussian control (0.89 vs 0.78). The cause
 there is not shape but bin count: FD uses about `2.9 n^(1/3)` bins on a Gaussian, which
-is too noisy for ranking (section 3). Precision@k at n=10,000 is 0.98 for the proposed
-default, 0.74 for FD and 0.80 for KSG. Noise features score `0.0001 ± 0.0020` under the
-proposed default, versus `-0.0001 ± 0.0080` under FD and `+0.006 ± 0.008` under KSG.
-That lower spread is why precision@k is higher.
+is too noisy for ranking (section 3). Precision@k at n=10,000 is 0.98 for the
+default, 0.74 for FD and 0.80 for KSG. Noise features score 0.0000 ± 0.0005 under the
+default, -0.0001 ± 0.0024 under FD and +0.0026 ± 0.0036 under KSG. That lower
+spread is why precision@k is higher.
 
-### Why sklearn KSG ranks worse here than in `benchmarks/RESULTS.md`
+The bin rule was tuned on these datasets, so the comparison with scikit-learn is repeated on other
+data.
 
-That benchmark uses mostly Gaussian-like features. In this benchmark half the features
-have heavy tails, point masses or integer values, which hurt KSG (Cauchy 0.87, Pareto
-0.88, ties in zero-inflated columns), and many signals are weak. KSG also has more
-variance on noise features. On the `compare_sklearn` datasets the new default is equal
-or better on univariate recall@k: linear-classif 0.97 → 1.00 (sklearn 0.90). It is
-slightly lower on redundant-multiclass at n=2e4 (0.75 → 0.67, sklearn 0.83), where the
-ranking picks among near-duplicate copies. See
-`results/compare_sklearn_{legacy,new}_defaults.md`.
+### Against scikit-learn on fresh data
+
+`python -m research.run_headline`: 1,280 synthetic datasets drawn for this comparison only, with 250 to
+12,000 rows, 18 informative and 18 noise columns of mixed kinds (continuous, capped, signed with
+many zeros, counts, amounts, codes, missing values) and four kinds of target. "Smooth" shapes are
+Clayton, Frank, Student, X-shaped and one- or two-period dependence, "fine" ones 2 to 13 periods
+and effects at the end of the range.
+
+| Method | Smooth: Spearman | precision@k | RMSE | Fine: Spearman | precision@k | RMSE |
+|---|---|---|---|---|---|---|
+| **pymutualinfo (default)** | **0.781** | **0.800** | **0.010** | **0.508** | **0.673** | **0.009** |
+| pymutualinfo 0.3.0 | 0.737 | 0.777 | 0.013 | 0.385 | 0.631 | 0.019 |
+| scikit-learn KSG | 0.631 | 0.719 | 0.032 | 0.430 | 0.634 | 0.032 |
+| scikit-learn KSG on ranks | 0.641 | 0.725 | 0.031 | 0.436 | 0.637 | 0.031 |
+| scikit-learn KSG, counts discrete | 0.596 | 0.712 | 0.043 | 0.409 | 0.631 | 0.042 |
+
+The difference in Spearman between the default and scikit-learn's estimator is 0.150 ± 0.010 (smooth) and
+0.078 ± 0.015 (fine), 95% intervals over datasets.
+
+scikit-learn's estimator gets the nominal columns declared discrete, and the missing values that it
+rejects are replaced by the median. Declaring counts and columns with few levels discrete as well
+("counts discrete") makes it worse.
+
+Spearman correlation by number of rows:
+
+| Method | Smooth: n=250 | 800 | 3,000 | 12,000 | Fine: n=250 | 800 | 3,000 | 12,000 |
+|---|---|---|---|---|---|---|---|---|
+| default | 0.619 | 0.758 | 0.849 | 0.897 | 0.191 | 0.410 | 0.628 | 0.804 |
+| scikit-learn KSG | 0.453 | 0.578 | 0.707 | 0.784 | 0.234 | 0.352 | 0.503 | 0.632 |
+| scikit-learn KSG on ranks | 0.480 | 0.584 | 0.710 | 0.791 | 0.235 | 0.365 | 0.504 | 0.638 |
+
+At 250 rows and fine shapes KSG is better: the tests for finer bins need evidence that such small
+tables do not hold.
+
+**Real data used for nothing else** (`python -m research.run_real --tag final --data final --references`): 20
+OpenML datasets, gradient boosting on the top 5 and 10 columns, 5-fold cross-validation, mean difference
+in AUC or R2 to the ranking by scikit-learn's estimator:
+
+| Ranking | Mean difference | Better by > 0.005 | Worse by > 0.005 |
+|---|---|---|---|
+| MI (default) | +0.001 ± 0.002 | 5 | 3 |
+| mRMR | +0.005 ± 0.008 | 11 | 4 |
+| CMIM | +0.020 ± 0.017 | 12 | 0 |
+| JMI | +0.013 ± 0.016 | 10 | 0 |
+| random order | -0.127 ± 0.099 | 1 | 16 |
+
+So on real tables the ranking by MI is as good as scikit-learn's, not better: strong columns are found by
+both, and copies of them fill the top places of both. What helps the model is the choice of columns that
+complement each other. Eighteen other datasets were used during the work (`REAL` in
+`research/validation.py`), and two of them shaped the estimator: cpu_act (finer bins, and the first
+bins for pair terms) and madelon (the test for integer columns).
 
 ## 3. How the bin count biases rankings
 
@@ -243,7 +272,7 @@ ranking picks among near-duplicate copies. See
    | n=1000 | 2x8 sd | 8x8 sd | 32x32 mean | 32x32 sd |
    |---|---|---|---|---|
    | theory `sqrt(2df)/2n` | 0.0019 | 0.0049 | 0 | 0.022 |
-   | one shuffle (current) | 0.0027 | 0.0075 | -0.003 | 0.026 |
+   | one shuffle (0.1) | 0.0027 | 0.0075 | -0.003 | 0.026 |
    | mean of 10 shuffles | 0.0021 | 0.0053 | -0.001 | 0.018 |
    | Miller-Madow | 0.0020 | 0.0050 | **+0.268** | 0.023 |
 
@@ -273,8 +302,8 @@ ranking picks among near-duplicate copies. See
 
    | c | 0.35 | 0.5 | 0.7 | 1.0 | 1.4 |
    |---|---|---|---|---|---|
-   | Spearman | 0.856 | 0.849 | 0.850 | 0.829 | 0.804 |
-   | Precision@k | 0.904 | 0.896 | 0.892 | 0.870 | 0.853 |
+   | Spearman | 0.859 | 0.849 | 0.852 | 0.834 | 0.813 |
+   | Precision@k | 0.906 | 0.898 | 0.895 | 0.876 | 0.862 |
 
    There is a plateau for c in [0.35, 0.7]. c=0.5 (`"half_cbrt"`) sits in the middle and
    has clearly lower absolute error than 0.35. A fixed k is worse at the ends: `k=4`
@@ -401,23 +430,37 @@ gradient boosting on the top 10 columns by MI, 5-fold cross-validation):
 Madelon has 500 integer columns, all ordinal, 480 of them noise; about 1% of the noise columns
 passed the test at the rate of 0.01 used for this table. The default is 0.001 now, which gives 0.893.
 
+**Mixed-cardinality benchmark** (`python -m research.run_discrete --preset full`): 24 nominal columns with
+2 to 200 levels, given as plain integers, and 12 continuous ones; Spearman with the true MI:
+
+| Estimator | n=100 | 300 | 1,000 | 3,000 | 10,000 |
+|---|---|---|---|---|---|
+| fd/shuffle (0.1) | 0.669 | 0.826 | 0.931 | 0.954 | 0.979 |
+| integer columns always binned | 0.570 | 0.811 | 0.927 | 0.960 | 0.976 |
+| **default** | 0.620 | 0.835 | 0.950 | 0.964 | 0.982 |
+| default, codes listed in `discrete_features` | **0.767** | **0.867** | **0.952** | 0.961 | **0.983** |
+| sklearn, codes declared discrete | 0.473 | 0.614 | 0.756 | 0.860 | |
+
+This is the price of protection against integer noise: with a few hundred rows, the test cannot tell
+weak codes from noise and bins them. Version 0.3.0 took the larger estimate and reached 0.774 at
+n=100. Listing the codes gets that back.
+
 ## 4. Selection (mRMR, CMIM, JMI)
 
 Weighted source coverage of the first 10 picks (true MI of the distinct sources covered,
-relative to the best possible), 144 datasets:
+relative to the best possible), 192 datasets, a quarter of them with periodic and other fine effects:
 
-| Config | MI | mRMR | CMIM | JMI | CMIM s/run |
-|---|---|---|---|---|---|
-| fd/shuffle (current) | 0.813 | 0.862 | 0.845 | 0.797 | 0.31 |
-| hybrid `n^(1/3)` / shuffle | 0.885 | 0.957 | 0.935 | 0.885 | 0.24 |
-| hybrid `n^(1/3)` / Miller-Madow | 0.884 | 0.964 | 0.917 | 0.880 | 0.18 |
-| **hybrid `n^(1/3)/2` / auto (proposed)** | 0.887 | **0.971** | 0.945 | 0.888 | **0.17** |
-| hybrid `n^(1/3)/2` / one shuffle | 0.887 | 0.966 | 0.949 | 0.894 | 0.22 |
-| hybrid `n^(1/3)/2` / 10 shuffles | 0.889 | 0.969 | **0.962** | 0.894 | 0.69 |
+| Config | MI | mRMR | CMIM | JMI |
+|---|---|---|---|---|
+| fd/shuffle (0.1) | 0.799 | 0.833 | 0.826 | 0.779 |
+| hybrid `n^(1/3)` / shuffle | 0.888 | 0.946 | 0.921 | 0.888 |
+| hybrid `n^(1/3)` / Miller-Madow | 0.888 | 0.952 | 0.913 | 0.885 |
+| hybrid `n^(1/3)/2` / Miller-Madow | 0.873 | 0.941 | 0.919 | 0.875 |
+| hybrid `n^(1/3)/2` / exact mean | 0.873 | 0.941 | 0.934 | 0.879 |
+| **default** (finer bins where they help) | **0.898** | **0.964** | **0.944** | **0.899** |
 
-- CMIM's conditional terms use tables of `k x (k * classes)` cells. Those are sparse
-  enough that the permutation mean helps it a little (0.962 vs 0.945), at 4x the cost.
-  Pass `bias_correction="shuffle_mean"` if that trade is worth it.
+- CMIM's conditional terms use sparse tables of `k x (k * classes)` cells, where the exact mean is
+  better than Miller-Madow.
 - Encoded class labels are never binned in the rankers, so classification targets with
   many classes are safe under every rule.
 
@@ -451,6 +494,25 @@ codes and missing values):
 The gain of the last row over the first is 0.023 ± 0.003 in Spearman and 0.016 ± 0.003 in
 precision@k (95% intervals over datasets).
 
+**Absolute error on small tables** (`python -m research.run_discrete --preset full`, 40 seeds, n=50-3,000).
+`channel` covers k-ary symmetric channels (k=2-32), `zipf` 5-100-level Zipf categories against a
+binary class. RMSE against exact MI:
+
+| Correction | Channel, all n | Channel, n <= 300 | Zipf, all n | Zipf, n <= 300 |
+|---|---|---|---|---|
+| **expected (default)** | 0.507 | 0.650 | **0.039** | **0.049** |
+| shuffle (0.1) | 0.507 | 0.651 | 0.047 | 0.060 |
+| auto (0.2.0 and 0.3.0) | 0.476 | 0.614 | 0.041 | 0.052 |
+| miller_madow | 0.423 | 0.541 | 0.133 | 0.171 |
+| none | 0.453 | 0.573 | 0.161 | 0.206 |
+| grassberger | 0.312 | 0.401 | 0.100 | 0.128 |
+| chao_shen | **0.229** | **0.292** | 0.075 | 0.096 |
+| jackknife | 0.356 | 0.458 | 0.104 | 0.134 |
+
+No correction wins everywhere. The mean under independence overestimates the bias when the
+dependence is strong and the table very sparse (32 symbols, a few hundred rows); Chao-Shen is the best
+there. For weak categories, the usual case in feature selection, the exact mean is the best.
+
 ## 5. Absolute error
 
 ![absolute RMSE](fig_absolute.png)
@@ -459,120 +521,69 @@ RMSE against exact MI over all marginals and targets, n <= 20,000:
 
 | Estimator | n=200 | 1,000 | 5,000 | 20,000 | Bias, rho=0.9 |
 |---|---|---|---|---|---|
-| fd/shuffle (current) | 0.241 | 0.216 | 0.185 | 0.184 | -0.273 |
-| proposed (`n^(1/3)/2`, auto) | 0.151 | 0.086 | 0.044 | 0.026 | -0.126 |
+| fd/shuffle (0.1) | 0.241 | 0.216 | 0.185 | 0.184 | -0.273 |
+| default | 0.122 | 0.065 | 0.032 | 0.019 | -0.092 |
 | hybrid `n^(1/3)`, Miller-Madow | 0.070 | 0.038 | 0.019 | 0.011 | -0.052 |
-| hybrid `2 n^(1/3)`, Miller-Madow | 0.094 | 0.031 | 0.010 | 0.005 | -0.004 |
+| hybrid `2 n^(1/3)`, Miller-Madow | 0.095 | 0.031 | 0.011 | **0.004** | -0.004 |
 | sklearn KSG | 0.086 | 0.036 | 0.030 | 0.022 | -0.036 |
 | sklearn KSG on ranks | **0.042** | **0.023** | **0.010** | 0.006 | **+0.001** |
-| Darbellay-Vajda | 0.084 | 0.029 | 0.010 | **0.005** | -0.042 |
+| Darbellay-Vajda | 0.084 | 0.029 | 0.010 | 0.005 | -0.042 |
 
 - For absolute values, the best histogram setting is `n_bins="cbrt"` up to a few
   thousand rows and `"2cbrt"` beyond that. `"2cbrt"` under-corrects at small n: +0.12 on
   independent pairs at n=200, because Miller-Madow breaks down in sparse tables.
 - sklearn's KSG improves a lot when it is given ranks (`scipy.stats.rankdata` per
   column), because ranks remove its sensitivity to heavy tails.
-- On k-ary symmetric channels, all binning rules keep the labels and only the correction
-  matters. At n >= 1000 every correction is within 0.04 RMSE for k <= 8.
-  - With 32 symbols at n=100 (1024 cells), every method fails: the permutation
-    corrections are -1.23 nats off and Miller-Madow +0.83.
-  - Grassberger and Chao-Shen are the least bad there (RMSE 0.63-0.71), but they rank
-    worse on continuous data.
-  - On the `compare_sklearn` 8-symbol channel at n=100, the new default has RMSE 0.161,
-    versus 0.116 for the old default and 0.277 for sklearn.
 
 ## Accurate mode for absolute values
 
-The ranking default's coarse bins underestimate strong smooth dependence (bias -0.126
+The default underestimates strong smooth dependence (bias -0.092
 at rho=0.9). `n_bins="accurate"` uses `ceil(n^(1/3))` bins below 1000 rows and
 `ceil(2 n^(1/3))` from there on: finer bins once there is enough data for the bias
 correction to stay reliable. It is still rank-based, so it is still invariant to
 monotone transforms.
 
 RMSE against exact MI over all marginals and targets of the absolute-error suite
-(`python -m research.run_absolute --preset full --suite accurate`, 12 seeds):
+(`python -m research.run_absolute --preset full --suite accurate`, 12 seeds, exact mean as correction):
 
 | Estimator | n=200 | 1,000 | 5,000 | 20,000 | Bias at rho=0.9 |
 |---|---|---|---|---|---|
-| default (`half_cbrt`, auto) | 0.151 | 0.086 | 0.044 | 0.026 | -0.126 |
-| `n_bins="cbrt"`, auto | 0.070 | 0.038 | 0.019 | 0.011 | -0.052 |
-| `n_bins="2cbrt"`, auto | 0.098 | 0.042 | 0.0086 | 0.0045 | -0.050 |
-| **`n_bins="accurate"`, auto** | 0.070 | 0.042 | **0.0086** | **0.0045** | -0.042 |
+| default | 0.122 | 0.065 | 0.032 | 0.019 | -0.092 |
+| `n_bins="cbrt"` | 0.070 | 0.038 | 0.019 | 0.011 | -0.052 |
+| `n_bins="2cbrt"` | 0.098 | 0.032 | 0.010 | **0.004** | -0.048 |
+| **`n_bins="accurate"`** | 0.070 | 0.032 | **0.010** | **0.004** | -0.039 |
 | sklearn KSG | 0.086 | 0.036 | 0.030 | 0.022 | -0.036 |
-| sklearn KSG on ranks | **0.042** | **0.023** | 0.0098 | 0.0059 | **+0.001** |
+| sklearn KSG on ranks | **0.042** | **0.023** | **0.010** | 0.006 | **+0.001** |
 
-- **Speed.** At n=1e5, p=50 (single process) the accurate mode takes 0.21 s, the same
-  as the default. KSG on ranks takes 2.7 s at n=2e4.
+- **How much the two constants matter.** On the held-back data `"cbrt"` and `"accurate"` had the same RMSE
+  (0.0092 on smooth shapes); from 5,000 rows on this suite prefers the finer bins.
 - **Where KSG is better.** Below a few thousand rows, and at very strong dependence,
-  KSG on rank-transformed columns stays the most accurate. It is documented as a
-  recipe in `docs/mutual_information.md` and not added as an option, because it is
-  10-50x slower and needs scikit-learn's neighbours code in the hot path.
+  KSG on rank-transformed columns stays the most accurate. `ksg_mutual_information` has that
+  estimator, 3 to 9 times faster than scikit-learn; the recipe is in `docs/mutual_information.md`.
 - **Rankings.** For rankings, the bin-count sweep above shows that `c >= 1` in
-  `k = c n^(1/3)` is noisier (Spearman 0.829 at c=1 vs 0.849 at c=0.5). The accurate
+  `k = c n^(1/3)` is noisier (Spearman 0.834 at c=1 vs 0.849 at c=0.5). The accurate
   mode is therefore not the default.
 
 ## 6. Speed
 
-Single process, idle machine, p=50, best of 3:
+Single process, idle machine, p=50, best of 3 (`python -m research.run_speed --preset full`):
 
 | | n=2e4 binary | n=2e4 continuous | n=1e5 binary | n=1e5 continuous |
 |---|---|---|---|---|
-| fd/shuffle (current) | 0.100 s | 0.117 s | 0.467 s | 0.535 s |
-| **proposed** | **0.039 s** | **0.057 s** | **0.205 s** | **0.246 s** |
-| hybrid `n^(1/3)` / 10 shuffles | 0.128 s | 0.137 s | 0.794 s | 0.825 s |
-| sklearn KSG | 2.15 s | 3.65 s | | |
+| fd/shuffle (0.1) | 0.071 s | 0.077 s | 0.335 s | 0.387 s |
+| **default** | **0.029 s** | **0.032 s** | **0.104 s** | **0.109 s** |
+| one bin count (`refine_factors=()`) | 0.031 s | 0.031 s | 0.156 s | 0.158 s |
+| sklearn KSG | 1.26 s | 2.75 s | | |
 
-- `discretize` for the rank rules is one sort, the same work FD already does inside
-  `np.unique`: n=1e6 takes 34 ms with hybrid and 46 ms with FD.
-- Knuth and Shimazaki cost 2-3x FD. Qn costs about 20 ms per column because of its
-  subsample.
-- With the proposed default the rankers are about 1.8x faster (fewer cells per table):
-  - CMIM: 0.17 s vs 0.31 s per run.
-  - mRMR: 0.09 s vs 0.17 s per run.
-- On `compare_sklearn`'s selection datasets, the rankers are 1.5-2.2x faster.
-
-## Speed: factorisation, imports and pairwise MI
-
-Three changes, none of which alters results without missing values (tests compare
-against the per-pair reference and the serial path):
-
-- **O(n) factorisation.** `_mi_discrete` factorised both label arrays with
-  `np.unique`, which is an argsort. Bin labels and class codes are small-range
-  integers, so a `bincount`-based factorisation gives the same result about 3x faster.
-  Scores at n=1e5, p=50 take 0.175 s instead of 0.205-0.246 s (single process).
-- **Shared pairwise codes.** Each pair task used to carry four float columns: for p=30
-  and n=1e5, 435 tasks of 3.2 MB each. The discretised columns are now one int32
-  column-major code matrix. Workers get it once, through a pool initializer or
-  joblib's memory map, and score chunks of pairs.
-- **Lazy imports.** `import pymutualinfo` pulled in scikit-learn through the label encoder,
-  `check_random_state` and the selector module, and every worker process paid for it
-  again. It now takes 0.19 s instead of 0.40 s.
-
-Timings with an idle machine (`research/results/speed_scaling_*full.csv`, best of 2):
-
-| Case | n_jobs | Before (multiprocessing / joblib) | After (multiprocessing / joblib) |
-|---|---|---|---|
-| mRMR, n=1e5, p=30 | 1 | 1.02 s / 1.03 s | **0.50 s / 0.50 s** |
-| mRMR, n=1e5, p=30 | 4 | 0.68 s / 0.82 s | **0.26 s / 0.31 s** |
-| mRMR, n=1e5, p=30 | 8 | 0.66 s / 0.78 s | **0.22 s / 0.26 s** |
-| pairwise MI, n=1e5, p=30 | 8 | 0.64 s / 0.73 s | **0.20 s / 0.26 s** |
-| scores, n=1e6, p=40 | 1 | 2.13 s / 2.10 s | 1.88 s / 1.76 s |
-| scores, n=1e6, p=40 | 4 | 0.83 s / 0.85 s | 0.70 s / 0.72 s |
-| scores, n=1e6, p=40 | 8 | 0.90 s / 0.95 s | 0.73 s / 0.75 s |
-
-- Univariate scoring scales to about 2.6x at 4 processes and no further. Each column
-  is only about 45 ms of work at n=1e6, so process start-up and data transfer
-  dominate.
-- A variant that copied the matrix into shared memory did not help (0.79 s with 4
-  processes) and was dropped.
-- **Missing values.** With missing values, permutation corrections in pairwise MI now
-  see the rows in their original order, instead of observed rows first. That changes
-  a single-shuffle estimate by up to 0.02 nats; `auto` on well-filled tables
-  (Miller-Madow) is unaffected.
-- **Measurement.** `research/run_speed.py --scaling` should be run as a script path
-  (`python research/run_speed.py --preset full --scaling`). Under `python -m`, every
-  forkserver worker re-imports the `research` package, which slowed the
-  multiprocessing rows by up to 6x in our runs.
+- One bin count is not faster, because the default sorts each column once for all resolutions and
+  the other path has not been optimised the same way.
+- **Threads** (`python research/run_speed.py --preset full --scaling`): scores for 40 columns with 1e6
+  rows take 1.03 s with 1 thread, 0.60 s with 2, 0.41 s with 4 and 0.38 s with 8. mRMR on 30 columns
+  with 1e5 rows takes 0.126, 0.089, 0.078 and 0.081 s. With 1e4 rows threads do not help the
+  rankers.
+- `import pymutualinfo` takes 0.15 s; scikit-learn and SciPy are loaded only when needed.
+- Timings of the rankers and of the nearest-neighbour estimator are in
+  [benchmarks/RESULTS.md](../benchmarks/RESULTS.md).
 
 ## Candidates that did not make it
 
@@ -584,9 +595,8 @@ Timings with an idle machine (`research/results/speed_scaling_*full.csv`, best o
 | Sturges, Rice, Doane | 0.62-0.66 | Equal width. Doane underestimates skewed features badly. |
 | FD capped at `2 n^(1/3)` | 0.66 | Removes the blow-up but keeps equal width and a shape-dependent k. |
 | Plain quantile | 0.81 | Same as hybrid on ranking. On point masses it merges the mass with neighbouring values, which loses MI. Hybrid avoids that, at no extra cost. |
-| Darbellay-Vajda | 0.85 | As good for ranking, and good in absolute terms. But it needs a continuous target, is 4x slower, and is pairwise only (no rankers). Worth adding later as an absolute-MI option for continuous-continuous pairs. |
+| Darbellay-Vajda | 0.85 | As good for ranking, and good in absolute terms. But it needs a continuous target, is several times slower, and is pairwise only (no rankers). Worth adding later as an absolute-MI option for continuous-continuous pairs. |
 | Grassberger, Chao-Shen | 0.81 | No better than Miller-Madow on continuous data. Better only on very undersampled discrete tables. |
-| `expected` (exact permutation mean) | n/a | Exact, but sklearn's EMI is O(k^2 n), 0.4 s per pair at n=1e5 with 40x40 bins. Kept as an option for small tables. |
 | NSB, Bayesian blocks | not run | No cheap vectorised implementation. Bayesian blocks is O(n^2) per column. |
 
 ## Interactions
@@ -600,22 +610,22 @@ interaction-aware relevance `max(I(X_i; Y), max_j S[i, j])` is a cheap screen.
 Recall@k (`python -m research.run_interactions --preset full`, p=30, 10 seeds; k = number
 of signals):
 
-| Dataset | n | MI ranking | Interaction-aware | Screen time |
-|---|---|---|---|---|
-| discrete-xor (from `benchmarks/compare_sklearn.py`) | 2,000 | 0.33 | **1.00** | 0.03 s |
-| discrete-xor | 20,000 | 0.33 | **1.00** | 0.17 s |
-| continuous XOR + 2 main effects | 2,000 | 0.48 | 0.68 | 0.03 s |
-| continuous XOR + 2 main effects | 20,000 | 0.53 | **1.00** | 0.19 s |
-| product interaction, regression | 2,000 | 1.00 | 1.00 | 0.04 s |
-| product interaction, regression | 20,000 | 1.00 | 1.00 | 0.21 s |
+| Dataset | n | MI ranking | Interaction-aware |
+|---|---|---|---|
+| discrete-xor (from `benchmarks/compare_sklearn.py`) | 2,000 | 0.33 | **1.00** |
+| discrete-xor | 20,000 | 0.33 | **1.00** |
+| continuous XOR + 2 main effects | 2,000 | 0.48 | 0.73 |
+| continuous XOR + 2 main effects | 20,000 | 0.53 | **1.00** |
+| product interaction, regression | 2,000 | 1.00 | 1.00 |
+| product interaction, regression | 20,000 | 1.00 | 1.00 |
 
 - **Cost.** `p (p - 1) / 2` joint MI evaluations (single process):
 
   | p | n=2,000 | n=20,000 |
   |---|---|---|
-  | 10 | 0.004 s | 0.03 s |
-  | 30 | 0.03 s | 0.33 s |
-  | 100 | 0.29 s | 1.9 s |
+  | 10 | 0.005 s | 0.02 s |
+  | 30 | 0.03 s | 0.23 s |
+  | 100 | 0.24 s | 1.0 s |
 
   `candidates=` restricts the screen to pairs within a subset of columns.
 - **Opt-in.** At small n, a noise pair can show a positive synergy by chance and
@@ -704,49 +714,29 @@ All 3,200 searches together: 5.0%. Plain XOR with 54%, 55% and 56% accuracy (4,0
 considered. The first is not needed for the shapes above. The second does not answer the question: a
 ring is additive in the squares of its columns, so it would be labelled as two main effects.
 
-## Recommendation
+## The default, setting by setting
 
-Change the defaults (done in the last commit on this branch):
-
-| Setting | Before | After |
+| Setting | Version 0.1 | Now |
 |---|---|---|
 | `binning` | `"fd"` | `"hybrid"` |
 | `n_bins` | none | `"half_cbrt"` (`ceil(n^(1/3) / 2)`: 5 bins at n=1e3, 11 at 1e4, 24 at 1e5, 50 at 1e6) |
-| `bias_correction` | `"shuffle"` (one fixed-seed permutation) | `"auto"` in 0.2.0; now `"expected"`, the exact mean over all permutations |
-| Integer columns | never binned | categories if they have at most 32 distinct values, otherwise rank-binned |
+| `refine_factors`, `refine_alpha` | none | 2, 4 or 8 times as many bins where a test at rate 0.001 finds something |
+| `bias_correction` | `"shuffle"` (one fixed-seed permutation) | `"expected"`, the exact mean over all permutations |
+| Integer columns | never binned | rank-binned, or categories where the same test says so |
 | Encoded string columns | binned like integers | always categories (`discrete_features="auto"`) |
 
-Why:
-- Ranking quality rises sharply and consistently: every scenario, every target type,
-  every n and every ranker.
-- Scoring is about 2x faster.
-- The FD raw-value fallback, which zeroes out heavy-tailed, zero-inflated and
-  high-cardinality integer features, is gone.
-
-### Do rankings change for typical data?
-
-Yes, wherever features differ in shape.
-- On the all-Gaussian control, the old and new orders mostly agree, but the new one is
-  closer to the truth (Spearman 0.78 → 0.89).
-- With skewed, heavy-tailed, zero-inflated or integer-count features, rankings change
-  substantially. Those features used to be pushed to the bottom, often with a score of
-  exactly 0.
-- Stored scores are not comparable across versions. The new scores are lower for strong
-  smooth dependence, because the coarser bins lose more of a large MI. Absolute values
-  were already lossy, and the ordering is what improved.
-
-### Escape hatches
+Stored scores are not comparable across versions.
 
 | To get | Use |
 |---|---|
 | The scores of version 0.1 (exactly, for columns without missing values) | `binning="fd", bias_correction="shuffle"` |
 | More accurate absolute MI | `n_bins="accurate"` (see [Accurate mode](#accurate-mode-for-absolute-values)) |
 | Nominal integer columns (IDs, codes) kept as categories | `discrete_features=[...]` |
-| Slightly better CMIM at about 4x the cost | `bias_correction="shuffle_mean"` |
 
 ### Not covered
 
-- Pure interactions (XOR), where univariate MI is 0 by construction (see
+- Effects narrower than about `1 / (4 n^(1/3))` of the rows, eight times the first bins.
+- Pure interactions, where univariate MI is 0 by construction (see
   [Interactions](#interactions) for two ways to find them).
 - Data with more than about 30 informative features.
 - Rankers on targets with many classes; these are tested for correctness only.
@@ -762,15 +752,17 @@ python -m research.run_selection --preset full             # ~1 min
 python -m research.run_kbias --preset full
 python -m research.run_constants --data tuning --preset full
 python -m research.run_constants --data validation --confirm --preset full
-python -m research.run_real --tag default --references
+python -m research.run_headline                            # comparison with scikit-learn, fresh data
+python -m research.run_real --tag final --data final --references
+python -m research.run_table_alpha
 python -m research.run_pair_search --preset full --part levels
 python -m research.run_unseen_shapes                      # one-time test, see its docstring
 python -m research.run_speed --preset full                 # single process; keep the machine idle
 python -m research.report                                  # tables_full.md and fig_*.png
 ```
 
-Every runner also has a `--preset ci` that finishes in under a minute. All data is
-seeded. The runners pin estimator options explicitly, so the results do not depend on
-the package defaults.
+Most runners also have a `--preset ci` that finishes in about a minute. All data is
+seeded, except that OpenML serves the real datasets.
 
-Environment: Ryzen 7 9800X3D, Python 3.15, NumPy 2.5.5, scikit-learn 1.9.1.
+Environment of the timings: Ryzen 7 9800X3D, Python 3.15, NumPy 2.6.0, scikit-learn 1.10.0. The quality
+benchmarks ran on another machine with Python 3.14 and the same library versions.

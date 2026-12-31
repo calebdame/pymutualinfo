@@ -30,9 +30,9 @@ CONFIGS = {
     "fd/shuffle (0.1)": dict(binning="fd", bias_correction="shuffle"),
     "hybrid[cbrt]/shuffle": dict(binning="hybrid", n_bins="cbrt", bias_correction="shuffle"),
     "hybrid[cbrt]/miller_madow": dict(binning="hybrid", n_bins="cbrt", bias_correction="miller_madow"),
-    "hybrid[cbrt]/shuffle_mean": dict(binning="hybrid", n_bins="cbrt", bias_correction="shuffle_mean"),
-    "hybrid[half_cbrt]/miller_madow": dict(binning="hybrid", n_bins="half_cbrt", bias_correction="miller_madow"),
-    "hybrid[half_cbrt]/auto": dict(binning="hybrid", n_bins="half_cbrt", bias_correction="auto"),
+    "hybrid[cbrt]/expected": dict(binning="hybrid", n_bins="cbrt"),
+    "default, one bin count": dict(refine_factors=()),
+    "default": {},
 }
 
 
@@ -46,7 +46,7 @@ def best_of(fn, repeats):
 
 
 def scaling(preset: str) -> pd.DataFrame:
-    """Import cost, process start-up and n_jobs scaling (both backends)."""
+    """Import cost, thread start-up and n_jobs scaling."""
     import subprocess
     import sys
 
@@ -57,7 +57,7 @@ def scaling(preset: str) -> pd.DataFrame:
     code = "import time; t = time.perf_counter(); import pymutualinfo; print(time.perf_counter() - t)"
     imports = [float(subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stdout)
                for _ in range(5)]
-    rows.append(dict(case="import pymutualinfo", n_jobs=1, backend="", seconds=min(imports)))
+    rows.append(dict(case="import pymutualinfo", n_jobs=1, seconds=min(imports)))
     rng = np.random.default_rng(0)
     tiny = rng.standard_normal((1000, 16))
     tiny_y = (tiny[:, 0] > 0).astype(int)
@@ -66,22 +66,21 @@ def scaling(preset: str) -> pd.DataFrame:
     y = (X[:, 0] + X[:, 1] > 0).astype(int)
     Xp = X[: big_n // 10, :30]
     yp = y[: big_n // 10]
-    for backend in ("multiprocessing", "joblib"):
-        for jobs in (1, 2, 4, 8):
-            if jobs > 1:
-                rows.append(dict(case="scores, n=1e3, p=16 (start-up)", n_jobs=jobs, backend=backend,
-                                 seconds=best_of(lambda: select_features_by_mutual_information(
-                                     tiny, tiny_y, n_jobs=jobs, backend=backend), 2)))
-            rows.append(dict(case=f"scores, n={big_n:.0e}, p=40", n_jobs=jobs, backend=backend,
+    for jobs in (1, 2, 4, 8):
+        if jobs > 1:
+            rows.append(dict(case="scores, n=1e3, p=16 (start-up)", n_jobs=jobs,
                              seconds=best_of(lambda: select_features_by_mutual_information(
-                                 X, y, n_jobs=jobs, backend=backend), 2)))
-            rows.append(dict(case=f"mRMR, n={big_n // 10:.0e}, p=30", n_jobs=jobs, backend=backend,
-                             seconds=best_of(lambda: select_features_by_mrmr(
-                                 Xp, yp, n_jobs=jobs, backend=backend), 2)))
-            rows.append(dict(case=f"pairwise MI, n={big_n // 10:.0e}, p=30", n_jobs=jobs, backend=backend,
-                             seconds=best_of(lambda: pairwise_mutual_information(
-                                 Xp, n_jobs=jobs, backend=backend), 2)))
-            print(rows[-1])
+                                 tiny, tiny_y, n_jobs=jobs), 2)))
+        rows.append(dict(case=f"scores, n={big_n:.0e}, p=40", n_jobs=jobs,
+                         seconds=best_of(lambda: select_features_by_mutual_information(
+                             X, y, n_jobs=jobs), 2)))
+        rows.append(dict(case=f"mRMR, n={big_n // 10:.0e}, p=30", n_jobs=jobs,
+                         seconds=best_of(lambda: select_features_by_mrmr(
+                             Xp, yp, n_jobs=jobs), 2)))
+        rows.append(dict(case=f"pairwise MI, n={big_n // 10:.0e}, p=30", n_jobs=jobs,
+                         seconds=best_of(lambda: pairwise_mutual_information(
+                             Xp, n_jobs=jobs), 2)))
+        print(rows[-1])
     return pd.DataFrame(rows)
 
 
