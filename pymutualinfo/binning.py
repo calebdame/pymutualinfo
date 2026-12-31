@@ -96,7 +96,7 @@ def resolve_n_bins(
 
 
 def equal_frequency_codes(
-    values: np.ndarray, n_bins: int, *, separate_point_masses: bool = False
+    values: np.ndarray, n_bins: int, *, separate_point_masses: bool = False, refine: int = 1
 ) -> np.ndarray:
     """Equal-frequency labels; tied values always share a label.
 
@@ -106,17 +106,20 @@ def equal_frequency_codes(
     ``n / n_bins`` times get a label of their own and the remaining rows are
     split into equal-frequency bins of the same target size. A bin never spans
     such a value: its rows below and above the value get separate labels, which
-    adds at most one bin per point mass.
+    adds at most one bin per point mass. With *refine* > 1 every bin is split
+    further where *refine* times as many bins would have a boundary.
     """
     uniq, inv, counts = np.unique(values, return_inverse=True, return_counts=True)
     inv = inv.reshape(-1)
     if len(uniq) <= n_bins:
         return inv.astype(np.int64)
-    return run_labels(counts, n_bins, separate_point_masses=separate_point_masses)[inv]
+    return run_labels(
+        counts, n_bins, separate_point_masses=separate_point_masses, refine=refine
+    )[inv]
 
 
 def run_labels(
-    counts: np.ndarray, n_bins: int, *, separate_point_masses: bool = False
+    counts: np.ndarray, n_bins: int, *, separate_point_masses: bool = False, refine: int = 1
 ) -> np.ndarray:
     """Equal-frequency label of each distinct value, from the counts in value order.
 
@@ -124,6 +127,14 @@ def run_labels(
     there are more distinct values than *n_bins*. The labels never decrease along the
     values. See :func:`equal_frequency_codes` for the rule.
     """
+    if len(counts) <= n_bins:
+        return np.arange(len(counts), dtype=np.int64)
+    if refine > 1:
+        # Boundaries of both rules, so each finer bin lies inside one first bin.
+        options = dict(separate_point_masses=separate_point_masses)
+        first = run_labels(counts, n_bins, **options)
+        finer = run_labels(counts, n_bins * refine, **options)
+        return np.cumsum(np.diff(first, prepend=0) + np.diff(finer, prepend=0) != 0)
     n = int(counts.sum())
     labels = np.empty(len(counts), dtype=np.int64)
     if separate_point_masses:
@@ -152,12 +163,73 @@ def run_labels(
     return labels
 
 
+class _SortedColumn:
+    """A float column sorted once: its runs of equal values, smallest first; NaN last."""
+
+    def __init__(self, column: np.ndarray) -> None:
+        self.order = np.argsort(column)  # NaN sorts last
+        ordered = column[self.order]
+        self.n_all = ordered.size
+        has_nan = bool(self.n_all) and np.isnan(ordered[-1])
+        #: Number of non-missing rows.
+        self.n = int(np.searchsorted(ordered, np.nan)) if has_nan else self.n_all
+        ordered = ordered[: self.n]
+        starts = np.flatnonzero(ordered[1:] != ordered[:-1]) + 1  # first row of runs 1, 2, ...
+        starts = np.concatenate([[0], starts]) if self.n else starts
+        self.values = ordered[starts]
+        #: Rows of each distinct value.
+        self.counts = np.diff(np.append(starts, self.n))
+
+    def write(self, run_codes: np.ndarray | None) -> tuple[np.ndarray, int]:
+        """Codes of the rows from ascending codes of the runs (``None``: one per run).
+
+        Missing rows get the last code. Returns the codes, as small integers, and
+        their number.
+        """
+        from ._kernel import code_dtype
+
+        n_codes = len(self.counts) if run_codes is None else int(run_codes[-1]) + 1
+        has_missing = self.n < self.n_all
+        dtype = code_dtype(n_codes + has_missing)
+        out = np.empty(self.n_all, dtype=dtype)
+        if run_codes is None:
+            run_codes = np.arange(n_codes)
+        codes = run_codes.astype(dtype)
+        if len(self.counts) < self.n:  # else every run is one row
+            codes = np.repeat(codes, self.counts)
+        out[self.order[: self.n]] = codes
+        if has_missing:
+            out[self.order[self.n :]] = n_codes
+        return out, n_codes + has_missing
+
+
+def _bin_starts(counts: np.ndarray, n_bins: int, separate_point_masses: bool) -> np.ndarray:
+    """First run of every bin that :func:`run_labels` makes from more runs than bins."""
+    n = len(counts)
+    if counts.max() > 1:
+        labels = run_labels(counts, n_bins, separate_point_masses=separate_point_masses)
+        return np.flatnonzero(np.diff(labels, prepend=-1))
+    # All values distinct: run i has label floor((i + 0.5) * n_bins / n), so only the
+    # bin edges are needed. The two corrections absorb rounding in the division.
+    label = np.arange(1, n_bins)
+    start = np.ceil(label * (n / n_bins) - 0.5).astype(np.int64)
+    start -= ((start - 0.5) * n_bins / n).astype(np.int64) >= label
+    start += ((start + 0.5) * n_bins / n).astype(np.int64) < label
+    return np.unique(np.append(start, 0))
+
+
+def _number(labels: np.ndarray) -> np.ndarray:
+    """Number labels that never decrease 0, 1, 2, ..."""
+    return np.cumsum(np.diff(labels, prepend=labels[0]) != 0)
+
+
 def rank_bin_codes(
     column: np.ndarray,
     n_bins: int | str | None,
     *,
     separate_point_masses: bool,
     max_categories: int | None,
+    refine: int = 1,
 ) -> tuple[np.ndarray, int, int]:
     """Equal-frequency codes of a float column with one sort; NaN is the last code.
 
@@ -167,52 +239,73 @@ def rank_bin_codes(
     ``"hybrid"`` after its labels are numbered in ascending order: integer-valued
     columns with at most *max_categories* distinct values keep one code per value,
     the others get the labels of :func:`run_labels`.
-
-    One ``argsort`` gives the runs of equal values. The label of each run is written
-    back through the sort order, as a small integer.
     """
-    from ._kernel import code_dtype
-
-    order = np.argsort(column)  # NaN sorts last
-    ordered = column[order]
-    n_all = ordered.size
-    n = int(np.searchsorted(ordered, np.nan)) if n_all and np.isnan(ordered[-1]) else n_all
-    if n == 0:
-        return np.zeros(n_all, dtype=np.uint8), 1, 0
-    ordered = ordered[:n]
-    starts = np.flatnonzero(ordered[1:] != ordered[:-1]) + 1  # first row of runs 1, 2, ...
-    n_unique = starts.size + 1
-    k = resolve_n_bins(n, n_bins)
-
-    def distinct() -> np.ndarray:
-        return ordered[np.concatenate([[0], starts])]
-
+    data = _SortedColumn(column)
+    if data.n == 0:
+        return np.zeros(data.n_all, dtype=np.uint8), 1, 0
+    n_unique = len(data.counts)
+    k = resolve_n_bins(data.n, n_bins)
     as_categories = (
         max_categories is not None
         and n_unique <= max_categories
-        and np.array_equal(distinct(), np.round(distinct()))
+        and np.array_equal(data.values, np.round(data.values))
     )
-    if as_categories or n_unique <= k:
-        run_codes = None  # one code per distinct value
-        n_codes = n_unique
-    else:
-        counts = np.diff(np.concatenate([[0], starts, [n]]))
-        labels = run_labels(counts, k, separate_point_masses=separate_point_masses)
-        # Labels never decrease; number the ones in use 0, 1, 2, ...
-        run_codes = np.cumsum(np.diff(labels, prepend=labels[0]) != 0)
-        n_codes = int(run_codes[-1]) + 1
+    run_codes = None
+    if not as_categories and n_unique > k:
+        labels = run_labels(
+            data.counts, k, separate_point_masses=separate_point_masses, refine=refine
+        )
+        run_codes = _number(labels)
+    return (*data.write(run_codes), n_unique)
 
-    has_missing = n < n_all
-    dtype = code_dtype(n_codes + has_missing)
-    out = np.empty(n_all, dtype=dtype)
-    if n_unique == n:  # all values distinct: one row per run
-        out[order[:n]] = np.arange(n, dtype=dtype) if run_codes is None else run_codes
-    else:
-        codes = np.arange(n_unique, dtype=dtype) if run_codes is None else run_codes.astype(dtype)
-        out[order[:n]] = np.repeat(codes, np.diff(np.concatenate([[0], starts, [n]])))
-    if has_missing:
-        out[order[n:]] = n_codes
-    return out, n_codes + has_missing, n_unique
+
+class NestedBins:
+    """Rank bins of a column at several resolutions, from one sort.
+
+    Attributes
+    ----------
+    refinements : list of int
+        1 for the first bins, then every factor that leaves fewer bins than values.
+    codes : ndarray
+        Row codes of the *atoms*, the intervals between the boundaries of all
+        resolutions; missing rows have the last code.
+    bins : list of ndarray
+        For each refinement, the bin of every atom, numbered in ascending order.
+    """
+
+    def __init__(
+        self, column: np.ndarray, n_bins, factors: tuple[int, ...], separate_point_masses: bool
+    ) -> None:
+        data = _SortedColumn(column)
+        k = resolve_n_bins(max(data.n, 1), n_bins)
+        n_unique = len(data.counts)
+        self.refinements = [1] + [f for f in factors if k * f < n_unique]
+        if n_unique == 0:
+            starts = [np.zeros(0, dtype=np.int64)]
+        elif n_unique <= k:
+            starts = [np.arange(n_unique)]
+        else:
+            starts = [_bin_starts(data.counts, k * f, separate_point_masses) for f in self.refinements]
+            starts = [starts[0]] + [np.union1d(starts[0], finer) for finer in starts[1:]]
+        first = np.unique(np.concatenate(starts))
+        if n_unique:
+            runs = np.zeros(n_unique, dtype=np.int64)
+            runs[first[1:]] = 1
+            self.codes, self.n_atoms = data.write(np.cumsum(runs))
+        else:
+            self.codes, self.n_atoms = np.zeros(data.n_all, dtype=np.uint8), 1
+        missing = self.n_atoms - len(first)  # 0 or 1
+        self.bins = [
+            np.append(np.searchsorted(s, first, side="right") - 1, np.full(missing, len(s)))
+            for s in starts
+        ]
+
+    def row_codes(self, i: int) -> tuple[np.ndarray, int]:
+        """Row codes of the bins at ``refinements[i]`` and their number."""
+        from ._kernel import code_dtype
+
+        levels = int(self.bins[i][-1]) + 1
+        return self.bins[i].astype(code_dtype(levels))[self.codes], levels
 
 
 # ---------------------------------------------------------------------------
@@ -334,6 +427,7 @@ def bin_codes(
     method: str,
     n_bins: int | str | None = None,
     max_bins: int | str | None = None,
+    refine: int = 1,
 ) -> np.ndarray:
     """Integer labels for a finite float column (no legacy raw-value fallback).
 
@@ -345,7 +439,7 @@ def bin_codes(
     if method in EQUAL_FREQUENCY_METHODS:
         k = resolve_n_bins(n, n_bins)
         return equal_frequency_codes(
-            values, k, separate_point_masses=(method == "hybrid")
+            values, k, separate_point_masses=(method == "hybrid"), refine=refine
         )
     n_unique = len(np.unique(values))
     values = safe_scale(values)

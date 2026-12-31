@@ -18,7 +18,7 @@ from ._inputs import warn_user
 from ._polars import as_pandas, is_polars_frame, output_frame
 from .ksg import ksg_mutual_information
 from .mutual_information import (
-    DEFAULT_CATEGORY_ALPHA,
+    DEFAULT_REFINE_ALPHA,
     TIE_TOLERANCE,
     _unclipped_scores,
     select_features_by_mrmr,
@@ -95,7 +95,8 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
         n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
-        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+        refine_alpha: float = DEFAULT_REFINE_ALPHA,
+        refine_factors=None,
     ) -> None:
         self.k_features = k_features
         self.target_type = target_type
@@ -109,7 +110,8 @@ class _BaseSelector(TransformerMixin, BaseEstimator):
         self.n_bins = n_bins
         self.bias_correction = bias_correction
         self.discrete_features = discrete_features
-        self.category_alpha = category_alpha
+        self.refine_alpha = refine_alpha
+        self.refine_factors = refine_factors
 
     def _select(self, X, y):
         raise NotImplementedError
@@ -264,7 +266,7 @@ class FastMISelector(_BaseSelector):
         ``"ksg"`` ranks by :func:`pymutualinfo.ksg_mutual_information`, the
         nearest-neighbour estimator with scikit-learn's numbers. It is slower, rejects
         missing values and does not use ``binning``, ``n_bins``, ``bias_correction``,
-        ``category_alpha``,
+        ``refine_alpha``,
         ``backend`` or ``verbose``.
     n_neighbors : int, default 3
         Number of neighbours for ``estimator="ksg"``.
@@ -287,7 +289,8 @@ class FastMISelector(_BaseSelector):
         n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
-        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+        refine_alpha: float = DEFAULT_REFINE_ALPHA,
+        refine_factors=None,
         estimator: str = "histogram",
         n_neighbors: int = 3,
     ) -> None:
@@ -304,7 +307,8 @@ class FastMISelector(_BaseSelector):
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
-            category_alpha=category_alpha,
+            refine_alpha=refine_alpha,
+            refine_factors=refine_factors,
         )
         self.estimator = estimator
         self.n_neighbors = n_neighbors
@@ -354,7 +358,8 @@ class FastMISelector(_BaseSelector):
                 n_bins=self.n_bins,
                 bias_correction=self.bias_correction,
                 discrete_features=self.discrete_features,
-                category_alpha=self.category_alpha,
+                refine_alpha=self.refine_alpha,
+                refine_factors=self.refine_factors,
             )
         # Stable, so tied columns keep their order as in the other rankers; scores
         # closer than the tolerance are tied.
@@ -379,7 +384,8 @@ class MRMRSelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
-            category_alpha=self.category_alpha,
+            refine_alpha=self.refine_alpha,
+            refine_factors=self.refine_factors,
             k_features=self.k_features,
         )
 
@@ -402,7 +408,8 @@ class CMIMSelector(_BaseSelector):
         n_bins: int | str | Callable[[int], int] | None = None,
         bias_correction: str | None = None,
         discrete_features=None,
-        category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+        refine_alpha: float = DEFAULT_REFINE_ALPHA,
+        refine_factors=None,
         min_relevance: float | None = None,
         min_redundancy: float | None = None,
     ) -> None:
@@ -419,7 +426,8 @@ class CMIMSelector(_BaseSelector):
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
-            category_alpha=category_alpha,
+            refine_alpha=refine_alpha,
+            refine_factors=refine_factors,
         )
         self.min_relevance = min_relevance
         self.min_redundancy = min_redundancy
@@ -439,7 +447,8 @@ class CMIMSelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
-            category_alpha=self.category_alpha,
+            refine_alpha=self.refine_alpha,
+            refine_factors=self.refine_factors,
             min_relevance=self.min_relevance,
             min_redundancy=self.min_redundancy,
             k_features=self.k_features,
@@ -464,6 +473,7 @@ class JMISelector(_BaseSelector):
             n_bins=self.n_bins,
             bias_correction=self.bias_correction,
             discrete_features=self.discrete_features,
-            category_alpha=self.category_alpha,
+            refine_alpha=self.refine_alpha,
+            refine_factors=self.refine_factors,
             k_features=self.k_features,
         )

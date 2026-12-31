@@ -173,13 +173,13 @@ class DefaultEstimator:
     name: str = "default"
 
     def __call__(self, X, y, target_type):
-        from pymutualinfo.mutual_information import DEFAULT_CATEGORY_ALPHA, _unclipped_scores
+        from pymutualinfo.mutual_information import DEFAULT_REFINE_ALPHA, _unclipped_scores
 
         return _unclipped_scores(
             X, y, target_type=target_type, n_jobs=None, verbose=None, sample=1.0,
             random_state=None, encoding=None, backend="joblib", binning=None, n_bins=None,
             bias_correction=None, discrete_features=None,
-            category_alpha=DEFAULT_CATEGORY_ALPHA,
+            refine_alpha=DEFAULT_REFINE_ALPHA,
         )
 
 

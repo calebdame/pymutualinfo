@@ -25,8 +25,9 @@
   polars DataFrame for polars input. polars is optional (`pymutualinfo[polars]`,
   version 1.0 or newer) and is never imported unless you pass a polars object;
   pyarrow is not needed.
-- `category_alpha` in every function and selector sets the error rate of the test that
-  turns an integer column into categories; 0 always bins.
+- `refine_alpha` (default 0.001) sets the error rate per column of the tests that give a
+  column finer bins or, for integers, its own values as categories; 0 turns both off.
+  `refine_factors` (default 2, 4, 8) sets the finer resolutions.
 - `n_bins` accepts a function of the number of rows, for example `lambda n: n // 200`.
 - The package ships its type hints (`py.typed`).
 
@@ -127,12 +128,18 @@
   passes over the data. `"auto"` and `"shuffle_mean"` are accepted as other names for it.
 - **Behaviour change:** one test decides whether an integer column is used as categories
   or in rank bins. Its values must say more about the target than the bins that contain
-  them, at error rate `category_alpha=0.01` and with a null distribution that is exact
-  on sparse tables, and must have the larger bias-corrected MI. This replaces the rule of
-  0.3.0 (the larger estimate won) and its threshold of 32 distinct values: a column with
-  few levels goes through the same test as soon as it has more levels than bins. Weak
-  nominal columns (codes, IDs) at small n score lower than before; list them in
-  `discrete_features` to keep them as categories.
+  them, with a null distribution that is exact on sparse tables, and must have the larger
+  bias-corrected MI. This replaces the rule of 0.3.0 (the larger estimate won) and its
+  threshold of 32 distinct values: a column with few levels goes through the same test as
+  soon as it has more levels than bins. Weak nominal columns (codes, IDs) at small n
+  score lower than before; list them in `discrete_features` to keep them as categories.
+- **Behaviour change:** a column gets 2, 4 or 8 times as many bins where the same test finds
+  something within the first bins. One bin count for all columns missed effects that are
+  narrower than a bin: a sine with 8 periods scored 0.003 instead of 0.23 nats at 2,000
+  rows (now 0.20), and thresholds near the end of the range got lost. Columns without
+  such effects, noise included, score as before. mRMR, CMIM and JMI use the finer bins for the
+  relevance of a column and the first bins for its redundancy and joint terms.
+  `refine_factors=()` restores one bin count; so does an explicit `n_bins`.
 - **Behaviour change:** `select_features_by_mutual_information` and `FastMISelector`
   keep the row order of columns with missing values, as the rankers do. Before, they
   moved the missing rows to the end, so a permutation correction gave the two a

@@ -22,7 +22,8 @@ from ._kernel import (
     joint_stats,
     xlogx_sum,
 )
-from ._null import ExpectedCounts, refinement_p_value
+from ._null import ExpectedCounts, refinement_p_value, table_refinement_p_value
+from .binning import NestedBins
 from ._polars import as_pandas
 from .encoding import encode_frame
 from .utils import discretize, discretize_codes, discretize_with_missing
@@ -38,8 +39,11 @@ _VALID_TARGET_TYPES = frozenset({"binary", "classification"}) | _CONTINUOUS_TARG
 DEFAULT_BINNING = "hybrid"
 DEFAULT_N_BINS: int | str | None = "half_cbrt"
 DEFAULT_BIAS_CORRECTION = "expected"
-#: Error rate of the test that decides whether an integer column is used as categories.
-DEFAULT_CATEGORY_ALPHA = 0.01
+#: Error rate of the tests that give a column more detail than its first bins: fewer than
+#: one noise column in 1000 gets a finer view, whose score is much noisier.
+DEFAULT_REFINE_ALPHA = 0.001
+#: Multiples of the default bin count that those tests try.
+DEFAULT_REFINE_FACTORS = (2, 4, 8)
 
 
 #: Names of earlier versions. Both approximated the exact expectation: ``"shuffle_mean"``
@@ -119,14 +123,14 @@ def _discrete_mask(
     return mask
 
 
-def _check_alpha(category_alpha: float) -> float:
+def _check_alpha(refine_alpha: float) -> float:
     if (
-        isinstance(category_alpha, (bool, str))
-        or not np.isscalar(category_alpha)
-        or not 0 <= category_alpha <= 1
+        isinstance(refine_alpha, (bool, str))
+        or not np.isscalar(refine_alpha)
+        or not 0 <= refine_alpha <= 1
     ):
-        raise ValueError(f"category_alpha must be a number from 0 to 1, got {category_alpha!r}")
-    return float(category_alpha)
+        raise ValueError(f"refine_alpha must be a number from 0 to 1, got {refine_alpha!r}")
+    return float(refine_alpha)
 
 
 def _is_integer_valued(column: np.ndarray) -> bool:
@@ -152,6 +156,79 @@ def _categories_win(
     )
 
 
+def _resolve_factors(refine_factors, bin_kwargs: dict, n_bins) -> tuple[int, ...]:
+    """Validate *refine_factors*; ``None`` refines only the default bin count."""
+    from .binning import EQUAL_FREQUENCY_METHODS
+
+    ranks = bin_kwargs["method"] in EQUAL_FREQUENCY_METHODS
+    if refine_factors is None:
+        return DEFAULT_REFINE_FACTORS if ranks and n_bins is None else ()
+    factors = np.atleast_1d(np.asarray(refine_factors))
+    if factors.size == 0:
+        return ()
+    if factors.ndim != 1 or factors.dtype.kind not in "iu" or factors.min() < 2:
+        raise ValueError("refine_factors must hold integers >= 2")
+    if not ranks:
+        raise ValueError("refine_factors needs binning='hybrid' or 'quantile'")
+    return tuple(sorted({int(f) for f in factors}))
+
+
+class _View(dict):
+    """Discretize options of one column, with the codes they give (computed only once)."""
+
+    coded: tuple[np.ndarray, int] | None = None
+    #: The view of the first bins, if this one is finer.
+    first: "_View | None" = None
+
+
+def _refined_view(
+    column: np.ndarray,
+    bin_kwargs: dict,
+    target: np.ndarray,
+    null: ExpectedCounts,
+    alpha: float,
+    factors: tuple[int, ...],
+) -> _View:
+    """The first bins of a column, or finer ones where these say more about the target.
+
+    One bin count misses effects that are narrower than its bins (periodic effects,
+    thresholds near the end of the range), and many bins for every column drown weak
+    effects in noise. Each finer resolution is nested in the first bins and must pass
+    the test of :func:`table_refinement_p_value`, with the error rate shared between the
+    resolutions tried. The largest bias-corrected MI among those that pass wins.
+    """
+    nested = NestedBins(column, bin_kwargs.get("n_bins"), factors, bin_kwargs["method"] == "hybrid")
+    n_target = null.n_levels
+    counts = np.bincount(
+        nested.codes.astype(np.int64) * n_target + target, minlength=nested.n_atoms * n_target
+    ).reshape(nested.n_atoms, n_target)
+
+    def table(bins: np.ndarray) -> np.ndarray:
+        return np.add.reduceat(counts, np.flatnonzero(np.diff(bins, prepend=-1)), axis=0)
+
+    def information(t: np.ndarray) -> float:
+        return xlogx_sum(t) - null.total(t.sum(axis=1))
+
+    first = nested.bins[0]
+    best, best_value = 0, information(table(first))
+    for i in range(1, len(nested.refinements)):
+        bins = nested.bins[i]
+        fine = table(bins)
+        value = information(fine)
+        if value <= best_value:
+            continue
+        parent = first[np.flatnonzero(np.diff(bins, prepend=-1))]
+        if table_refinement_p_value(fine, parent) <= alpha / (len(nested.refinements) - 1):
+            best, best_value = i, value
+    view = _View(bin_kwargs)
+    view.coded = nested.row_codes(0)
+    if best:
+        finer = _View(bin_kwargs, refine=nested.refinements[best])
+        finer.coded, finer.first = nested.row_codes(best), view
+        return finer
+    return view
+
+
 def _column_views(
     features_array: np.ndarray,
     features: pd.DataFrame | np.ndarray,
@@ -159,41 +236,53 @@ def _column_views(
     encoding: str | None,
     bin_kwargs: dict,
     target_codes: np.ndarray | None = None,
-    alpha: float = DEFAULT_CATEGORY_ALPHA,
+    alpha: float = DEFAULT_REFINE_ALPHA,
+    factors: tuple[int, ...] = (),
+    n_jobs: int = 1,
 ) -> list:
     """Per-column discretize options.
 
-    Columns selected by *discrete_features* are categories. With the default
-    ``discrete_features="auto"``, an integer column with more distinct values than bins
-    may be ordinal (counts, amounts) or nominal (codes, IDs): binning its ranks helps
-    the first and destroys the second. :func:`_categories_win` decides by the target.
-    Without a target (pairwise MI) the choice is made per pair. The legacy ``"fd"``
-    rule never bins integers, so there is nothing to choose.
+    Columns selected by *discrete_features* are categories. The others start with the
+    bins of *bin_kwargs*; :func:`_refined_view` may choose one of the finer resolutions
+    *factors*. With the default ``discrete_features="auto"``, an integer column with more
+    distinct values than bins may be ordinal (counts, amounts) or nominal (codes, IDs):
+    binning its ranks helps the first and destroys the second. :func:`_categories_win`
+    decides by the target. Without a target (pairwise MI) nothing is refined and the
+    choice for integer columns is made per pair. The legacy ``"fd"`` rule never bins
+    integers, so there is nothing to choose.
     """
     mask = _discrete_mask(features, discrete_features, encoding)
     explicit = not (
         discrete_features is None
         or (isinstance(discrete_features, str) and discrete_features == "auto")
     )
-    views: list = []
     choose = not explicit and alpha > 0 and bin_kwargs.get("method") not in {None, "fd", "none"}
-    for i in range(features_array.shape[1]):
+    if target_codes is not None:
+        target_codes = np.asarray(target_codes).astype(np.int64)
+        null = ExpectedCounts(np.bincount(target_codes), target_codes.size)
+
+    def view_of(i: int) -> dict:
         if mask[i]:
-            views.append(_CATEGORICAL)
-            continue
-        views.append(bin_kwargs)
+            return _CATEGORICAL
         col = features_array[:, i]
+        view: dict = bin_kwargs
+        if target_codes is not None and factors and alpha > 0:
+            view = _refined_view(col, bin_kwargs, target_codes, null, alpha, factors)
         if not choose or not _is_integer_valued(col):
-            continue
-        binned, n_binned, _ = discretize_codes(col, **bin_kwargs)
+            return view
+        binned, n_binned = getattr(view, "coded", None) or discretize_codes(col, **view)[:2]
         raw, n_raw, _ = discretize_codes(col, **_CATEGORICAL)
         if n_raw <= n_binned:
-            continue
+            return view
         if target_codes is None:
-            views[i] = {"binned": bin_kwargs, "alpha": alpha}
-        elif _categories_win(binned, raw, target_codes, alpha):
-            views[i] = _CATEGORICAL
-    return views
+            return {"binned": bin_kwargs, "alpha": alpha}
+        return _CATEGORICAL if _categories_win(binned, raw, target_codes, alpha) else view
+
+    columns = range(features_array.shape[1])
+    if n_jobs > 1:
+        with ThreadPoolExecutor(n_jobs) as executor:
+            return list(executor.map(view_of, columns))
+    return [view_of(i) for i in columns]
 
 
 def _binning_for(binning: dict | list | None, i: int) -> dict:
@@ -672,6 +761,9 @@ def _column_codes(column: np.ndarray, binning: dict | None) -> tuple[np.ndarray,
     Missing values are a category of their own, so a constant column with some of
     them does not count as constant.
     """
+    coded = getattr(binning, "coded", None)
+    if coded is not None and coded[1] > 1:
+        return coded
     codes, levels, n_distinct = discretize_codes(column, **(binning or {}))
     if n_distinct == 0 or (n_distinct == 1 and not np.isnan(column).any()):
         return None
@@ -741,7 +833,8 @@ def _code_table(
     """
 
     def encode(i: int) -> tuple[np.ndarray, int]:
-        return discretize_codes(features[:, i], **_binning_for(binning, i))[:2]
+        view = _binning_for(binning, i)
+        return getattr(view, "coded", None) or discretize_codes(features[:, i], **view)[:2]
 
     coded = list((executor.map if executor else map)(encode, range(features.shape[1])))
     return CodeTable(*zip(*coded)) if coded else CodeTable([], [])
@@ -780,13 +873,23 @@ class _Ranker:
             else None
         )
         try:
-            self.table = _code_table(features, binning, self.executor)
+            # Pairs of columns are counted in their first bins: with finer bins for both,
+            # the joint tables get too sparse to measure anything.
+            views = [_binning_for(binning, i) for i in range(self.n_features)]
+            finer = [i for i, view in enumerate(views) if getattr(view, "first", None) is not None]
+            first = [getattr(view, "first", None) or view for view in views]
+            self.table = _code_table(features, first, self.executor)
             self.n_target = int(target_codes.max()) + 1
             self.target = target_codes.astype(code_dtype(self.n_target))
             self.permutations = Permutations(self.n)
             # Kept for JMI, which scores every pair against the same target.
             self.target_null = ExpectedCounts(np.bincount(self.target), self.n)
             self.relevance = self.mi_with(np.arange(self.n_features), self.target, self.n_target)
+            if finer:
+                table = CodeTable(*zip(*[views[i].coded for i in finer]))
+                self.relevance[finer] = self.mi_with(
+                    np.arange(len(finer)), self.target, self.n_target, table=table
+                )
         except BaseException:
             self.close()
             raise
@@ -811,12 +914,17 @@ class _Ranker:
             self._progress.update(1)
 
     def mi_with(
-        self, columns: np.ndarray, other: np.ndarray, n_other: int, permute_columns: bool = False
+        self,
+        columns: np.ndarray,
+        other: np.ndarray,
+        n_other: int,
+        permute_columns: bool = False,
+        table: CodeTable | None = None,
     ) -> np.ndarray:
         """MI (nats) of each of *columns* with the codes *other*; see :func:`_batch_mi`."""
         return (
             _batch_mi(
-                self.table,
+                self.table if table is None else table,
                 columns,
                 other,
                 n_other,
@@ -961,7 +1069,8 @@ def select_features_by_mutual_information(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
+    refine_factors: Iterable[int] | None = None,
     backend: str = "multiprocessing",
 ) -> np.ndarray:
     """Compute MI scores between each feature and *target*.
@@ -1001,7 +1110,7 @@ def select_features_by_mutual_information(
         Columns whose values are categories and must never be binned (for
         example label-encoded IDs). ``None``/``"auto"`` selects the
         non-numeric columns encoded by *encoding*.
-    category_alpha : float, optional
+    refine_alpha : float, optional
         Error rate of the test that turns an integer column from rank bins into
         categories (with automatic *discrete_features*): 0 always bins, larger values
         find weaker nominal columns at the price of more noise in the ranking.
@@ -1027,7 +1136,8 @@ def select_features_by_mutual_information(
             n_bins=n_bins,
             bias_correction=bias_correction,
             discrete_features=discrete_features,
-            category_alpha=category_alpha,
+            refine_alpha=refine_alpha,
+            refine_factors=refine_factors,
             backend=backend,
         ),
         0.0,
@@ -1048,7 +1158,8 @@ def _unclipped_scores(
     n_bins,
     bias_correction,
     discrete_features,
-    category_alpha,
+    refine_alpha,
+    refine_factors=None,
     backend="multiprocessing",
 ) -> np.ndarray:
     """Scores before clipping at 0, which would tie most noise features."""
@@ -1069,7 +1180,9 @@ def _unclipped_scores(
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(category_alpha),
+        _check_alpha(refine_alpha),
+        _resolve_factors(refine_factors, bin_kwargs, n_bins),
+        n_jobs,
     )
     return _route_feature_selection(
         features_array,
@@ -1093,7 +1206,7 @@ def pairwise_mutual_information(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
     backend: str = "multiprocessing",
 ) -> np.ndarray:
     """Return a symmetric matrix of MI scores between feature columns.
@@ -1129,7 +1242,7 @@ def pairwise_mutual_information(
         Columns whose values are categories and must never be binned (for
         example label-encoded IDs). ``None``/``"auto"`` selects the
         non-numeric columns encoded by *encoding*.
-    category_alpha : float, optional
+    refine_alpha : float, optional
         Error rate of the test that turns an integer column from rank bins into
         categories (with automatic *discrete_features*): 0 always bins, larger values
         find weaker nominal columns at the price of more noise in the ranking.
@@ -1156,7 +1269,7 @@ def pairwise_mutual_information(
             verbose,
             binning=_column_views(
                 features_array, features, discrete_features, encoding, bin_kwargs,
-                alpha=_check_alpha(category_alpha),
+                alpha=_check_alpha(refine_alpha),
             ),
             correction=correction,
         ),
@@ -1225,14 +1338,15 @@ def select_features_by_mrmr(
     n_bins: int | str | Callable[[int], int] | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = DEFAULT_CATEGORY_ALPHA,
+    refine_alpha: float = DEFAULT_REFINE_ALPHA,
+    refine_factors: Iterable[int] | None = None,
     k_features: int | None = None,
     backend: str = "multiprocessing",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray:
     """Rank features using the mRMR criterion.
 
     ``binning``, ``n_bins``, ``bias_correction``, ``discrete_features`` and
-    ``category_alpha`` are as in :func:`select_features_by_mutual_information`.
+    ``refine_alpha`` are as in :func:`select_features_by_mutual_information`.
 
     Parameters
     ----------
@@ -1264,7 +1378,9 @@ def select_features_by_mrmr(
     target_codes = _encode_target(flat_target, target_type, bin_kwargs)
     views = _column_views(
         features_array, features, discrete_features, encoding, bin_kwargs, target_codes,
-        _check_alpha(category_alpha),
+        _check_alpha(refine_alpha),
+        _resolve_factors(refine_factors, bin_kwargs, n_bins),
+        n_jobs,
     )
     with _Ranker(
         features_array, target_codes, views, correction, n_jobs, verbose, k_features

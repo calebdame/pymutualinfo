@@ -41,6 +41,12 @@ G_FUNCS = {
     "tanh": lambda z: np.tanh(2.0 * z),
     "step": lambda z: (z > 0.5).astype(float),
     "cubic": lambda z: z**3 / np.sqrt(15.0),
+    # Shapes that coarse bins miss.
+    "sin4": lambda z: 1.4 * np.sin(4.0 * z),
+    "sin8": lambda z: 1.4 * np.sin(8.0 * z),
+    "sin16": lambda z: 1.4 * np.sin(16.0 * z),
+    "bump": lambda z: 4.0 * (np.abs(z - 0.4) < 0.08),
+    "rare": lambda z: 4.0 * (z > 1.8),
 }
 
 

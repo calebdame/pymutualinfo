@@ -38,7 +38,8 @@ select_features_by_mutual_information(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = 0.01,
+    refine_alpha: float = 0.001,
+    refine_factors: Iterable[int] | None = None,
 ) -> np.ndarray
 ```
 
@@ -61,7 +62,8 @@ Scores each feature column against a target vector and returns the MI values. St
 | `n_bins` | `int` or `str` | Bin count for the equal-frequency and uniform rules. |
 | `bias_correction` | `str` | Bias correction of the plug-in estimate; see [Estimator options](#estimator-options). |
 | `discrete_features` | `"auto"`, `bool`, indices or mask | Columns whose values are categories and are never binned; see [Estimator options](#estimator-options). |
-| `category_alpha` | `float` | Error rate of the test that turns an integer column into categories; see [Integer columns](#integer-columns). |
+| `refine_alpha` | `float` | Error rate per column of the tests that give a column more detail; see [Finer bins](#finer-bins-where-they-help) and [Integer columns](#integer-columns). |
+| `refine_factors` | integers | Multiples of the first bin count that these tests try. Default `(2, 4, 8)`; `()` keeps one bin count. |
 
 ### Returns
 
@@ -107,7 +109,7 @@ pairwise_mutual_information(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = 0.01,
+    refine_alpha: float = 0.001,
 ) -> np.ndarray
 ```
 
@@ -137,7 +139,8 @@ select_features_by_mrmr(
     n_bins: int | str | None = None,
     bias_correction: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = 0.01,
+    refine_alpha: float = 0.001,
+    refine_factors: Iterable[int] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | np.ndarray
 ```
 
@@ -162,7 +165,8 @@ ksg_mutual_information(
     *,
     target_type: str | None = None,
     discrete_features: bool | Iterable[int] | Iterable[bool] | str | None = None,
-    category_alpha: float = 0.01,
+    refine_alpha: float = 0.001,
+    refine_factors: Iterable[int] | None = None,
     n_neighbors: int = 3,
     random_state: int | np.random.RandomState | np.random.Generator | None = None,
     n_jobs: int | None = None,
@@ -299,7 +303,7 @@ mi = ksg_mutual_information(
 
 `discrete_features` lists columns whose values are categories, never binned:
 `"auto"` (default; the non-numeric columns encoded by `encoding`, plus the
-integer test described under [Integer columns](#integer-columns)),
+test described under [Integer columns](#integer-columns)),
 `True`/`False`, column indices or a boolean mask. With an explicit value, integer
 columns that are not listed are binned.
 
@@ -319,28 +323,49 @@ columns that are not listed are binned.
 `pymutualinfo.binning.BIN_COUNT_RULES`, such as
 `"cbrt"` (`ceil(n ** (1/3))`) or `"half_cbrt"` (`ceil(n ** (1/3) / 2)`, at least 2). Only
 `"uniform"`, `"quantile"` and `"hybrid"` use it. Left out, `"hybrid"` takes `"half_cbrt"`
-and the other two take `"cbrt"`. Columns with no more distinct values than `n_bins` are never merged. Class labels of a discrete
-target are never binned.
+and the other two take `"cbrt"`. Columns with no more distinct values than `n_bins` are
+never merged. Class labels of a discrete target are never binned.
+
+### Finer bins where they help
+
+Every column starts with the same number of bins, `ceil(n^(1/3) / 2)`. That ranks effects
+well that are spread over the range, but it hides effects that are narrower than a bin:
+periodic ones, or a threshold near the end of the range. So the package also looks at 2, 4
+and 8 times as many bins, each nested in the first ones. A finer resolution is used if
+
+1. it says more about the target than the first bins, by a chi-square test with the
+   error rate `refine_alpha=0.001` shared between the resolutions. The null distribution has
+   the exact mean and variance over all permutations, so it also holds for bins with few
+   rows; and
+2. its bias-corrected MI is larger.
+
+The costs are small: scoring takes about 1.2 times as long, and about one noise column in
+1,000 gets finer bins. `refine_factors=()` or an explicit `n_bins` keeps one bin count.
+
+Finer bins need a target and are used for the MI of a single column with it. The pair terms
+of mRMR, CMIM and JMI, `pairwise_mutual_information` and
+`pairwise_interaction_information` use the first bins, because a joint table of two
+finely binned columns is too sparse to measure anything. A continuous target always gets
+the first bin count. If only a small group of target values matters, such as the zeros of a
+zero-inflated target, score that question separately with a class target.
 
 ### Integer columns
 
 An integer-valued column may be ordinal (counts, amounts: rank bins keep the signal) or
 nominal (codes, IDs: rank bins mix unrelated codes). With `discrete_features="auto"`, an
-integer column with more distinct values than bins is used as categories only if
+integer column with more distinct values than bins is used as categories if its values
+pass the same two conditions: more information than its bins at error rate `refine_alpha`,
+and a larger bias-corrected MI. Nearly unique amounts can pass the test, but their table is
+too sparse to show what they know, so they stay binned.
 
-1. its values say more about the target than the bins that contain them, by a
-   chi-square test at error rate `category_alpha=0.01`. The null distribution uses the exact
-   mean and variance over all permutations, so it holds for columns with hundreds of rare
-   levels; and
-2. its bias-corrected MI as categories is larger. Nearly unique amounts can pass the test,
-   but their table is too sparse to show what they know, so they stay binned.
-
-Otherwise it gets rank bins. About 1% of noise columns become categories by chance, and
-those few score higher than binned noise. In a table with hundreds of integer columns, use
-`category_alpha=0.001`, or `category_alpha=0` to bin them all. The price of the test is that a
-weak nominal column at small n is binned and scores low; list it in `discrete_features`
-if you know it is nominal. `pairwise_mutual_information` has no target, so it tests each
-pair. `binning="fd"` never bins integers.
+- The error rate is per column, so the score of a column never depends on the other
+  columns. In a table with thousands of integer columns, a few noise columns become
+  categories by chance and can score high. Divide the rate yourself to rule that out:
+  `refine_alpha=0.01 / X.shape[1]`.
+- A weak nominal column at small n is binned and scores low. List it in
+  `discrete_features` if you know it is nominal, or raise `refine_alpha`.
+- `pairwise_mutual_information` has no target, so it tests each pair.
+- `binning="fd"` never bins integers.
 
 `bias_correction` (see `pymutualinfo.mutual_information.BIAS_CORRECTIONS`):
 
@@ -354,4 +379,19 @@ pair. `binning="fd"` never bins integers.
 | `"none"` | Plug-in estimate. |
 
 `research/BINNING.md` compares these options.
+
+### Where the defaults come from
+
+| Argument | Default | Meaning | Source | When to change it |
+|---|---|---|---|---|
+| `n_bins` | `"half_cbrt"` | `ceil(n^(1/3) / 2)` bins per column to start with. | The growth rate is the classical one; the factor 1/2 is tuned for ranking on synthetic data. The optimum is flat: with factors from 0.35 to 0.7 the rankings are equally good, and with 1 (`"cbrt"`) absolute values are better and rankings about the same. | `"cbrt"` or `"accurate"` for absolute values. Any function of the number of rows works. |
+| `refine_factors` | `(2, 4, 8)` | Finer resolutions that a test may choose. | Convention: doubling, three times. More doublings changed nothing in the study except the run time. | Larger factors for very narrow effects in large tables. |
+| `refine_alpha` | `0.001` | Error rate per column of those tests and of the test for integer columns. | A choice of error rate: fewer than one false refinement in 1,000 columns. | Smaller for thousands of columns, 0.01 for a few columns with weak category codes. |
+| `bias_correction` | `"expected"` | Exact mean of the MI under independence. | Theory. | See the table above. |
+| Point masses | `n / n_bins` rows | A value with at least this many rows gets its own bin. | Follows from the definition: such a value fills a bin alone. | |
+| `n_neighbors` (KSG) | `3` | Neighbours of the nearest-neighbour estimator. | Convention, as in scikit-learn. | Larger for less variance and more bias. |
+
+The other binning rules have two numerical shortcuts: `"qn"` estimates its scale from at most
+2,000 evenly spaced order statistics, and `"shimazaki"` and `"knuth"` compare 40 bin counts
+between 1 and `min(4 sqrt(n), 1024)`.
 

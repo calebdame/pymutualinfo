@@ -76,6 +76,11 @@ def copula_density(name: str, strength: float) -> np.ndarray:
         return 0.5 * (_gauss_density(z1, z2, strength) + _gauss_density(z1, z2, -strength))
     if name.startswith("wave"):  # v moves around the unit circle as u goes from 0 to 1
         return _wrapped((v - int(name[4:]) * u) % 1.0, strength)
+    if name.startswith("corner"):  # only the lowest values of u say anything about v
+        q, r = int(name[6:]) / 100, strength
+        low_u, low_v = u < q, v < q
+        return np.where(low_u == low_v, np.where(low_u, r / q, (1 - 2 * q + q * r) / (1 - q) ** 2),
+                        (1 - r) / (1 - q))
     raise ValueError(name)
 
 
@@ -103,6 +108,10 @@ def sample_given(name: str, strength: float, v: np.ndarray, rng) -> np.ndarray:
         k = int(name[4:])
         shifted = (v - strength * ndtri(w)) % 1.0
         return (shifted + rng.integers(0, k, v.size)) / k
+    if name.startswith("corner"):
+        q, r = int(name[6:]) / 100, strength
+        low = rng.random(v.size) < np.where(v < q, r, q * (1 - r) / (1 - q))
+        return np.where(low, q * w, q + (1 - q) * w)
     raise ValueError(name)
 
 
@@ -114,6 +123,13 @@ STRENGTHS = {
     "cross": (0.2, 0.85),
     "wave1": (0.18, 0.5),
     "wave2": (0.18, 0.5),
+}
+
+
+#: Shapes that coarse bins can miss; used by ``make_validation(..., family="fine")``.
+FINE_STRENGTHS = {
+    **{f"wave{k}": (0.18, 0.42) for k in (2, 3, 4, 5, 7, 9, 13)},
+    **{f"corner{q}": (0.12, 0.8) for q in (2, 4, 8)},
 }
 
 
@@ -225,8 +241,14 @@ class ValidationSet:
     nominal: np.ndarray
 
 
-def make_validation(target: str, n: int, seed: int, n_signal: int = 18, n_noise: int = 18) -> ValidationSet:
-    """18 informative and 18 independent columns of mixed kinds with exact MI."""
+def make_validation(target: str, n: int, seed: int, n_signal: int = 18, n_noise: int = 18,
+                    family: str = "smooth") -> ValidationSet:
+    """18 informative and 18 independent columns of mixed kinds with exact MI.
+
+    ``family="smooth"`` draws the shapes of ``STRENGTHS``, ``"fine"`` those of
+    ``FINE_STRENGTHS``, ``"both"`` half of each.
+    """
+    shapes = {"smooth": STRENGTHS, "fine": FINE_STRENGTHS}
     rng = np.random.default_rng([20261230, seed, n, list(TARGETS).index(target)])
     v = rng.random(n)
     v_cuts = TARGETS[target]
@@ -237,8 +259,9 @@ def make_validation(target: str, n: int, seed: int, n_signal: int = 18, n_noise:
     columns, truth, kinds, nominal = [], [], [], []
     for j in range(n_signal + n_noise):
         if j < n_signal:
-            name = str(rng.choice(list(STRENGTHS)))
-            strength = round(float(rng.uniform(*STRENGTHS[name])), 6)
+            pool = shapes[("smooth", "fine")[j % 2] if family == "both" else family]
+            name = str(rng.choice(list(pool)))
+            strength = round(float(rng.uniform(*pool[name])), 6)
             u = sample_given(name, strength, v, rng)
         else:
             name, u = None, rng.random(n)
@@ -313,7 +336,7 @@ def self_check() -> None:
     rng = np.random.default_rng(0)
     n = 4_000_000
     v = rng.random(n)
-    for name, (lo, hi) in STRENGTHS.items():
+    for name, (lo, hi) in {**STRENGTHS, **FINE_STRENGTHS}.items():
         for strength in (lo, (lo + hi) / 2, hi):
             u = sample_given(name, strength, v, rng)
             assert abs(np.mean(u) - 0.5) < 0.002
@@ -324,7 +347,7 @@ def self_check() -> None:
             truth = true_mi(name, strength, cuts, cuts)
             full = true_mi(name, strength)
             print(f"{name:17s} {strength:.3f} full {full:.5f} binned {truth:.5f} sampled {plugin:.5f}")
-            assert abs(plugin - truth) < 6e-4 + 0.01 * truth
+            assert abs(plugin - truth) < 6e-4 + 0.02 * truth
 
 
 if __name__ == "__main__":

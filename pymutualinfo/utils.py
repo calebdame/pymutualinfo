@@ -15,6 +15,7 @@ def discretize(
     *,
     max_bins: int | str | None = None,
     max_categories: int | None = None,
+    refine: int = 1,
 ) -> np.ndarray:
     """Discretize a numeric array.
 
@@ -41,6 +42,9 @@ def discretize(
         legacy ``"fd"`` rule and bins it for every other rule (the
         equal-frequency rules still keep columns with at most ``n_bins``
         distinct values unchanged).
+    refine : int, optional
+        For ``"quantile"`` and ``"hybrid"``: split every bin further where *refine*
+        times as many bins would have a boundary.
 
     Returns
     -------
@@ -68,7 +72,7 @@ def discretize(
         values = values.astype(np.float64)
 
     if method != "fd" or max_bins is not None:
-        return bin_codes(values, method, n_bins=n_bins, max_bins=max_bins)
+        return bin_codes(values, method, n_bins=n_bins, max_bins=max_bins, refine=refine)
 
     scaled = safe_scale(values)
     n_unique = len(np.unique(values))
@@ -117,6 +121,7 @@ def discretize_codes(
     *,
     max_bins: int | str | None = None,
     max_categories: int | None = None,
+    refine: int = 1,
 ) -> tuple[np.ndarray, int, int]:
     """Discretize a float column into dense codes; NaN is a category of its own.
 
@@ -133,11 +138,13 @@ def discretize_codes(
             n_bins,
             separate_point_masses=(method == "hybrid"),
             max_categories=max_categories,
+            refine=refine,
         )
         return codes, levels, min(n_unique, 2)
     observed = values[~np.isnan(values)] if np.issubdtype(values.dtype, np.floating) else values
     labels = discretize_with_missing(
-        values, method=method, n_bins=n_bins, max_bins=max_bins, max_categories=max_categories
+        values, method=method, n_bins=n_bins, max_bins=max_bins, max_categories=max_categories,
+        refine=refine,
     )
     levels, codes = factorize(labels)
     spread = 0 if observed.size == 0 else 1 if observed.min() == observed.max() else 2

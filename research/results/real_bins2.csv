@@ -1,0 +1,2161 @@
+dataset,fold,config,ranker,k,score
+breast_cancer,0,one bin count,mi,5,0.97642
+breast_cancer,0,one bin count,mi,10,0.97969
+breast_cancer,0,one bin count,mrmr,5,0.99574
+breast_cancer,0,one bin count,mrmr,10,0.9941
+breast_cancer,0,one bin count,cmim,5,0.99574
+breast_cancer,0,one bin count,cmim,10,0.9941
+breast_cancer,0,one bin count,jmi,5,0.97642
+breast_cancer,0,one bin count,jmi,10,0.98624
+breast_cancer,0,default,mi,5,0.97642
+breast_cancer,0,default,mi,10,0.97969
+breast_cancer,0,default,mrmr,5,0.97511
+breast_cancer,0,default,mrmr,10,0.98919
+breast_cancer,0,default,cmim,5,0.99247
+breast_cancer,0,default,cmim,10,0.99148
+breast_cancer,0,default,jmi,5,0.97642
+breast_cancer,0,default,jmi,10,0.98624
+breast_cancer,0,"one bin count, cbrt",mi,5,0.97642
+breast_cancer,0,"one bin count, cbrt",mi,10,0.97969
+breast_cancer,0,"one bin count, cbrt",mrmr,5,0.99541
+breast_cancer,0,"one bin count, cbrt",mrmr,10,0.99279
+breast_cancer,0,"one bin count, cbrt",cmim,5,0.99476
+breast_cancer,0,"one bin count, cbrt",cmim,10,0.9941
+breast_cancer,0,"one bin count, cbrt",jmi,5,0.97642
+breast_cancer,0,"one bin count, cbrt",jmi,10,0.98624
+breast_cancer,1,one bin count,mi,5,0.97216
+breast_cancer,1,one bin count,mi,10,0.97576
+breast_cancer,1,one bin count,mrmr,5,0.98657
+breast_cancer,1,one bin count,mrmr,10,0.98592
+breast_cancer,1,one bin count,cmim,5,0.97445
+breast_cancer,1,one bin count,cmim,10,0.98395
+breast_cancer,1,one bin count,jmi,5,0.97478
+breast_cancer,1,one bin count,jmi,10,0.97576
+breast_cancer,1,default,mi,5,0.97216
+breast_cancer,1,default,mi,10,0.97576
+breast_cancer,1,default,mrmr,5,0.98592
+breast_cancer,1,default,mrmr,10,0.9833
+breast_cancer,1,default,cmim,5,0.97445
+breast_cancer,1,default,cmim,10,0.98395
+breast_cancer,1,default,jmi,5,0.97478
+breast_cancer,1,default,jmi,10,0.97576
+breast_cancer,1,"one bin count, cbrt",mi,5,0.97216
+breast_cancer,1,"one bin count, cbrt",mi,10,0.97576
+breast_cancer,1,"one bin count, cbrt",mrmr,5,0.9869
+breast_cancer,1,"one bin count, cbrt",mrmr,10,0.981
+breast_cancer,1,"one bin count, cbrt",cmim,5,0.97347
+breast_cancer,1,"one bin count, cbrt",cmim,10,0.98067
+breast_cancer,1,"one bin count, cbrt",jmi,5,0.97216
+breast_cancer,1,"one bin count, cbrt",jmi,10,0.97576
+breast_cancer,2,one bin count,mi,5,0.9871
+breast_cancer,2,one bin count,mi,10,0.98876
+breast_cancer,2,one bin count,mrmr,5,0.99636
+breast_cancer,2,one bin count,mrmr,10,0.99537
+breast_cancer,2,one bin count,cmim,5,0.99636
+breast_cancer,2,one bin count,cmim,10,0.99769
+breast_cancer,2,one bin count,jmi,5,0.9871
+breast_cancer,2,one bin count,jmi,10,0.99272
+breast_cancer,2,default,mi,5,0.9871
+breast_cancer,2,default,mi,10,0.99405
+breast_cancer,2,default,mrmr,5,0.99074
+breast_cancer,2,default,mrmr,10,0.9957
+breast_cancer,2,default,cmim,5,0.99636
+breast_cancer,2,default,cmim,10,0.99769
+breast_cancer,2,default,jmi,5,0.9871
+breast_cancer,2,default,jmi,10,0.99339
+breast_cancer,2,"one bin count, cbrt",mi,5,0.9871
+breast_cancer,2,"one bin count, cbrt",mi,10,0.99405
+breast_cancer,2,"one bin count, cbrt",mrmr,5,0.99636
+breast_cancer,2,"one bin count, cbrt",mrmr,10,0.99504
+breast_cancer,2,"one bin count, cbrt",cmim,5,0.99008
+breast_cancer,2,"one bin count, cbrt",cmim,10,0.99901
+breast_cancer,2,"one bin count, cbrt",jmi,5,0.9871
+breast_cancer,2,"one bin count, cbrt",jmi,10,0.99372
+breast_cancer,3,one bin count,mi,5,0.97718
+breast_cancer,3,one bin count,mi,10,0.97454
+breast_cancer,3,one bin count,mrmr,5,0.98578
+breast_cancer,3,one bin count,mrmr,10,0.98446
+breast_cancer,3,one bin count,cmim,5,0.98313
+breast_cancer,3,one bin count,cmim,10,0.98677
+breast_cancer,3,one bin count,jmi,5,0.97718
+breast_cancer,3,one bin count,jmi,10,0.97784
+breast_cancer,3,default,mi,5,0.97718
+breast_cancer,3,default,mi,10,0.97652
+breast_cancer,3,default,mrmr,5,0.97917
+breast_cancer,3,default,mrmr,10,0.98479
+breast_cancer,3,default,cmim,5,0.98313
+breast_cancer,3,default,cmim,10,0.98677
+breast_cancer,3,default,jmi,5,0.97718
+breast_cancer,3,default,jmi,10,0.97784
+breast_cancer,3,"one bin count, cbrt",mi,5,0.97718
+breast_cancer,3,"one bin count, cbrt",mi,10,0.97652
+breast_cancer,3,"one bin count, cbrt",mrmr,5,0.98644
+breast_cancer,3,"one bin count, cbrt",mrmr,10,0.98181
+breast_cancer,3,"one bin count, cbrt",cmim,5,0.97851
+breast_cancer,3,"one bin count, cbrt",cmim,10,0.98148
+breast_cancer,3,"one bin count, cbrt",jmi,5,0.97718
+breast_cancer,3,"one bin count, cbrt",jmi,10,0.97917
+breast_cancer,4,one bin count,mi,5,0.97887
+breast_cancer,4,one bin count,mi,10,0.98021
+breast_cancer,4,one bin count,mrmr,5,0.98692
+breast_cancer,4,one bin count,mrmr,10,0.99296
+breast_cancer,4,one bin count,cmim,5,0.99631
+breast_cancer,4,one bin count,cmim,10,0.99363
+breast_cancer,4,one bin count,jmi,5,0.97887
+breast_cancer,4,one bin count,jmi,10,0.97954
+breast_cancer,4,default,mi,5,0.97887
+breast_cancer,4,default,mi,10,0.98021
+breast_cancer,4,default,mrmr,5,0.98759
+breast_cancer,4,default,mrmr,10,0.99396
+breast_cancer,4,default,cmim,5,0.99363
+breast_cancer,4,default,cmim,10,0.99027
+breast_cancer,4,default,jmi,5,0.97887
+breast_cancer,4,default,jmi,10,0.97954
+breast_cancer,4,"one bin count, cbrt",mi,5,0.97887
+breast_cancer,4,"one bin count, cbrt",mi,10,0.98021
+breast_cancer,4,"one bin count, cbrt",mrmr,5,0.99463
+breast_cancer,4,"one bin count, cbrt",mrmr,10,0.99027
+breast_cancer,4,"one bin count, cbrt",cmim,5,0.99229
+breast_cancer,4,"one bin count, cbrt",cmim,10,0.99598
+breast_cancer,4,"one bin count, cbrt",jmi,5,0.97887
+breast_cancer,4,"one bin count, cbrt",jmi,10,0.97552
+digits,0,one bin count,mi,5,0.94142
+digits,0,one bin count,mi,10,0.99464
+digits,0,one bin count,mrmr,5,0.96806
+digits,0,one bin count,mrmr,10,0.99673
+digits,0,one bin count,cmim,5,0.96372
+digits,0,one bin count,cmim,10,0.9973
+digits,0,one bin count,jmi,5,0.96372
+digits,0,one bin count,jmi,10,0.99344
+digits,0,default,mi,5,0.94032
+digits,0,default,mi,10,0.99464
+digits,0,default,mrmr,5,0.96806
+digits,0,default,mrmr,10,0.99673
+digits,0,default,cmim,5,0.96411
+digits,0,default,cmim,10,0.99771
+digits,0,default,jmi,5,0.96372
+digits,0,default,jmi,10,0.99438
+digits,0,"one bin count, cbrt",mi,5,0.94032
+digits,0,"one bin count, cbrt",mi,10,0.99464
+digits,0,"one bin count, cbrt",mrmr,5,0.96806
+digits,0,"one bin count, cbrt",mrmr,10,0.99673
+digits,0,"one bin count, cbrt",cmim,5,0.96387
+digits,0,"one bin count, cbrt",cmim,10,0.99771
+digits,0,"one bin count, cbrt",jmi,5,0.96372
+digits,0,"one bin count, cbrt",jmi,10,0.99438
+digits,1,one bin count,mi,5,0.92324
+digits,1,one bin count,mi,10,0.99142
+digits,1,one bin count,mrmr,5,0.95577
+digits,1,one bin count,mrmr,10,0.99346
+digits,1,one bin count,cmim,5,0.9691
+digits,1,one bin count,cmim,10,0.99689
+digits,1,one bin count,jmi,5,0.9596
+digits,1,one bin count,jmi,10,0.99382
+digits,1,default,mi,5,0.92324
+digits,1,default,mi,10,0.99142
+digits,1,default,mrmr,5,0.95577
+digits,1,default,mrmr,10,0.99137
+digits,1,default,cmim,5,0.96663
+digits,1,default,cmim,10,0.99709
+digits,1,default,jmi,5,0.96663
+digits,1,default,jmi,10,0.99483
+digits,1,"one bin count, cbrt",mi,5,0.92324
+digits,1,"one bin count, cbrt",mi,10,0.99142
+digits,1,"one bin count, cbrt",mrmr,5,0.95577
+digits,1,"one bin count, cbrt",mrmr,10,0.99617
+digits,1,"one bin count, cbrt",cmim,5,0.96663
+digits,1,"one bin count, cbrt",cmim,10,0.99503
+digits,1,"one bin count, cbrt",jmi,5,0.94941
+digits,1,"one bin count, cbrt",jmi,10,0.99379
+digits,2,one bin count,mi,5,0.91908
+digits,2,one bin count,mi,10,0.99403
+digits,2,one bin count,mrmr,5,0.95971
+digits,2,one bin count,mrmr,10,0.99476
+digits,2,one bin count,cmim,5,0.9545
+digits,2,one bin count,cmim,10,0.99503
+digits,2,one bin count,jmi,5,0.95572
+digits,2,one bin count,jmi,10,0.99413
+digits,2,default,mi,5,0.91908
+digits,2,default,mi,10,0.99403
+digits,2,default,mrmr,5,0.93716
+digits,2,default,mrmr,10,0.99477
+digits,2,default,cmim,5,0.95957
+digits,2,default,cmim,10,0.99456
+digits,2,default,jmi,5,0.95203
+digits,2,default,jmi,10,0.98662
+digits,2,"one bin count, cbrt",mi,5,0.91908
+digits,2,"one bin count, cbrt",mi,10,0.99374
+digits,2,"one bin count, cbrt",mrmr,5,0.94913
+digits,2,"one bin count, cbrt",mrmr,10,0.99477
+digits,2,"one bin count, cbrt",cmim,5,0.95957
+digits,2,"one bin count, cbrt",cmim,10,0.99507
+digits,2,"one bin count, cbrt",jmi,5,0.94723
+digits,2,"one bin count, cbrt",jmi,10,0.99137
+digits,3,one bin count,mi,5,0.93265
+digits,3,one bin count,mi,10,0.989
+digits,3,one bin count,mrmr,5,0.94547
+digits,3,one bin count,mrmr,10,0.99337
+digits,3,one bin count,cmim,5,0.94456
+digits,3,one bin count,cmim,10,0.99342
+digits,3,one bin count,jmi,5,0.94837
+digits,3,one bin count,jmi,10,0.9859
+digits,3,default,mi,5,0.93265
+digits,3,default,mi,10,0.989
+digits,3,default,mrmr,5,0.94253
+digits,3,default,mrmr,10,0.99172
+digits,3,default,cmim,5,0.95996
+digits,3,default,cmim,10,0.99043
+digits,3,default,jmi,5,0.95821
+digits,3,default,jmi,10,0.99389
+digits,3,"one bin count, cbrt",mi,5,0.9158
+digits,3,"one bin count, cbrt",mi,10,0.989
+digits,3,"one bin count, cbrt",mrmr,5,0.94547
+digits,3,"one bin count, cbrt",mrmr,10,0.99172
+digits,3,"one bin count, cbrt",cmim,5,0.94253
+digits,3,"one bin count, cbrt",cmim,10,0.99125
+digits,3,"one bin count, cbrt",jmi,5,0.93818
+digits,3,"one bin count, cbrt",jmi,10,0.98914
+digits,4,one bin count,mi,5,0.94409
+digits,4,one bin count,mi,10,0.99057
+digits,4,one bin count,mrmr,5,0.96001
+digits,4,one bin count,mrmr,10,0.99101
+digits,4,one bin count,cmim,5,0.95263
+digits,4,one bin count,cmim,10,0.99607
+digits,4,one bin count,jmi,5,0.94961
+digits,4,one bin count,jmi,10,0.99694
+digits,4,default,mi,5,0.92892
+digits,4,default,mi,10,0.99195
+digits,4,default,mrmr,5,0.96001
+digits,4,default,mrmr,10,0.99214
+digits,4,default,cmim,5,0.96001
+digits,4,default,cmim,10,0.99295
+digits,4,default,jmi,5,0.96001
+digits,4,default,jmi,10,0.99471
+digits,4,"one bin count, cbrt",mi,5,0.92892
+digits,4,"one bin count, cbrt",mi,10,0.99195
+digits,4,"one bin count, cbrt",mrmr,5,0.96001
+digits,4,"one bin count, cbrt",mrmr,10,0.99402
+digits,4,"one bin count, cbrt",cmim,5,0.96001
+digits,4,"one bin count, cbrt",cmim,10,0.99615
+digits,4,"one bin count, cbrt",jmi,5,0.95263
+digits,4,"one bin count, cbrt",jmi,10,0.99166
+wine,0,one bin count,mi,5,0.99892
+wine,0,one bin count,mi,10,0.99547
+wine,0,one bin count,mrmr,5,0.99892
+wine,0,one bin count,mrmr,10,0.99655
+wine,0,one bin count,cmim,5,0.99655
+wine,0,one bin count,cmim,10,0.99655
+wine,0,one bin count,jmi,5,0.99892
+wine,0,one bin count,jmi,10,0.99655
+wine,0,default,mi,5,0.99892
+wine,0,default,mi,10,0.99547
+wine,0,default,mrmr,5,0.99655
+wine,0,default,mrmr,10,0.99547
+wine,0,default,cmim,5,0.99655
+wine,0,default,cmim,10,0.99655
+wine,0,default,jmi,5,0.99892
+wine,0,default,jmi,10,0.99655
+wine,0,"one bin count, cbrt",mi,5,0.99892
+wine,0,"one bin count, cbrt",mi,10,0.99547
+wine,0,"one bin count, cbrt",mrmr,5,0.99655
+wine,0,"one bin count, cbrt",mrmr,10,0.99655
+wine,0,"one bin count, cbrt",cmim,5,0.99655
+wine,0,"one bin count, cbrt",cmim,10,0.99655
+wine,0,"one bin count, cbrt",jmi,5,0.99892
+wine,0,"one bin count, cbrt",jmi,10,0.99547
+wine,1,one bin count,mi,5,0.99892
+wine,1,one bin count,mi,10,1.0
+wine,1,one bin count,mrmr,5,0.99892
+wine,1,one bin count,mrmr,10,1.0
+wine,1,one bin count,cmim,5,0.99892
+wine,1,one bin count,cmim,10,1.0
+wine,1,one bin count,jmi,5,0.99892
+wine,1,one bin count,jmi,10,1.0
+wine,1,default,mi,5,0.99892
+wine,1,default,mi,10,1.0
+wine,1,default,mrmr,5,1.0
+wine,1,default,mrmr,10,1.0
+wine,1,default,cmim,5,0.99892
+wine,1,default,cmim,10,1.0
+wine,1,default,jmi,5,0.99892
+wine,1,default,jmi,10,1.0
+wine,1,"one bin count, cbrt",mi,5,0.99892
+wine,1,"one bin count, cbrt",mi,10,1.0
+wine,1,"one bin count, cbrt",mrmr,5,1.0
+wine,1,"one bin count, cbrt",mrmr,10,1.0
+wine,1,"one bin count, cbrt",cmim,5,1.0
+wine,1,"one bin count, cbrt",cmim,10,1.0
+wine,1,"one bin count, cbrt",jmi,5,0.99892
+wine,1,"one bin count, cbrt",jmi,10,1.0
+wine,2,one bin count,mi,5,1.0
+wine,2,one bin count,mi,10,1.0
+wine,2,one bin count,mrmr,5,1.0
+wine,2,one bin count,mrmr,10,1.0
+wine,2,one bin count,cmim,5,1.0
+wine,2,one bin count,cmim,10,1.0
+wine,2,one bin count,jmi,5,1.0
+wine,2,one bin count,jmi,10,1.0
+wine,2,default,mi,5,1.0
+wine,2,default,mi,10,1.0
+wine,2,default,mrmr,5,1.0
+wine,2,default,mrmr,10,1.0
+wine,2,default,cmim,5,1.0
+wine,2,default,cmim,10,1.0
+wine,2,default,jmi,5,1.0
+wine,2,default,jmi,10,1.0
+wine,2,"one bin count, cbrt",mi,5,1.0
+wine,2,"one bin count, cbrt",mi,10,1.0
+wine,2,"one bin count, cbrt",mrmr,5,1.0
+wine,2,"one bin count, cbrt",mrmr,10,1.0
+wine,2,"one bin count, cbrt",cmim,5,1.0
+wine,2,"one bin count, cbrt",cmim,10,1.0
+wine,2,"one bin count, cbrt",jmi,5,1.0
+wine,2,"one bin count, cbrt",jmi,10,1.0
+wine,3,one bin count,mi,5,0.9954
+wine,3,one bin count,mi,10,0.99652
+wine,3,one bin count,mrmr,5,0.9954
+wine,3,one bin count,mrmr,10,0.99652
+wine,3,one bin count,cmim,5,0.99763
+wine,3,one bin count,cmim,10,0.99652
+wine,3,one bin count,jmi,5,0.9954
+wine,3,one bin count,jmi,10,0.99652
+wine,3,default,mi,5,0.9954
+wine,3,default,mi,10,0.99652
+wine,3,default,mrmr,5,0.99652
+wine,3,default,mrmr,10,0.99652
+wine,3,default,cmim,5,0.99763
+wine,3,default,cmim,10,0.99652
+wine,3,default,jmi,5,0.9954
+wine,3,default,jmi,10,0.99652
+wine,3,"one bin count, cbrt",mi,5,0.9954
+wine,3,"one bin count, cbrt",mi,10,0.99652
+wine,3,"one bin count, cbrt",mrmr,5,0.9954
+wine,3,"one bin count, cbrt",mrmr,10,0.99652
+wine,3,"one bin count, cbrt",cmim,5,0.99763
+wine,3,"one bin count, cbrt",cmim,10,0.99652
+wine,3,"one bin count, cbrt",jmi,5,0.9954
+wine,3,"one bin count, cbrt",jmi,10,0.99652
+wine,4,one bin count,mi,5,1.0
+wine,4,one bin count,mi,10,1.0
+wine,4,one bin count,mrmr,5,1.0
+wine,4,one bin count,mrmr,10,1.0
+wine,4,one bin count,cmim,5,1.0
+wine,4,one bin count,cmim,10,1.0
+wine,4,one bin count,jmi,5,1.0
+wine,4,one bin count,jmi,10,1.0
+wine,4,default,mi,5,1.0
+wine,4,default,mi,10,1.0
+wine,4,default,mrmr,5,1.0
+wine,4,default,mrmr,10,1.0
+wine,4,default,cmim,5,1.0
+wine,4,default,cmim,10,1.0
+wine,4,default,jmi,5,1.0
+wine,4,default,jmi,10,1.0
+wine,4,"one bin count, cbrt",mi,5,1.0
+wine,4,"one bin count, cbrt",mi,10,1.0
+wine,4,"one bin count, cbrt",mrmr,5,1.0
+wine,4,"one bin count, cbrt",mrmr,10,1.0
+wine,4,"one bin count, cbrt",cmim,5,1.0
+wine,4,"one bin count, cbrt",cmim,10,1.0
+wine,4,"one bin count, cbrt",jmi,5,1.0
+wine,4,"one bin count, cbrt",jmi,10,1.0
+diabetes,0,one bin count,mi,5,0.21422
+diabetes,0,one bin count,mi,10,0.28774
+diabetes,0,one bin count,mrmr,5,0.23648
+diabetes,0,one bin count,mrmr,10,0.28774
+diabetes,0,one bin count,cmim,5,0.31085
+diabetes,0,one bin count,cmim,10,0.28774
+diabetes,0,one bin count,jmi,5,0.26829
+diabetes,0,one bin count,jmi,10,0.28774
+diabetes,0,default,mi,5,0.21422
+diabetes,0,default,mi,10,0.28774
+diabetes,0,default,mrmr,5,0.23648
+diabetes,0,default,mrmr,10,0.28774
+diabetes,0,default,cmim,5,0.31085
+diabetes,0,default,cmim,10,0.28774
+diabetes,0,default,jmi,5,0.26829
+diabetes,0,default,jmi,10,0.28774
+diabetes,0,"one bin count, cbrt",mi,5,0.21422
+diabetes,0,"one bin count, cbrt",mi,10,0.28774
+diabetes,0,"one bin count, cbrt",mrmr,5,0.23648
+diabetes,0,"one bin count, cbrt",mrmr,10,0.28774
+diabetes,0,"one bin count, cbrt",cmim,5,0.24231
+diabetes,0,"one bin count, cbrt",cmim,10,0.28774
+diabetes,0,"one bin count, cbrt",jmi,5,0.21422
+diabetes,0,"one bin count, cbrt",jmi,10,0.28774
+diabetes,1,one bin count,mi,5,0.38093
+diabetes,1,one bin count,mi,10,0.40066
+diabetes,1,one bin count,mrmr,5,0.38708
+diabetes,1,one bin count,mrmr,10,0.40066
+diabetes,1,one bin count,cmim,5,0.38708
+diabetes,1,one bin count,cmim,10,0.40066
+diabetes,1,one bin count,jmi,5,0.39114
+diabetes,1,one bin count,jmi,10,0.40066
+diabetes,1,default,mi,5,0.38093
+diabetes,1,default,mi,10,0.40066
+diabetes,1,default,mrmr,5,0.38708
+diabetes,1,default,mrmr,10,0.40066
+diabetes,1,default,cmim,5,0.38708
+diabetes,1,default,cmim,10,0.40066
+diabetes,1,default,jmi,5,0.39114
+diabetes,1,default,jmi,10,0.40066
+diabetes,1,"one bin count, cbrt",mi,5,0.38093
+diabetes,1,"one bin count, cbrt",mi,10,0.40066
+diabetes,1,"one bin count, cbrt",mrmr,5,0.38708
+diabetes,1,"one bin count, cbrt",mrmr,10,0.40066
+diabetes,1,"one bin count, cbrt",cmim,5,0.31855
+diabetes,1,"one bin count, cbrt",cmim,10,0.40066
+diabetes,1,"one bin count, cbrt",jmi,5,0.38469
+diabetes,1,"one bin count, cbrt",jmi,10,0.40066
+diabetes,2,one bin count,mi,5,0.37945
+diabetes,2,one bin count,mi,10,0.41771
+diabetes,2,one bin count,mrmr,5,0.43755
+diabetes,2,one bin count,mrmr,10,0.41771
+diabetes,2,one bin count,cmim,5,0.43755
+diabetes,2,one bin count,cmim,10,0.41771
+diabetes,2,one bin count,jmi,5,0.37945
+diabetes,2,one bin count,jmi,10,0.41771
+diabetes,2,default,mi,5,0.37945
+diabetes,2,default,mi,10,0.41771
+diabetes,2,default,mrmr,5,0.43755
+diabetes,2,default,mrmr,10,0.41771
+diabetes,2,default,cmim,5,0.43755
+diabetes,2,default,cmim,10,0.41771
+diabetes,2,default,jmi,5,0.37945
+diabetes,2,default,jmi,10,0.41771
+diabetes,2,"one bin count, cbrt",mi,5,0.40391
+diabetes,2,"one bin count, cbrt",mi,10,0.41771
+diabetes,2,"one bin count, cbrt",mrmr,5,0.43755
+diabetes,2,"one bin count, cbrt",mrmr,10,0.41771
+diabetes,2,"one bin count, cbrt",cmim,5,0.32379
+diabetes,2,"one bin count, cbrt",cmim,10,0.41771
+diabetes,2,"one bin count, cbrt",jmi,5,0.40391
+diabetes,2,"one bin count, cbrt",jmi,10,0.41771
+diabetes,3,one bin count,mi,5,0.27073
+diabetes,3,one bin count,mi,10,0.31283
+diabetes,3,one bin count,mrmr,5,0.23521
+diabetes,3,one bin count,mrmr,10,0.31283
+diabetes,3,one bin count,cmim,5,0.23521
+diabetes,3,one bin count,cmim,10,0.31283
+diabetes,3,one bin count,jmi,5,0.27073
+diabetes,3,one bin count,jmi,10,0.31283
+diabetes,3,default,mi,5,0.27073
+diabetes,3,default,mi,10,0.31283
+diabetes,3,default,mrmr,5,0.23521
+diabetes,3,default,mrmr,10,0.31283
+diabetes,3,default,cmim,5,0.23521
+diabetes,3,default,cmim,10,0.31283
+diabetes,3,default,jmi,5,0.27073
+diabetes,3,default,jmi,10,0.31283
+diabetes,3,"one bin count, cbrt",mi,5,0.27073
+diabetes,3,"one bin count, cbrt",mi,10,0.31283
+diabetes,3,"one bin count, cbrt",mrmr,5,0.23521
+diabetes,3,"one bin count, cbrt",mrmr,10,0.31283
+diabetes,3,"one bin count, cbrt",cmim,5,0.32938
+diabetes,3,"one bin count, cbrt",cmim,10,0.31283
+diabetes,3,"one bin count, cbrt",jmi,5,0.27073
+diabetes,3,"one bin count, cbrt",jmi,10,0.31283
+diabetes,4,one bin count,mi,5,0.47461
+diabetes,4,one bin count,mi,10,0.58345
+diabetes,4,one bin count,mrmr,5,0.4397
+diabetes,4,one bin count,mrmr,10,0.58345
+diabetes,4,one bin count,cmim,5,0.56485
+diabetes,4,one bin count,cmim,10,0.58345
+diabetes,4,one bin count,jmi,5,0.47461
+diabetes,4,one bin count,jmi,10,0.58345
+diabetes,4,default,mi,5,0.47461
+diabetes,4,default,mi,10,0.58345
+diabetes,4,default,mrmr,5,0.4397
+diabetes,4,default,mrmr,10,0.58345
+diabetes,4,default,cmim,5,0.56485
+diabetes,4,default,cmim,10,0.58345
+diabetes,4,default,jmi,5,0.47461
+diabetes,4,default,jmi,10,0.58345
+diabetes,4,"one bin count, cbrt",mi,5,0.47461
+diabetes,4,"one bin count, cbrt",mi,10,0.58345
+diabetes,4,"one bin count, cbrt",mrmr,5,0.53214
+diabetes,4,"one bin count, cbrt",mrmr,10,0.58345
+diabetes,4,"one bin count, cbrt",cmim,5,0.51552
+diabetes,4,"one bin count, cbrt",cmim,10,0.58345
+diabetes,4,"one bin count, cbrt",jmi,5,0.47461
+diabetes,4,"one bin count, cbrt",jmi,10,0.58345
+credit-g,0,one bin count,mi,5,0.78452
+credit-g,0,one bin count,mi,10,0.7331
+credit-g,0,one bin count,mrmr,5,0.77411
+credit-g,0,one bin count,mrmr,10,0.76268
+credit-g,0,one bin count,cmim,5,0.74226
+credit-g,0,one bin count,cmim,10,0.73524
+credit-g,0,one bin count,jmi,5,0.78452
+credit-g,0,one bin count,jmi,10,0.7331
+credit-g,0,default,mi,5,0.78452
+credit-g,0,default,mi,10,0.7331
+credit-g,0,default,mrmr,5,0.77411
+credit-g,0,default,mrmr,10,0.76268
+credit-g,0,default,cmim,5,0.74226
+credit-g,0,default,cmim,10,0.73524
+credit-g,0,default,jmi,5,0.78452
+credit-g,0,default,jmi,10,0.7331
+credit-g,0,"one bin count, cbrt",mi,5,0.78452
+credit-g,0,"one bin count, cbrt",mi,10,0.7331
+credit-g,0,"one bin count, cbrt",mrmr,5,0.76524
+credit-g,0,"one bin count, cbrt",mrmr,10,0.77321
+credit-g,0,"one bin count, cbrt",cmim,5,0.78452
+credit-g,0,"one bin count, cbrt",cmim,10,0.73214
+credit-g,0,"one bin count, cbrt",jmi,5,0.78452
+credit-g,0,"one bin count, cbrt",jmi,10,0.7331
+credit-g,1,one bin count,mi,5,0.75952
+credit-g,1,one bin count,mi,10,0.79762
+credit-g,1,one bin count,mrmr,5,0.78119
+credit-g,1,one bin count,mrmr,10,0.78774
+credit-g,1,one bin count,cmim,5,0.73256
+credit-g,1,one bin count,cmim,10,0.75631
+credit-g,1,one bin count,jmi,5,0.75952
+credit-g,1,one bin count,jmi,10,0.82298
+credit-g,1,default,mi,5,0.75952
+credit-g,1,default,mi,10,0.79762
+credit-g,1,default,mrmr,5,0.78119
+credit-g,1,default,mrmr,10,0.78774
+credit-g,1,default,cmim,5,0.73256
+credit-g,1,default,cmim,10,0.75631
+credit-g,1,default,jmi,5,0.75952
+credit-g,1,default,jmi,10,0.82298
+credit-g,1,"one bin count, cbrt",mi,5,0.75952
+credit-g,1,"one bin count, cbrt",mi,10,0.79762
+credit-g,1,"one bin count, cbrt",mrmr,5,0.73208
+credit-g,1,"one bin count, cbrt",mrmr,10,0.74083
+credit-g,1,"one bin count, cbrt",cmim,5,0.73256
+credit-g,1,"one bin count, cbrt",cmim,10,0.7525
+credit-g,1,"one bin count, cbrt",jmi,5,0.75952
+credit-g,1,"one bin count, cbrt",jmi,10,0.82298
+credit-g,2,one bin count,mi,5,0.7197
+credit-g,2,one bin count,mi,10,0.7294
+credit-g,2,one bin count,mrmr,5,0.68512
+credit-g,2,one bin count,mrmr,10,0.70869
+credit-g,2,one bin count,cmim,5,0.6772
+credit-g,2,one bin count,cmim,10,0.72452
+credit-g,2,one bin count,jmi,5,0.7197
+credit-g,2,one bin count,jmi,10,0.72452
+credit-g,2,default,mi,5,0.7197
+credit-g,2,default,mi,10,0.7294
+credit-g,2,default,mrmr,5,0.68512
+credit-g,2,default,mrmr,10,0.70869
+credit-g,2,default,cmim,5,0.6772
+credit-g,2,default,cmim,10,0.72452
+credit-g,2,default,jmi,5,0.7197
+credit-g,2,default,jmi,10,0.72452
+credit-g,2,"one bin count, cbrt",mi,5,0.7197
+credit-g,2,"one bin count, cbrt",mi,10,0.7294
+credit-g,2,"one bin count, cbrt",mrmr,5,0.68512
+credit-g,2,"one bin count, cbrt",mrmr,10,0.70869
+credit-g,2,"one bin count, cbrt",cmim,5,0.69298
+credit-g,2,"one bin count, cbrt",cmim,10,0.7406
+credit-g,2,"one bin count, cbrt",jmi,5,0.7197
+credit-g,2,"one bin count, cbrt",jmi,10,0.72452
+credit-g,3,one bin count,mi,5,0.77208
+credit-g,3,one bin count,mi,10,0.76452
+credit-g,3,one bin count,mrmr,5,0.75964
+credit-g,3,one bin count,mrmr,10,0.73423
+credit-g,3,one bin count,cmim,5,0.77208
+credit-g,3,one bin count,cmim,10,0.7794
+credit-g,3,one bin count,jmi,5,0.77208
+credit-g,3,one bin count,jmi,10,0.78869
+credit-g,3,default,mi,5,0.77208
+credit-g,3,default,mi,10,0.76452
+credit-g,3,default,mrmr,5,0.75964
+credit-g,3,default,mrmr,10,0.73423
+credit-g,3,default,cmim,5,0.77208
+credit-g,3,default,cmim,10,0.7794
+credit-g,3,default,jmi,5,0.77208
+credit-g,3,default,jmi,10,0.78869
+credit-g,3,"one bin count, cbrt",mi,5,0.77208
+credit-g,3,"one bin count, cbrt",mi,10,0.7794
+credit-g,3,"one bin count, cbrt",mrmr,5,0.73768
+credit-g,3,"one bin count, cbrt",mrmr,10,0.76488
+credit-g,3,"one bin count, cbrt",cmim,5,0.77208
+credit-g,3,"one bin count, cbrt",cmim,10,0.75905
+credit-g,3,"one bin count, cbrt",jmi,5,0.77208
+credit-g,3,"one bin count, cbrt",jmi,10,0.82202
+credit-g,4,one bin count,mi,5,0.69185
+credit-g,4,one bin count,mi,10,0.71429
+credit-g,4,one bin count,mrmr,5,0.64958
+credit-g,4,one bin count,mrmr,10,0.69244
+credit-g,4,one bin count,cmim,5,0.6825
+credit-g,4,one bin count,cmim,10,0.7025
+credit-g,4,one bin count,jmi,5,0.69185
+credit-g,4,one bin count,jmi,10,0.7025
+credit-g,4,default,mi,5,0.69185
+credit-g,4,default,mi,10,0.71429
+credit-g,4,default,mrmr,5,0.64958
+credit-g,4,default,mrmr,10,0.69244
+credit-g,4,default,cmim,5,0.6825
+credit-g,4,default,cmim,10,0.7025
+credit-g,4,default,jmi,5,0.69185
+credit-g,4,default,jmi,10,0.7025
+credit-g,4,"one bin count, cbrt",mi,5,0.69185
+credit-g,4,"one bin count, cbrt",mi,10,0.71429
+credit-g,4,"one bin count, cbrt",mrmr,5,0.66554
+credit-g,4,"one bin count, cbrt",mrmr,10,0.70274
+credit-g,4,"one bin count, cbrt",cmim,5,0.6825
+credit-g,4,"one bin count, cbrt",cmim,10,0.71036
+credit-g,4,"one bin count, cbrt",jmi,5,0.69185
+credit-g,4,"one bin count, cbrt",jmi,10,0.72321
+adult,0,one bin count,mi,5,0.88317
+adult,0,one bin count,mi,10,0.90133
+adult,0,one bin count,mrmr,5,0.89352
+adult,0,one bin count,mrmr,10,0.89582
+adult,0,one bin count,cmim,5,0.88861
+adult,0,one bin count,cmim,10,0.90432
+adult,0,one bin count,jmi,5,0.89389
+adult,0,one bin count,jmi,10,0.90133
+adult,0,default,mi,5,0.88317
+adult,0,default,mi,10,0.90133
+adult,0,default,mrmr,5,0.89352
+adult,0,default,mrmr,10,0.89582
+adult,0,default,cmim,5,0.89014
+adult,0,default,cmim,10,0.90432
+adult,0,default,jmi,5,0.89389
+adult,0,default,jmi,10,0.90133
+adult,0,"one bin count, cbrt",mi,5,0.88317
+adult,0,"one bin count, cbrt",mi,10,0.90133
+adult,0,"one bin count, cbrt",mrmr,5,0.89352
+adult,0,"one bin count, cbrt",mrmr,10,0.89582
+adult,0,"one bin count, cbrt",cmim,5,0.88861
+adult,0,"one bin count, cbrt",cmim,10,0.90432
+adult,0,"one bin count, cbrt",jmi,5,0.89389
+adult,0,"one bin count, cbrt",jmi,10,0.90133
+adult,1,one bin count,mi,5,0.89731
+adult,1,one bin count,mi,10,0.91138
+adult,1,one bin count,mrmr,5,0.9008
+adult,1,one bin count,mrmr,10,0.90931
+adult,1,one bin count,cmim,5,0.8961
+adult,1,one bin count,cmim,10,0.91155
+adult,1,one bin count,jmi,5,0.90046
+adult,1,one bin count,jmi,10,0.91138
+adult,1,default,mi,5,0.89731
+adult,1,default,mi,10,0.91138
+adult,1,default,mrmr,5,0.9008
+adult,1,default,mrmr,10,0.90931
+adult,1,default,cmim,5,0.8961
+adult,1,default,cmim,10,0.91155
+adult,1,default,jmi,5,0.90046
+adult,1,default,jmi,10,0.91138
+adult,1,"one bin count, cbrt",mi,5,0.89731
+adult,1,"one bin count, cbrt",mi,10,0.91138
+adult,1,"one bin count, cbrt",mrmr,5,0.90353
+adult,1,"one bin count, cbrt",mrmr,10,0.90845
+adult,1,"one bin count, cbrt",cmim,5,0.8961
+adult,1,"one bin count, cbrt",cmim,10,0.91155
+adult,1,"one bin count, cbrt",jmi,5,0.89661
+adult,1,"one bin count, cbrt",jmi,10,0.91138
+adult,2,one bin count,mi,5,0.90854
+adult,2,one bin count,mi,10,0.92283
+adult,2,one bin count,mrmr,5,0.90594
+adult,2,one bin count,mrmr,10,0.91654
+adult,2,one bin count,cmim,5,0.9087
+adult,2,one bin count,cmim,10,0.92012
+adult,2,one bin count,jmi,5,0.91343
+adult,2,one bin count,jmi,10,0.92283
+adult,2,default,mi,5,0.90854
+adult,2,default,mi,10,0.92283
+adult,2,default,mrmr,5,0.90594
+adult,2,default,mrmr,10,0.91654
+adult,2,default,cmim,5,0.9087
+adult,2,default,cmim,10,0.92012
+adult,2,default,jmi,5,0.91343
+adult,2,default,jmi,10,0.92283
+adult,2,"one bin count, cbrt",mi,5,0.89893
+adult,2,"one bin count, cbrt",mi,10,0.92283
+adult,2,"one bin count, cbrt",mrmr,5,0.90539
+adult,2,"one bin count, cbrt",mrmr,10,0.91823
+adult,2,"one bin count, cbrt",cmim,5,0.9087
+adult,2,"one bin count, cbrt",cmim,10,0.92012
+adult,2,"one bin count, cbrt",jmi,5,0.91015
+adult,2,"one bin count, cbrt",jmi,10,0.92283
+adult,3,one bin count,mi,5,0.90101
+adult,3,one bin count,mi,10,0.9079
+adult,3,one bin count,mrmr,5,0.90929
+adult,3,one bin count,mrmr,10,0.8961
+adult,3,one bin count,cmim,5,0.89465
+adult,3,one bin count,cmim,10,0.90836
+adult,3,one bin count,jmi,5,0.90039
+adult,3,one bin count,jmi,10,0.9079
+adult,3,default,mi,5,0.90101
+adult,3,default,mi,10,0.9079
+adult,3,default,mrmr,5,0.90929
+adult,3,default,mrmr,10,0.8961
+adult,3,default,cmim,5,0.89465
+adult,3,default,cmim,10,0.90836
+adult,3,default,jmi,5,0.90039
+adult,3,default,jmi,10,0.9079
+adult,3,"one bin count, cbrt",mi,5,0.90101
+adult,3,"one bin count, cbrt",mi,10,0.9079
+adult,3,"one bin count, cbrt",mrmr,5,0.90929
+adult,3,"one bin count, cbrt",mrmr,10,0.8961
+adult,3,"one bin count, cbrt",cmim,5,0.89465
+adult,3,"one bin count, cbrt",cmim,10,0.90836
+adult,3,"one bin count, cbrt",jmi,5,0.90039
+adult,3,"one bin count, cbrt",jmi,10,0.9079
+adult,4,one bin count,mi,5,0.88823
+adult,4,one bin count,mi,10,0.91357
+adult,4,one bin count,mrmr,5,0.90856
+adult,4,one bin count,mrmr,10,0.9127
+adult,4,one bin count,cmim,5,0.90011
+adult,4,one bin count,cmim,10,0.91531
+adult,4,one bin count,jmi,5,0.90084
+adult,4,one bin count,jmi,10,0.91357
+adult,4,default,mi,5,0.88823
+adult,4,default,mi,10,0.91357
+adult,4,default,mrmr,5,0.90856
+adult,4,default,mrmr,10,0.9127
+adult,4,default,cmim,5,0.89815
+adult,4,default,cmim,10,0.91531
+adult,4,default,jmi,5,0.90084
+adult,4,default,jmi,10,0.91357
+adult,4,"one bin count, cbrt",mi,5,0.90084
+adult,4,"one bin count, cbrt",mi,10,0.91357
+adult,4,"one bin count, cbrt",mrmr,5,0.90856
+adult,4,"one bin count, cbrt",mrmr,10,0.9127
+adult,4,"one bin count, cbrt",cmim,5,0.89815
+adult,4,"one bin count, cbrt",cmim,10,0.91531
+adult,4,"one bin count, cbrt",jmi,5,0.90084
+adult,4,"one bin count, cbrt",jmi,10,0.91357
+bank-marketing,0,one bin count,mi,5,0.86393
+bank-marketing,0,one bin count,mi,10,0.90156
+bank-marketing,0,one bin count,mrmr,5,0.84355
+bank-marketing,0,one bin count,mrmr,10,0.86954
+bank-marketing,0,one bin count,cmim,5,0.86393
+bank-marketing,0,one bin count,cmim,10,0.88635
+bank-marketing,0,one bin count,jmi,5,0.86393
+bank-marketing,0,one bin count,jmi,10,0.90156
+bank-marketing,0,default,mi,5,0.86393
+bank-marketing,0,default,mi,10,0.90156
+bank-marketing,0,default,mrmr,5,0.84355
+bank-marketing,0,default,mrmr,10,0.8583
+bank-marketing,0,default,cmim,5,0.8918
+bank-marketing,0,default,cmim,10,0.89399
+bank-marketing,0,default,jmi,5,0.88087
+bank-marketing,0,default,jmi,10,0.90156
+bank-marketing,0,"one bin count, cbrt",mi,5,0.86393
+bank-marketing,0,"one bin count, cbrt",mi,10,0.90156
+bank-marketing,0,"one bin count, cbrt",mrmr,5,0.84355
+bank-marketing,0,"one bin count, cbrt",mrmr,10,0.8583
+bank-marketing,0,"one bin count, cbrt",cmim,5,0.86393
+bank-marketing,0,"one bin count, cbrt",cmim,10,0.8853
+bank-marketing,0,"one bin count, cbrt",jmi,5,0.86393
+bank-marketing,0,"one bin count, cbrt",jmi,10,0.90156
+bank-marketing,1,one bin count,mi,5,0.87399
+bank-marketing,1,one bin count,mi,10,0.89281
+bank-marketing,1,one bin count,mrmr,5,0.86227
+bank-marketing,1,one bin count,mrmr,10,0.87837
+bank-marketing,1,one bin count,cmim,5,0.87399
+bank-marketing,1,one bin count,cmim,10,0.88344
+bank-marketing,1,one bin count,jmi,5,0.87399
+bank-marketing,1,one bin count,jmi,10,0.90136
+bank-marketing,1,default,mi,5,0.87399
+bank-marketing,1,default,mi,10,0.89281
+bank-marketing,1,default,mrmr,5,0.86227
+bank-marketing,1,default,mrmr,10,0.87837
+bank-marketing,1,default,cmim,5,0.88071
+bank-marketing,1,default,cmim,10,0.89457
+bank-marketing,1,default,jmi,5,0.8952
+bank-marketing,1,default,jmi,10,0.89376
+bank-marketing,1,"one bin count, cbrt",mi,5,0.87399
+bank-marketing,1,"one bin count, cbrt",mi,10,0.89281
+bank-marketing,1,"one bin count, cbrt",mrmr,5,0.85068
+bank-marketing,1,"one bin count, cbrt",mrmr,10,0.86638
+bank-marketing,1,"one bin count, cbrt",cmim,5,0.87399
+bank-marketing,1,"one bin count, cbrt",cmim,10,0.88344
+bank-marketing,1,"one bin count, cbrt",jmi,5,0.87399
+bank-marketing,1,"one bin count, cbrt",jmi,10,0.90136
+bank-marketing,2,one bin count,mi,5,0.89106
+bank-marketing,2,one bin count,mi,10,0.91266
+bank-marketing,2,one bin count,mrmr,5,0.87281
+bank-marketing,2,one bin count,mrmr,10,0.88064
+bank-marketing,2,one bin count,cmim,5,0.90048
+bank-marketing,2,one bin count,cmim,10,0.90994
+bank-marketing,2,one bin count,jmi,5,0.89614
+bank-marketing,2,one bin count,jmi,10,0.91465
+bank-marketing,2,default,mi,5,0.89106
+bank-marketing,2,default,mi,10,0.91266
+bank-marketing,2,default,mrmr,5,0.87281
+bank-marketing,2,default,mrmr,10,0.88779
+bank-marketing,2,default,cmim,5,0.89845
+bank-marketing,2,default,cmim,10,0.901
+bank-marketing,2,default,jmi,5,0.8946
+bank-marketing,2,default,jmi,10,0.91266
+bank-marketing,2,"one bin count, cbrt",mi,5,0.89614
+bank-marketing,2,"one bin count, cbrt",mi,10,0.91266
+bank-marketing,2,"one bin count, cbrt",mrmr,5,0.87281
+bank-marketing,2,"one bin count, cbrt",mrmr,10,0.88779
+bank-marketing,2,"one bin count, cbrt",cmim,5,0.90048
+bank-marketing,2,"one bin count, cbrt",cmim,10,0.90994
+bank-marketing,2,"one bin count, cbrt",jmi,5,0.89614
+bank-marketing,2,"one bin count, cbrt",jmi,10,0.91465
+bank-marketing,3,one bin count,mi,5,0.90437
+bank-marketing,3,one bin count,mi,10,0.92447
+bank-marketing,3,one bin count,mrmr,5,0.88828
+bank-marketing,3,one bin count,mrmr,10,0.89986
+bank-marketing,3,one bin count,cmim,5,0.90437
+bank-marketing,3,one bin count,cmim,10,0.92083
+bank-marketing,3,one bin count,jmi,5,0.90437
+bank-marketing,3,one bin count,jmi,10,0.9289
+bank-marketing,3,default,mi,5,0.90437
+bank-marketing,3,default,mi,10,0.92447
+bank-marketing,3,default,mrmr,5,0.88828
+bank-marketing,3,default,mrmr,10,0.89986
+bank-marketing,3,default,cmim,5,0.9151
+bank-marketing,3,default,cmim,10,0.92924
+bank-marketing,3,default,jmi,5,0.92596
+bank-marketing,3,default,jmi,10,0.92834
+bank-marketing,3,"one bin count, cbrt",mi,5,0.90437
+bank-marketing,3,"one bin count, cbrt",mi,10,0.92447
+bank-marketing,3,"one bin count, cbrt",mrmr,5,0.88536
+bank-marketing,3,"one bin count, cbrt",mrmr,10,0.90678
+bank-marketing,3,"one bin count, cbrt",cmim,5,0.90437
+bank-marketing,3,"one bin count, cbrt",cmim,10,0.92083
+bank-marketing,3,"one bin count, cbrt",jmi,5,0.90437
+bank-marketing,3,"one bin count, cbrt",jmi,10,0.9289
+bank-marketing,4,one bin count,mi,5,0.89853
+bank-marketing,4,one bin count,mi,10,0.91665
+bank-marketing,4,one bin count,mrmr,5,0.88441
+bank-marketing,4,one bin count,mrmr,10,0.8992
+bank-marketing,4,one bin count,cmim,5,0.91373
+bank-marketing,4,one bin count,cmim,10,0.92591
+bank-marketing,4,one bin count,jmi,5,0.90961
+bank-marketing,4,one bin count,jmi,10,0.92966
+bank-marketing,4,default,mi,5,0.89853
+bank-marketing,4,default,mi,10,0.91665
+bank-marketing,4,default,mrmr,5,0.88441
+bank-marketing,4,default,mrmr,10,0.89017
+bank-marketing,4,default,cmim,5,0.90761
+bank-marketing,4,default,cmim,10,0.92368
+bank-marketing,4,default,jmi,5,0.9114
+bank-marketing,4,default,jmi,10,0.92585
+bank-marketing,4,"one bin count, cbrt",mi,5,0.89853
+bank-marketing,4,"one bin count, cbrt",mi,10,0.91665
+bank-marketing,4,"one bin count, cbrt",mrmr,5,0.87653
+bank-marketing,4,"one bin count, cbrt",mrmr,10,0.89017
+bank-marketing,4,"one bin count, cbrt",cmim,5,0.89853
+bank-marketing,4,"one bin count, cbrt",cmim,10,0.91311
+bank-marketing,4,"one bin count, cbrt",jmi,5,0.89853
+bank-marketing,4,"one bin count, cbrt",jmi,10,0.92966
+phoneme,0,one bin count,mi,5,0.9531
+phoneme,0,one bin count,mi,10,0.9531
+phoneme,0,one bin count,mrmr,5,0.9531
+phoneme,0,one bin count,mrmr,10,0.9531
+phoneme,0,one bin count,cmim,5,0.9531
+phoneme,0,one bin count,cmim,10,0.9531
+phoneme,0,one bin count,jmi,5,0.9531
+phoneme,0,one bin count,jmi,10,0.9531
+phoneme,0,default,mi,5,0.9531
+phoneme,0,default,mi,10,0.9531
+phoneme,0,default,mrmr,5,0.9531
+phoneme,0,default,mrmr,10,0.9531
+phoneme,0,default,cmim,5,0.9531
+phoneme,0,default,cmim,10,0.9531
+phoneme,0,default,jmi,5,0.9531
+phoneme,0,default,jmi,10,0.9531
+phoneme,0,"one bin count, cbrt",mi,5,0.9531
+phoneme,0,"one bin count, cbrt",mi,10,0.9531
+phoneme,0,"one bin count, cbrt",mrmr,5,0.9531
+phoneme,0,"one bin count, cbrt",mrmr,10,0.9531
+phoneme,0,"one bin count, cbrt",cmim,5,0.9531
+phoneme,0,"one bin count, cbrt",cmim,10,0.9531
+phoneme,0,"one bin count, cbrt",jmi,5,0.9531
+phoneme,0,"one bin count, cbrt",jmi,10,0.9531
+phoneme,1,one bin count,mi,5,0.94537
+phoneme,1,one bin count,mi,10,0.94537
+phoneme,1,one bin count,mrmr,5,0.94537
+phoneme,1,one bin count,mrmr,10,0.94537
+phoneme,1,one bin count,cmim,5,0.94537
+phoneme,1,one bin count,cmim,10,0.94537
+phoneme,1,one bin count,jmi,5,0.94537
+phoneme,1,one bin count,jmi,10,0.94537
+phoneme,1,default,mi,5,0.94537
+phoneme,1,default,mi,10,0.94537
+phoneme,1,default,mrmr,5,0.94537
+phoneme,1,default,mrmr,10,0.94537
+phoneme,1,default,cmim,5,0.94537
+phoneme,1,default,cmim,10,0.94537
+phoneme,1,default,jmi,5,0.94537
+phoneme,1,default,jmi,10,0.94537
+phoneme,1,"one bin count, cbrt",mi,5,0.94537
+phoneme,1,"one bin count, cbrt",mi,10,0.94537
+phoneme,1,"one bin count, cbrt",mrmr,5,0.94537
+phoneme,1,"one bin count, cbrt",mrmr,10,0.94537
+phoneme,1,"one bin count, cbrt",cmim,5,0.94537
+phoneme,1,"one bin count, cbrt",cmim,10,0.94537
+phoneme,1,"one bin count, cbrt",jmi,5,0.94537
+phoneme,1,"one bin count, cbrt",jmi,10,0.94537
+phoneme,2,one bin count,mi,5,0.95538
+phoneme,2,one bin count,mi,10,0.95538
+phoneme,2,one bin count,mrmr,5,0.95538
+phoneme,2,one bin count,mrmr,10,0.95538
+phoneme,2,one bin count,cmim,5,0.95538
+phoneme,2,one bin count,cmim,10,0.95538
+phoneme,2,one bin count,jmi,5,0.95538
+phoneme,2,one bin count,jmi,10,0.95538
+phoneme,2,default,mi,5,0.95538
+phoneme,2,default,mi,10,0.95538
+phoneme,2,default,mrmr,5,0.95538
+phoneme,2,default,mrmr,10,0.95538
+phoneme,2,default,cmim,5,0.95538
+phoneme,2,default,cmim,10,0.95538
+phoneme,2,default,jmi,5,0.95538
+phoneme,2,default,jmi,10,0.95538
+phoneme,2,"one bin count, cbrt",mi,5,0.95538
+phoneme,2,"one bin count, cbrt",mi,10,0.95538
+phoneme,2,"one bin count, cbrt",mrmr,5,0.95538
+phoneme,2,"one bin count, cbrt",mrmr,10,0.95538
+phoneme,2,"one bin count, cbrt",cmim,5,0.95538
+phoneme,2,"one bin count, cbrt",cmim,10,0.95538
+phoneme,2,"one bin count, cbrt",jmi,5,0.95538
+phoneme,2,"one bin count, cbrt",jmi,10,0.95538
+phoneme,3,one bin count,mi,5,0.96125
+phoneme,3,one bin count,mi,10,0.96125
+phoneme,3,one bin count,mrmr,5,0.96125
+phoneme,3,one bin count,mrmr,10,0.96125
+phoneme,3,one bin count,cmim,5,0.96125
+phoneme,3,one bin count,cmim,10,0.96125
+phoneme,3,one bin count,jmi,5,0.96125
+phoneme,3,one bin count,jmi,10,0.96125
+phoneme,3,default,mi,5,0.96125
+phoneme,3,default,mi,10,0.96125
+phoneme,3,default,mrmr,5,0.96125
+phoneme,3,default,mrmr,10,0.96125
+phoneme,3,default,cmim,5,0.96125
+phoneme,3,default,cmim,10,0.96125
+phoneme,3,default,jmi,5,0.96125
+phoneme,3,default,jmi,10,0.96125
+phoneme,3,"one bin count, cbrt",mi,5,0.96125
+phoneme,3,"one bin count, cbrt",mi,10,0.96125
+phoneme,3,"one bin count, cbrt",mrmr,5,0.96125
+phoneme,3,"one bin count, cbrt",mrmr,10,0.96125
+phoneme,3,"one bin count, cbrt",cmim,5,0.96125
+phoneme,3,"one bin count, cbrt",cmim,10,0.96125
+phoneme,3,"one bin count, cbrt",jmi,5,0.96125
+phoneme,3,"one bin count, cbrt",jmi,10,0.96125
+phoneme,4,one bin count,mi,5,0.9572
+phoneme,4,one bin count,mi,10,0.9572
+phoneme,4,one bin count,mrmr,5,0.9572
+phoneme,4,one bin count,mrmr,10,0.9572
+phoneme,4,one bin count,cmim,5,0.9572
+phoneme,4,one bin count,cmim,10,0.9572
+phoneme,4,one bin count,jmi,5,0.9572
+phoneme,4,one bin count,jmi,10,0.9572
+phoneme,4,default,mi,5,0.9572
+phoneme,4,default,mi,10,0.9572
+phoneme,4,default,mrmr,5,0.9572
+phoneme,4,default,mrmr,10,0.9572
+phoneme,4,default,cmim,5,0.9572
+phoneme,4,default,cmim,10,0.9572
+phoneme,4,default,jmi,5,0.9572
+phoneme,4,default,jmi,10,0.9572
+phoneme,4,"one bin count, cbrt",mi,5,0.9572
+phoneme,4,"one bin count, cbrt",mi,10,0.9572
+phoneme,4,"one bin count, cbrt",mrmr,5,0.9572
+phoneme,4,"one bin count, cbrt",mrmr,10,0.9572
+phoneme,4,"one bin count, cbrt",cmim,5,0.9572
+phoneme,4,"one bin count, cbrt",cmim,10,0.9572
+phoneme,4,"one bin count, cbrt",jmi,5,0.9572
+phoneme,4,"one bin count, cbrt",jmi,10,0.9572
+spambase,0,one bin count,mi,5,0.93976
+spambase,0,one bin count,mi,10,0.96931
+spambase,0,one bin count,mrmr,5,0.95769
+spambase,0,one bin count,mrmr,10,0.97263
+spambase,0,one bin count,cmim,5,0.94229
+spambase,0,one bin count,cmim,10,0.9754
+spambase,0,one bin count,jmi,5,0.95855
+spambase,0,one bin count,jmi,10,0.9769
+spambase,0,default,mi,5,0.94229
+spambase,0,default,mi,10,0.96931
+spambase,0,default,mrmr,5,0.95939
+spambase,0,default,mrmr,10,0.97182
+spambase,0,default,cmim,5,0.94229
+spambase,0,default,cmim,10,0.9754
+spambase,0,default,jmi,5,0.95855
+spambase,0,default,jmi,10,0.9769
+spambase,0,"one bin count, cbrt",mi,5,0.94229
+spambase,0,"one bin count, cbrt",mi,10,0.96931
+spambase,0,"one bin count, cbrt",mrmr,5,0.95769
+spambase,0,"one bin count, cbrt",mrmr,10,0.97182
+spambase,0,"one bin count, cbrt",cmim,5,0.94229
+spambase,0,"one bin count, cbrt",cmim,10,0.9754
+spambase,0,"one bin count, cbrt",jmi,5,0.94229
+spambase,0,"one bin count, cbrt",jmi,10,0.97024
+spambase,1,one bin count,mi,5,0.93614
+spambase,1,one bin count,mi,10,0.97262
+spambase,1,one bin count,mrmr,5,0.9483
+spambase,1,one bin count,mrmr,10,0.9734
+spambase,1,one bin count,cmim,5,0.95686
+spambase,1,one bin count,cmim,10,0.97921
+spambase,1,one bin count,jmi,5,0.95686
+spambase,1,one bin count,jmi,10,0.97656
+spambase,1,default,mi,5,0.93503
+spambase,1,default,mi,10,0.97262
+spambase,1,default,mrmr,5,0.94935
+spambase,1,default,mrmr,10,0.9734
+spambase,1,default,cmim,5,0.95686
+spambase,1,default,cmim,10,0.97921
+spambase,1,default,jmi,5,0.95686
+spambase,1,default,jmi,10,0.97656
+spambase,1,"one bin count, cbrt",mi,5,0.93503
+spambase,1,"one bin count, cbrt",mi,10,0.97262
+spambase,1,"one bin count, cbrt",mrmr,5,0.9483
+spambase,1,"one bin count, cbrt",mrmr,10,0.9734
+spambase,1,"one bin count, cbrt",cmim,5,0.93896
+spambase,1,"one bin count, cbrt",cmim,10,0.97921
+spambase,1,"one bin count, cbrt",jmi,5,0.93896
+spambase,1,"one bin count, cbrt",jmi,10,0.97656
+spambase,2,one bin count,mi,5,0.94892
+spambase,2,one bin count,mi,10,0.96924
+spambase,2,one bin count,mrmr,5,0.94541
+spambase,2,one bin count,mrmr,10,0.96826
+spambase,2,one bin count,cmim,5,0.94892
+spambase,2,one bin count,cmim,10,0.97341
+spambase,2,one bin count,jmi,5,0.9555
+spambase,2,one bin count,jmi,10,0.97391
+spambase,2,default,mi,5,0.94266
+spambase,2,default,mi,10,0.96924
+spambase,2,default,mrmr,5,0.94541
+spambase,2,default,mrmr,10,0.96826
+spambase,2,default,cmim,5,0.94892
+spambase,2,default,cmim,10,0.97341
+spambase,2,default,jmi,5,0.9555
+spambase,2,default,jmi,10,0.97391
+spambase,2,"one bin count, cbrt",mi,5,0.94892
+spambase,2,"one bin count, cbrt",mi,10,0.96924
+spambase,2,"one bin count, cbrt",mrmr,5,0.94541
+spambase,2,"one bin count, cbrt",mrmr,10,0.96826
+spambase,2,"one bin count, cbrt",cmim,5,0.94618
+spambase,2,"one bin count, cbrt",cmim,10,0.97341
+spambase,2,"one bin count, cbrt",jmi,5,0.94618
+spambase,2,"one bin count, cbrt",jmi,10,0.97391
+spambase,3,one bin count,mi,5,0.94938
+spambase,3,one bin count,mi,10,0.97686
+spambase,3,one bin count,mrmr,5,0.95789
+spambase,3,one bin count,mrmr,10,0.97955
+spambase,3,one bin count,cmim,5,0.94938
+spambase,3,one bin count,cmim,10,0.97829
+spambase,3,one bin count,jmi,5,0.96596
+spambase,3,one bin count,jmi,10,0.98067
+spambase,3,default,mi,5,0.94938
+spambase,3,default,mi,10,0.97686
+spambase,3,default,mrmr,5,0.95789
+spambase,3,default,mrmr,10,0.97955
+spambase,3,default,cmim,5,0.94938
+spambase,3,default,cmim,10,0.97829
+spambase,3,default,jmi,5,0.96596
+spambase,3,default,jmi,10,0.98067
+spambase,3,"one bin count, cbrt",mi,5,0.94938
+spambase,3,"one bin count, cbrt",mi,10,0.97686
+spambase,3,"one bin count, cbrt",mrmr,5,0.95789
+spambase,3,"one bin count, cbrt",mrmr,10,0.97955
+spambase,3,"one bin count, cbrt",cmim,5,0.94938
+spambase,3,"one bin count, cbrt",cmim,10,0.97829
+spambase,3,"one bin count, cbrt",jmi,5,0.94938
+spambase,3,"one bin count, cbrt",jmi,10,0.98067
+spambase,4,one bin count,mi,5,0.95426
+spambase,4,one bin count,mi,10,0.97941
+spambase,4,one bin count,mrmr,5,0.95958
+spambase,4,one bin count,mrmr,10,0.97786
+spambase,4,one bin count,cmim,5,0.96026
+spambase,4,one bin count,cmim,10,0.98438
+spambase,4,one bin count,jmi,5,0.9665
+spambase,4,one bin count,jmi,10,0.98117
+spambase,4,default,mi,5,0.96026
+spambase,4,default,mi,10,0.97941
+spambase,4,default,mrmr,5,0.95958
+spambase,4,default,mrmr,10,0.97786
+spambase,4,default,cmim,5,0.96026
+spambase,4,default,cmim,10,0.98438
+spambase,4,default,jmi,5,0.9665
+spambase,4,default,jmi,10,0.98117
+spambase,4,"one bin count, cbrt",mi,5,0.96026
+spambase,4,"one bin count, cbrt",mi,10,0.97941
+spambase,4,"one bin count, cbrt",mrmr,5,0.95958
+spambase,4,"one bin count, cbrt",mrmr,10,0.97786
+spambase,4,"one bin count, cbrt",cmim,5,0.96026
+spambase,4,"one bin count, cbrt",cmim,10,0.98438
+spambase,4,"one bin count, cbrt",jmi,5,0.9665
+spambase,4,"one bin count, cbrt",jmi,10,0.98117
+madelon,0,one bin count,mi,5,0.83052
+madelon,0,one bin count,mi,10,0.86911
+madelon,0,one bin count,mrmr,5,0.56189
+madelon,0,one bin count,mrmr,10,0.61169
+madelon,0,one bin count,cmim,5,0.88188
+madelon,0,one bin count,cmim,10,0.9499
+madelon,0,one bin count,jmi,5,0.85345
+madelon,0,one bin count,jmi,10,0.89525
+madelon,0,default,mi,5,0.78901
+madelon,0,default,mi,10,0.86911
+madelon,0,default,mrmr,5,0.555
+madelon,0,default,mrmr,10,0.62959
+madelon,0,default,cmim,5,0.88188
+madelon,0,default,cmim,10,0.9499
+madelon,0,default,jmi,5,0.85686
+madelon,0,default,jmi,10,0.89525
+madelon,0,"one bin count, cbrt",mi,5,0.78901
+madelon,0,"one bin count, cbrt",mi,10,0.87771
+madelon,0,"one bin count, cbrt",mrmr,5,0.56612
+madelon,0,"one bin count, cbrt",mrmr,10,0.56232
+madelon,0,"one bin count, cbrt",cmim,5,0.87734
+madelon,0,"one bin count, cbrt",cmim,10,0.9399
+madelon,0,"one bin count, cbrt",jmi,5,0.832
+madelon,0,"one bin count, cbrt",jmi,10,0.90027
+madelon,1,one bin count,mi,5,0.83749
+madelon,1,one bin count,mi,10,0.81229
+madelon,1,one bin count,mrmr,5,0.58936
+madelon,1,one bin count,mrmr,10,0.64327
+madelon,1,one bin count,cmim,5,0.85249
+madelon,1,one bin count,cmim,10,0.9383
+madelon,1,one bin count,jmi,5,0.84991
+madelon,1,one bin count,jmi,10,0.88209
+madelon,1,default,mi,5,0.77777
+madelon,1,default,mi,10,0.87062
+madelon,1,default,mrmr,5,0.57901
+madelon,1,default,mrmr,10,0.60367
+madelon,1,default,cmim,5,0.85249
+madelon,1,default,cmim,10,0.9383
+madelon,1,default,jmi,5,0.84982
+madelon,1,default,jmi,10,0.88209
+madelon,1,"one bin count, cbrt",mi,5,0.82891
+madelon,1,"one bin count, cbrt",mi,10,0.82541
+madelon,1,"one bin count, cbrt",mrmr,5,0.56664
+madelon,1,"one bin count, cbrt",mrmr,10,0.70604
+madelon,1,"one bin count, cbrt",cmim,5,0.86284
+madelon,1,"one bin count, cbrt",cmim,10,0.93263
+madelon,1,"one bin count, cbrt",jmi,5,0.84982
+madelon,1,"one bin count, cbrt",jmi,10,0.88473
+madelon,2,one bin count,mi,5,0.85611
+madelon,2,one bin count,mi,10,0.88164
+madelon,2,one bin count,mrmr,5,0.66828
+madelon,2,one bin count,mrmr,10,0.63959
+madelon,2,one bin count,cmim,5,0.84436
+madelon,2,one bin count,cmim,10,0.94377
+madelon,2,one bin count,jmi,5,0.84274
+madelon,2,one bin count,jmi,10,0.89086
+madelon,2,default,mi,5,0.78962
+madelon,2,default,mi,10,0.88164
+madelon,2,default,mrmr,5,0.66828
+madelon,2,default,mrmr,10,0.63967
+madelon,2,default,cmim,5,0.84436
+madelon,2,default,cmim,10,0.94377
+madelon,2,default,jmi,5,0.84509
+madelon,2,default,jmi,10,0.89086
+madelon,2,"one bin count, cbrt",mi,5,0.84428
+madelon,2,"one bin count, cbrt",mi,10,0.86463
+madelon,2,"one bin count, cbrt",mrmr,5,0.56161
+madelon,2,"one bin count, cbrt",mrmr,10,0.63185
+madelon,2,"one bin count, cbrt",cmim,5,0.84436
+madelon,2,"one bin count, cbrt",cmim,10,0.94118
+madelon,2,"one bin count, cbrt",jmi,5,0.85417
+madelon,2,"one bin count, cbrt",jmi,10,0.89086
+madelon,3,one bin count,mi,5,0.83259
+madelon,3,one bin count,mi,10,0.87476
+madelon,3,one bin count,mrmr,5,0.59212
+madelon,3,one bin count,mrmr,10,0.62629
+madelon,3,one bin count,cmim,5,0.87725
+madelon,3,one bin count,cmim,10,0.93781
+madelon,3,one bin count,jmi,5,0.85373
+madelon,3,one bin count,jmi,10,0.90133
+madelon,3,default,mi,5,0.77422
+madelon,3,default,mi,10,0.87476
+madelon,3,default,mrmr,5,0.57743
+madelon,3,default,mrmr,10,0.65237
+madelon,3,default,cmim,5,0.88315
+madelon,3,default,cmim,10,0.93802
+madelon,3,default,jmi,5,0.85373
+madelon,3,default,jmi,10,0.90133
+madelon,3,"one bin count, cbrt",mi,5,0.77422
+madelon,3,"one bin count, cbrt",mi,10,0.87861
+madelon,3,"one bin count, cbrt",mrmr,5,0.5896
+madelon,3,"one bin count, cbrt",mrmr,10,0.58016
+madelon,3,"one bin count, cbrt",cmim,5,0.90349
+madelon,3,"one bin count, cbrt",cmim,10,0.94595
+madelon,3,"one bin count, cbrt",jmi,5,0.84741
+madelon,3,"one bin count, cbrt",jmi,10,0.92997
+madelon,4,one bin count,mi,5,0.86018
+madelon,4,one bin count,mi,10,0.87966
+madelon,4,one bin count,mrmr,5,0.62141
+madelon,4,one bin count,mrmr,10,0.61602
+madelon,4,one bin count,cmim,5,0.88786
+madelon,4,one bin count,cmim,10,0.95207
+madelon,4,one bin count,jmi,5,0.85942
+madelon,4,one bin count,jmi,10,0.91115
+madelon,4,default,mi,5,0.80626
+madelon,4,default,mi,10,0.87479
+madelon,4,default,mrmr,5,0.63617
+madelon,4,default,mrmr,10,0.60984
+madelon,4,default,cmim,5,0.88786
+madelon,4,default,cmim,10,0.94793
+madelon,4,default,jmi,5,0.85845
+madelon,4,default,jmi,10,0.91115
+madelon,4,"one bin count, cbrt",mi,5,0.84962
+madelon,4,"one bin count, cbrt",mi,10,0.91115
+madelon,4,"one bin count, cbrt",mrmr,5,0.58337
+madelon,4,"one bin count, cbrt",mrmr,10,0.70297
+madelon,4,"one bin count, cbrt",cmim,5,0.88379
+madelon,4,"one bin count, cbrt",cmim,10,0.945
+madelon,4,"one bin count, cbrt",jmi,5,0.86895
+madelon,4,"one bin count, cbrt",jmi,10,0.91115
+kc1,0,one bin count,mi,5,0.77882
+kc1,0,one bin count,mi,10,0.79515
+kc1,0,one bin count,mrmr,5,0.79513
+kc1,0,one bin count,mrmr,10,0.75893
+kc1,0,one bin count,cmim,5,0.79453
+kc1,0,one bin count,cmim,10,0.78759
+kc1,0,one bin count,jmi,5,0.77111
+kc1,0,one bin count,jmi,10,0.78798
+kc1,0,default,mi,5,0.76193
+kc1,0,default,mi,10,0.78175
+kc1,0,default,mrmr,5,0.7769
+kc1,0,default,mrmr,10,0.75893
+kc1,0,default,cmim,5,0.76673
+kc1,0,default,cmim,10,0.78483
+kc1,0,default,jmi,5,0.78742
+kc1,0,default,jmi,10,0.79375
+kc1,0,"one bin count, cbrt",mi,5,0.75432
+kc1,0,"one bin count, cbrt",mi,10,0.79515
+kc1,0,"one bin count, cbrt",mrmr,5,0.79513
+kc1,0,"one bin count, cbrt",mrmr,10,0.79847
+kc1,0,"one bin count, cbrt",cmim,5,0.78246
+kc1,0,"one bin count, cbrt",cmim,10,0.7917
+kc1,0,"one bin count, cbrt",jmi,5,0.77223
+kc1,0,"one bin count, cbrt",jmi,10,0.77962
+kc1,1,one bin count,mi,5,0.75772
+kc1,1,one bin count,mi,10,0.75023
+kc1,1,one bin count,mrmr,5,0.79259
+kc1,1,one bin count,mrmr,10,0.83342
+kc1,1,one bin count,cmim,5,0.80476
+kc1,1,one bin count,cmim,10,0.81245
+kc1,1,one bin count,jmi,5,0.7758
+kc1,1,one bin count,jmi,10,0.78378
+kc1,1,default,mi,5,0.77608
+kc1,1,default,mi,10,0.74523
+kc1,1,default,mrmr,5,0.76723
+kc1,1,default,mrmr,10,0.80524
+kc1,1,default,cmim,5,0.76119
+kc1,1,default,cmim,10,0.77863
+kc1,1,default,jmi,5,0.77046
+kc1,1,default,jmi,10,0.74691
+kc1,1,"one bin count, cbrt",mi,5,0.79367
+kc1,1,"one bin count, cbrt",mi,10,0.73611
+kc1,1,"one bin count, cbrt",mrmr,5,0.75559
+kc1,1,"one bin count, cbrt",mrmr,10,0.82336
+kc1,1,"one bin count, cbrt",cmim,5,0.75372
+kc1,1,"one bin count, cbrt",cmim,10,0.80931
+kc1,1,"one bin count, cbrt",jmi,5,0.76673
+kc1,1,"one bin count, cbrt",jmi,10,0.76456
+kc1,2,one bin count,mi,5,0.76979
+kc1,2,one bin count,mi,10,0.75462
+kc1,2,one bin count,mrmr,5,0.76303
+kc1,2,one bin count,mrmr,10,0.73868
+kc1,2,one bin count,cmim,5,0.77145
+kc1,2,one bin count,cmim,10,0.73868
+kc1,2,one bin count,jmi,5,0.8139
+kc1,2,one bin count,jmi,10,0.7488
+kc1,2,default,mi,5,0.77561
+kc1,2,default,mi,10,0.74725
+kc1,2,default,mrmr,5,0.77145
+kc1,2,default,mrmr,10,0.73868
+kc1,2,default,cmim,5,0.77145
+kc1,2,default,cmim,10,0.73868
+kc1,2,default,jmi,5,0.77811
+kc1,2,default,jmi,10,0.75859
+kc1,2,"one bin count, cbrt",mi,5,0.73275
+kc1,2,"one bin count, cbrt",mi,10,0.77177
+kc1,2,"one bin count, cbrt",mrmr,5,0.77145
+kc1,2,"one bin count, cbrt",mrmr,10,0.73626
+kc1,2,"one bin count, cbrt",cmim,5,0.77145
+kc1,2,"one bin count, cbrt",cmim,10,0.73919
+kc1,2,"one bin count, cbrt",jmi,5,0.73816
+kc1,2,"one bin count, cbrt",jmi,10,0.75092
+kc1,3,one bin count,mi,5,0.8175
+kc1,3,one bin count,mi,10,0.8079
+kc1,3,one bin count,mrmr,5,0.76443
+kc1,3,one bin count,mrmr,10,0.80069
+kc1,3,one bin count,cmim,5,0.78343
+kc1,3,one bin count,cmim,10,0.79158
+kc1,3,one bin count,jmi,5,0.80901
+kc1,3,one bin count,jmi,10,0.82344
+kc1,3,default,mi,5,0.79288
+kc1,3,default,mi,10,0.7873
+kc1,3,default,mrmr,5,0.81793
+kc1,3,default,mrmr,10,0.82084
+kc1,3,default,cmim,5,0.79609
+kc1,3,default,cmim,10,0.80718
+kc1,3,default,jmi,5,0.8065
+kc1,3,default,jmi,10,0.81476
+kc1,3,"one bin count, cbrt",mi,5,0.74996
+kc1,3,"one bin count, cbrt",mi,10,0.78994
+kc1,3,"one bin count, cbrt",mrmr,5,0.78192
+kc1,3,"one bin count, cbrt",mrmr,10,0.80835
+kc1,3,"one bin count, cbrt",cmim,5,0.78192
+kc1,3,"one bin count, cbrt",cmim,10,0.81478
+kc1,3,"one bin count, cbrt",jmi,5,0.77739
+kc1,3,"one bin count, cbrt",jmi,10,0.79024
+kc1,4,one bin count,mi,5,0.73883
+kc1,4,one bin count,mi,10,0.74784
+kc1,4,one bin count,mrmr,5,0.79252
+kc1,4,one bin count,mrmr,10,0.77835
+kc1,4,one bin count,cmim,5,0.81731
+kc1,4,one bin count,cmim,10,0.83665
+kc1,4,one bin count,jmi,5,0.81292
+kc1,4,one bin count,jmi,10,0.77353
+kc1,4,default,mi,5,0.76895
+kc1,4,default,mi,10,0.75261
+kc1,4,default,mrmr,5,0.75086
+kc1,4,default,mrmr,10,0.76143
+kc1,4,default,cmim,5,0.77455
+kc1,4,default,cmim,10,0.80214
+kc1,4,default,jmi,5,0.77526
+kc1,4,default,jmi,10,0.74639
+kc1,4,"one bin count, cbrt",mi,5,0.74957
+kc1,4,"one bin count, cbrt",mi,10,0.765
+kc1,4,"one bin count, cbrt",mrmr,5,0.79252
+kc1,4,"one bin count, cbrt",mrmr,10,0.77835
+kc1,4,"one bin count, cbrt",cmim,5,0.79252
+kc1,4,"one bin count, cbrt",cmim,10,0.82299
+kc1,4,"one bin count, cbrt",jmi,5,0.76478
+kc1,4,"one bin count, cbrt",jmi,10,0.76463
+churn,0,one bin count,mi,5,0.8588
+churn,0,one bin count,mi,10,0.89827
+churn,0,one bin count,mrmr,5,0.8611
+churn,0,one bin count,mrmr,10,0.90968
+churn,0,one bin count,cmim,5,0.89472
+churn,0,one bin count,cmim,10,0.90954
+churn,0,one bin count,jmi,5,0.87968
+churn,0,one bin count,jmi,10,0.89827
+churn,0,default,mi,5,0.8588
+churn,0,default,mi,10,0.89827
+churn,0,default,mrmr,5,0.8611
+churn,0,default,mrmr,10,0.90968
+churn,0,default,cmim,5,0.89472
+churn,0,default,cmim,10,0.90954
+churn,0,default,jmi,5,0.87968
+churn,0,default,jmi,10,0.89827
+churn,0,"one bin count, cbrt",mi,5,0.86718
+churn,0,"one bin count, cbrt",mi,10,0.89827
+churn,0,"one bin count, cbrt",mrmr,5,0.8611
+churn,0,"one bin count, cbrt",mrmr,10,0.90933
+churn,0,"one bin count, cbrt",cmim,5,0.89472
+churn,0,"one bin count, cbrt",cmim,10,0.90954
+churn,0,"one bin count, cbrt",jmi,5,0.88022
+churn,0,"one bin count, cbrt",jmi,10,0.89685
+churn,1,one bin count,mi,5,0.86991
+churn,1,one bin count,mi,10,0.90741
+churn,1,one bin count,mrmr,5,0.866
+churn,1,one bin count,mrmr,10,0.91298
+churn,1,one bin count,cmim,5,0.89194
+churn,1,one bin count,cmim,10,0.92371
+churn,1,one bin count,jmi,5,0.88014
+churn,1,one bin count,jmi,10,0.91616
+churn,1,default,mi,5,0.86991
+churn,1,default,mi,10,0.90741
+churn,1,default,mrmr,5,0.866
+churn,1,default,mrmr,10,0.91298
+churn,1,default,cmim,5,0.89194
+churn,1,default,cmim,10,0.92371
+churn,1,default,jmi,5,0.88014
+churn,1,default,jmi,10,0.91616
+churn,1,"one bin count, cbrt",mi,5,0.86991
+churn,1,"one bin count, cbrt",mi,10,0.9071
+churn,1,"one bin count, cbrt",mrmr,5,0.87396
+churn,1,"one bin count, cbrt",mrmr,10,0.91027
+churn,1,"one bin count, cbrt",cmim,5,0.88711
+churn,1,"one bin count, cbrt",cmim,10,0.92355
+churn,1,"one bin count, cbrt",jmi,5,0.88014
+churn,1,"one bin count, cbrt",jmi,10,0.91616
+churn,2,one bin count,mi,5,0.887
+churn,2,one bin count,mi,10,0.90834
+churn,2,one bin count,mrmr,5,0.92148
+churn,2,one bin count,mrmr,10,0.93622
+churn,2,one bin count,cmim,5,0.91958
+churn,2,one bin count,cmim,10,0.93215
+churn,2,one bin count,jmi,5,0.89734
+churn,2,one bin count,jmi,10,0.90834
+churn,2,default,mi,5,0.887
+churn,2,default,mi,10,0.90834
+churn,2,default,mrmr,5,0.92148
+churn,2,default,mrmr,10,0.93622
+churn,2,default,cmim,5,0.91958
+churn,2,default,cmim,10,0.93215
+churn,2,default,jmi,5,0.89734
+churn,2,default,jmi,10,0.90834
+churn,2,"one bin count, cbrt",mi,5,0.887
+churn,2,"one bin count, cbrt",mi,10,0.90834
+churn,2,"one bin count, cbrt",mrmr,5,0.92148
+churn,2,"one bin count, cbrt",mrmr,10,0.93081
+churn,2,"one bin count, cbrt",cmim,5,0.92004
+churn,2,"one bin count, cbrt",cmim,10,0.936
+churn,2,"one bin count, cbrt",jmi,5,0.90338
+churn,2,"one bin count, cbrt",jmi,10,0.90834
+churn,3,one bin count,mi,5,0.85638
+churn,3,one bin count,mi,10,0.89914
+churn,3,one bin count,mrmr,5,0.87901
+churn,3,one bin count,mrmr,10,0.92599
+churn,3,one bin count,cmim,5,0.89281
+churn,3,one bin count,cmim,10,0.93345
+churn,3,one bin count,jmi,5,0.87879
+churn,3,one bin count,jmi,10,0.89914
+churn,3,default,mi,5,0.85638
+churn,3,default,mi,10,0.89914
+churn,3,default,mrmr,5,0.87901
+churn,3,default,mrmr,10,0.92599
+churn,3,default,cmim,5,0.89281
+churn,3,default,cmim,10,0.93345
+churn,3,default,jmi,5,0.87879
+churn,3,default,jmi,10,0.89914
+churn,3,"one bin count, cbrt",mi,5,0.85638
+churn,3,"one bin count, cbrt",mi,10,0.89914
+churn,3,"one bin count, cbrt",mrmr,5,0.87264
+churn,3,"one bin count, cbrt",mrmr,10,0.91766
+churn,3,"one bin count, cbrt",cmim,5,0.89817
+churn,3,"one bin count, cbrt",cmim,10,0.91858
+churn,3,"one bin count, cbrt",jmi,5,0.8785
+churn,3,"one bin count, cbrt",jmi,10,0.92217
+churn,4,one bin count,mi,5,0.86122
+churn,4,one bin count,mi,10,0.90017
+churn,4,one bin count,mrmr,5,0.90245
+churn,4,one bin count,mrmr,10,0.91932
+churn,4,one bin count,cmim,5,0.90526
+churn,4,one bin count,cmim,10,0.92509
+churn,4,one bin count,jmi,5,0.88504
+churn,4,one bin count,jmi,10,0.92591
+churn,4,default,mi,5,0.86122
+churn,4,default,mi,10,0.90017
+churn,4,default,mrmr,5,0.90245
+churn,4,default,mrmr,10,0.91932
+churn,4,default,cmim,5,0.90526
+churn,4,default,cmim,10,0.92509
+churn,4,default,jmi,5,0.88504
+churn,4,default,jmi,10,0.92591
+churn,4,"one bin count, cbrt",mi,5,0.88504
+churn,4,"one bin count, cbrt",mi,10,0.90234
+churn,4,"one bin count, cbrt",mrmr,5,0.90245
+churn,4,"one bin count, cbrt",mrmr,10,0.91772
+churn,4,"one bin count, cbrt",cmim,5,0.90245
+churn,4,"one bin count, cbrt",cmim,10,0.91884
+churn,4,"one bin count, cbrt",jmi,5,0.88866
+churn,4,"one bin count, cbrt",jmi,10,0.92591
+ozone-level-8hr,0,one bin count,mi,5,0.70938
+ozone-level-8hr,0,one bin count,mi,10,0.73069
+ozone-level-8hr,0,one bin count,mrmr,5,0.81711
+ozone-level-8hr,0,one bin count,mrmr,10,0.88178
+ozone-level-8hr,0,one bin count,cmim,5,0.87947
+ozone-level-8hr,0,one bin count,cmim,10,0.90296
+ozone-level-8hr,0,one bin count,jmi,5,0.83921
+ozone-level-8hr,0,one bin count,jmi,10,0.83816
+ozone-level-8hr,0,default,mi,5,0.70938
+ozone-level-8hr,0,default,mi,10,0.73069
+ozone-level-8hr,0,default,mrmr,5,0.81711
+ozone-level-8hr,0,default,mrmr,10,0.85967
+ozone-level-8hr,0,default,cmim,5,0.87947
+ozone-level-8hr,0,default,cmim,10,0.90296
+ozone-level-8hr,0,default,jmi,5,0.83921
+ozone-level-8hr,0,default,jmi,10,0.83816
+ozone-level-8hr,0,"one bin count, cbrt",mi,5,0.70938
+ozone-level-8hr,0,"one bin count, cbrt",mi,10,0.73069
+ozone-level-8hr,0,"one bin count, cbrt",mrmr,5,0.84632
+ozone-level-8hr,0,"one bin count, cbrt",mrmr,10,0.85921
+ozone-level-8hr,0,"one bin count, cbrt",cmim,5,0.87941
+ozone-level-8hr,0,"one bin count, cbrt",cmim,10,0.91625
+ozone-level-8hr,0,"one bin count, cbrt",jmi,5,0.83553
+ozone-level-8hr,0,"one bin count, cbrt",jmi,10,0.80079
+ozone-level-8hr,1,one bin count,mi,5,0.80711
+ozone-level-8hr,1,one bin count,mi,10,0.79227
+ozone-level-8hr,1,one bin count,mrmr,5,0.86158
+ozone-level-8hr,1,one bin count,mrmr,10,0.88724
+ozone-level-8hr,1,one bin count,cmim,5,0.90309
+ozone-level-8hr,1,one bin count,cmim,10,0.91908
+ozone-level-8hr,1,one bin count,jmi,5,0.8848
+ozone-level-8hr,1,one bin count,jmi,10,0.90033
+ozone-level-8hr,1,default,mi,5,0.80711
+ozone-level-8hr,1,default,mi,10,0.79227
+ozone-level-8hr,1,default,mrmr,5,0.86158
+ozone-level-8hr,1,default,mrmr,10,0.88724
+ozone-level-8hr,1,default,cmim,5,0.90309
+ozone-level-8hr,1,default,cmim,10,0.91908
+ozone-level-8hr,1,default,jmi,5,0.8848
+ozone-level-8hr,1,default,jmi,10,0.90033
+ozone-level-8hr,1,"one bin count, cbrt",mi,5,0.80711
+ozone-level-8hr,1,"one bin count, cbrt",mi,10,0.79227
+ozone-level-8hr,1,"one bin count, cbrt",mrmr,5,0.8798
+ozone-level-8hr,1,"one bin count, cbrt",mrmr,10,0.89086
+ozone-level-8hr,1,"one bin count, cbrt",cmim,5,0.91362
+ozone-level-8hr,1,"one bin count, cbrt",cmim,10,0.91599
+ozone-level-8hr,1,"one bin count, cbrt",jmi,5,0.85395
+ozone-level-8hr,1,"one bin count, cbrt",jmi,10,0.86711
+ozone-level-8hr,2,one bin count,mi,5,0.73523
+ozone-level-8hr,2,one bin count,mi,10,0.74987
+ozone-level-8hr,2,one bin count,mrmr,5,0.81855
+ozone-level-8hr,2,one bin count,mrmr,10,0.84362
+ozone-level-8hr,2,one bin count,cmim,5,0.85253
+ozone-level-8hr,2,one bin count,cmim,10,0.8998
+ozone-level-8hr,2,one bin count,jmi,5,0.83957
+ozone-level-8hr,2,one bin count,jmi,10,0.87957
+ozone-level-8hr,2,default,mi,5,0.73523
+ozone-level-8hr,2,default,mi,10,0.74987
+ozone-level-8hr,2,default,mrmr,5,0.82171
+ozone-level-8hr,2,default,mrmr,10,0.8523
+ozone-level-8hr,2,default,cmim,5,0.85253
+ozone-level-8hr,2,default,cmim,10,0.8998
+ozone-level-8hr,2,default,jmi,5,0.79793
+ozone-level-8hr,2,default,jmi,10,0.87957
+ozone-level-8hr,2,"one bin count, cbrt",mi,5,0.73263
+ozone-level-8hr,2,"one bin count, cbrt",mi,10,0.74987
+ozone-level-8hr,2,"one bin count, cbrt",mrmr,5,0.80151
+ozone-level-8hr,2,"one bin count, cbrt",mrmr,10,0.84697
+ozone-level-8hr,2,"one bin count, cbrt",cmim,5,0.85066
+ozone-level-8hr,2,"one bin count, cbrt",cmim,10,0.88033
+ozone-level-8hr,2,"one bin count, cbrt",jmi,5,0.84125
+ozone-level-8hr,2,"one bin count, cbrt",jmi,10,0.86201
+ozone-level-8hr,3,one bin count,mi,5,0.78497
+ozone-level-8hr,3,one bin count,mi,10,0.77638
+ozone-level-8hr,3,one bin count,mrmr,5,0.8352
+ozone-level-8hr,3,one bin count,mrmr,10,0.88882
+ozone-level-8hr,3,one bin count,cmim,5,0.92086
+ozone-level-8hr,3,one bin count,cmim,10,0.93086
+ozone-level-8hr,3,one bin count,jmi,5,0.86507
+ozone-level-8hr,3,one bin count,jmi,10,0.8798
+ozone-level-8hr,3,default,mi,5,0.78497
+ozone-level-8hr,3,default,mi,10,0.77638
+ozone-level-8hr,3,default,mrmr,5,0.8352
+ozone-level-8hr,3,default,mrmr,10,0.88882
+ozone-level-8hr,3,default,cmim,5,0.92086
+ozone-level-8hr,3,default,cmim,10,0.93086
+ozone-level-8hr,3,default,jmi,5,0.86507
+ozone-level-8hr,3,default,jmi,10,0.8798
+ozone-level-8hr,3,"one bin count, cbrt",mi,5,0.7825
+ozone-level-8hr,3,"one bin count, cbrt",mi,10,0.81559
+ozone-level-8hr,3,"one bin count, cbrt",mrmr,5,0.87941
+ozone-level-8hr,3,"one bin count, cbrt",mrmr,10,0.91454
+ozone-level-8hr,3,"one bin count, cbrt",cmim,5,0.89178
+ozone-level-8hr,3,"one bin count, cbrt",cmim,10,0.90914
+ozone-level-8hr,3,"one bin count, cbrt",jmi,5,0.8477
+ozone-level-8hr,3,"one bin count, cbrt",jmi,10,0.86572
+ozone-level-8hr,4,one bin count,mi,5,0.74262
+ozone-level-8hr,4,one bin count,mi,10,0.75201
+ozone-level-8hr,4,one bin count,mrmr,5,0.82977
+ozone-level-8hr,4,one bin count,mrmr,10,0.8307
+ozone-level-8hr,4,one bin count,cmim,5,0.87915
+ozone-level-8hr,4,one bin count,cmim,10,0.89728
+ozone-level-8hr,4,one bin count,jmi,5,0.85344
+ozone-level-8hr,4,one bin count,jmi,10,0.86168
+ozone-level-8hr,4,default,mi,5,0.72534
+ozone-level-8hr,4,default,mi,10,0.75201
+ozone-level-8hr,4,default,mrmr,5,0.82641
+ozone-level-8hr,4,default,mrmr,10,0.82542
+ozone-level-8hr,4,default,cmim,5,0.87665
+ozone-level-8hr,4,default,cmim,10,0.88997
+ozone-level-8hr,4,default,jmi,5,0.86247
+ozone-level-8hr,4,default,jmi,10,0.87619
+ozone-level-8hr,4,"one bin count, cbrt",mi,5,0.72534
+ozone-level-8hr,4,"one bin count, cbrt",mi,10,0.75201
+ozone-level-8hr,4,"one bin count, cbrt",mrmr,5,0.83511
+ozone-level-8hr,4,"one bin count, cbrt",mrmr,10,0.85905
+ozone-level-8hr,4,"one bin count, cbrt",cmim,5,0.86142
+ozone-level-8hr,4,"one bin count, cbrt",cmim,10,0.88074
+ozone-level-8hr,4,"one bin count, cbrt",jmi,5,0.82341
+ozone-level-8hr,4,"one bin count, cbrt",jmi,10,0.81682
+house_sales,0,one bin count,mi,5,0.78198
+house_sales,0,one bin count,mi,10,0.76302
+house_sales,0,one bin count,mrmr,5,0.77842
+house_sales,0,one bin count,mrmr,10,0.80805
+house_sales,0,one bin count,cmim,5,0.73385
+house_sales,0,one bin count,cmim,10,0.74339
+house_sales,0,one bin count,jmi,5,0.78198
+house_sales,0,one bin count,jmi,10,0.80845
+house_sales,0,default,mi,5,0.78198
+house_sales,0,default,mi,10,0.80161
+house_sales,0,default,mrmr,5,0.77842
+house_sales,0,default,mrmr,10,0.79902
+house_sales,0,default,cmim,5,0.73385
+house_sales,0,default,cmim,10,0.75227
+house_sales,0,default,jmi,5,0.78198
+house_sales,0,default,jmi,10,0.80356
+house_sales,0,"one bin count, cbrt",mi,5,0.78198
+house_sales,0,"one bin count, cbrt",mi,10,0.76302
+house_sales,0,"one bin count, cbrt",mrmr,5,0.78118
+house_sales,0,"one bin count, cbrt",mrmr,10,0.80805
+house_sales,0,"one bin count, cbrt",cmim,5,0.74529
+house_sales,0,"one bin count, cbrt",cmim,10,0.77794
+house_sales,0,"one bin count, cbrt",jmi,5,0.78626
+house_sales,0,"one bin count, cbrt",jmi,10,0.80161
+house_sales,1,one bin count,mi,5,0.80229
+house_sales,1,one bin count,mi,10,0.83576
+house_sales,1,one bin count,mrmr,5,0.80555
+house_sales,1,one bin count,mrmr,10,0.82268
+house_sales,1,one bin count,cmim,5,0.80437
+house_sales,1,one bin count,cmim,10,0.79188
+house_sales,1,one bin count,jmi,5,0.80229
+house_sales,1,one bin count,jmi,10,0.86237
+house_sales,1,default,mi,5,0.80229
+house_sales,1,default,mi,10,0.83576
+house_sales,1,default,mrmr,5,0.80555
+house_sales,1,default,mrmr,10,0.82268
+house_sales,1,default,cmim,5,0.82567
+house_sales,1,default,cmim,10,0.81798
+house_sales,1,default,jmi,5,0.80229
+house_sales,1,default,jmi,10,0.86681
+house_sales,1,"one bin count, cbrt",mi,5,0.80229
+house_sales,1,"one bin count, cbrt",mi,10,0.83576
+house_sales,1,"one bin count, cbrt",mrmr,5,0.80555
+house_sales,1,"one bin count, cbrt",mrmr,10,0.85812
+house_sales,1,"one bin count, cbrt",cmim,5,0.79978
+house_sales,1,"one bin count, cbrt",cmim,10,0.83823
+house_sales,1,"one bin count, cbrt",jmi,5,0.78511
+house_sales,1,"one bin count, cbrt",jmi,10,0.87002
+house_sales,2,one bin count,mi,5,0.76458
+house_sales,2,one bin count,mi,10,0.76472
+house_sales,2,one bin count,mrmr,5,0.73507
+house_sales,2,one bin count,mrmr,10,0.79792
+house_sales,2,one bin count,cmim,5,0.75179
+house_sales,2,one bin count,cmim,10,0.7241
+house_sales,2,one bin count,jmi,5,0.76458
+house_sales,2,one bin count,jmi,10,0.81308
+house_sales,2,default,mi,5,0.76458
+house_sales,2,default,mi,10,0.76056
+house_sales,2,default,mrmr,5,0.73507
+house_sales,2,default,mrmr,10,0.79792
+house_sales,2,default,cmim,5,0.75179
+house_sales,2,default,cmim,10,0.7283
+house_sales,2,default,jmi,5,0.76458
+house_sales,2,default,jmi,10,0.80929
+house_sales,2,"one bin count, cbrt",mi,5,0.76458
+house_sales,2,"one bin count, cbrt",mi,10,0.76472
+house_sales,2,"one bin count, cbrt",mrmr,5,0.73507
+house_sales,2,"one bin count, cbrt",mrmr,10,0.79391
+house_sales,2,"one bin count, cbrt",cmim,5,0.7255
+house_sales,2,"one bin count, cbrt",cmim,10,0.75767
+house_sales,2,"one bin count, cbrt",jmi,5,0.76386
+house_sales,2,"one bin count, cbrt",jmi,10,0.81361
+house_sales,3,one bin count,mi,5,0.81136
+house_sales,3,one bin count,mi,10,0.7657
+house_sales,3,one bin count,mrmr,5,0.81865
+house_sales,3,one bin count,mrmr,10,0.83295
+house_sales,3,one bin count,cmim,5,0.79498
+house_sales,3,one bin count,cmim,10,0.76067
+house_sales,3,one bin count,jmi,5,0.81136
+house_sales,3,one bin count,jmi,10,0.82642
+house_sales,3,default,mi,5,0.81136
+house_sales,3,default,mi,10,0.82841
+house_sales,3,default,mrmr,5,0.81865
+house_sales,3,default,mrmr,10,0.81341
+house_sales,3,default,cmim,5,0.79498
+house_sales,3,default,cmim,10,0.75445
+house_sales,3,default,jmi,5,0.81136
+house_sales,3,default,jmi,10,0.81458
+house_sales,3,"one bin count, cbrt",mi,5,0.81136
+house_sales,3,"one bin count, cbrt",mi,10,0.7657
+house_sales,3,"one bin count, cbrt",mrmr,5,0.81865
+house_sales,3,"one bin count, cbrt",mrmr,10,0.83913
+house_sales,3,"one bin count, cbrt",cmim,5,0.7911
+house_sales,3,"one bin count, cbrt",cmim,10,0.80642
+house_sales,3,"one bin count, cbrt",jmi,5,0.79653
+house_sales,3,"one bin count, cbrt",jmi,10,0.82841
+house_sales,4,one bin count,mi,5,0.82058
+house_sales,4,one bin count,mi,10,0.8206
+house_sales,4,one bin count,mrmr,5,0.79969
+house_sales,4,one bin count,mrmr,10,0.84372
+house_sales,4,one bin count,cmim,5,0.7998
+house_sales,4,one bin count,cmim,10,0.78059
+house_sales,4,one bin count,jmi,5,0.82058
+house_sales,4,one bin count,jmi,10,0.85431
+house_sales,4,default,mi,5,0.82058
+house_sales,4,default,mi,10,0.8206
+house_sales,4,default,mrmr,5,0.79969
+house_sales,4,default,mrmr,10,0.83774
+house_sales,4,default,cmim,5,0.7998
+house_sales,4,default,cmim,10,0.78676
+house_sales,4,default,jmi,5,0.81654
+house_sales,4,default,jmi,10,0.86069
+house_sales,4,"one bin count, cbrt",mi,5,0.82058
+house_sales,4,"one bin count, cbrt",mi,10,0.8206
+house_sales,4,"one bin count, cbrt",mrmr,5,0.78493
+house_sales,4,"one bin count, cbrt",mrmr,10,0.84372
+house_sales,4,"one bin count, cbrt",cmim,5,0.78146
+house_sales,4,"one bin count, cbrt",cmim,10,0.80048
+house_sales,4,"one bin count, cbrt",jmi,5,0.80766
+house_sales,4,"one bin count, cbrt",jmi,10,0.86108
+abalone,0,one bin count,mi,5,0.47515
+abalone,0,one bin count,mi,10,0.54762
+abalone,0,one bin count,mrmr,5,0.51685
+abalone,0,one bin count,mrmr,10,0.54762
+abalone,0,one bin count,cmim,5,0.53869
+abalone,0,one bin count,cmim,10,0.54762
+abalone,0,one bin count,jmi,5,0.47515
+abalone,0,one bin count,jmi,10,0.54762
+abalone,0,default,mi,5,0.47515
+abalone,0,default,mi,10,0.54762
+abalone,0,default,mrmr,5,0.51685
+abalone,0,default,mrmr,10,0.54762
+abalone,0,default,cmim,5,0.53869
+abalone,0,default,cmim,10,0.54762
+abalone,0,default,jmi,5,0.47515
+abalone,0,default,jmi,10,0.54762
+abalone,0,"one bin count, cbrt",mi,5,0.47515
+abalone,0,"one bin count, cbrt",mi,10,0.54762
+abalone,0,"one bin count, cbrt",mrmr,5,0.51685
+abalone,0,"one bin count, cbrt",mrmr,10,0.54762
+abalone,0,"one bin count, cbrt",cmim,5,0.52985
+abalone,0,"one bin count, cbrt",cmim,10,0.54762
+abalone,0,"one bin count, cbrt",jmi,5,0.5339
+abalone,0,"one bin count, cbrt",jmi,10,0.54762
+abalone,1,one bin count,mi,5,0.47449
+abalone,1,one bin count,mi,10,0.52945
+abalone,1,one bin count,mrmr,5,0.52332
+abalone,1,one bin count,mrmr,10,0.52945
+abalone,1,one bin count,cmim,5,0.52338
+abalone,1,one bin count,cmim,10,0.52945
+abalone,1,one bin count,jmi,5,0.47449
+abalone,1,one bin count,jmi,10,0.52945
+abalone,1,default,mi,5,0.47449
+abalone,1,default,mi,10,0.52945
+abalone,1,default,mrmr,5,0.52332
+abalone,1,default,mrmr,10,0.52945
+abalone,1,default,cmim,5,0.52338
+abalone,1,default,cmim,10,0.52945
+abalone,1,default,jmi,5,0.47449
+abalone,1,default,jmi,10,0.52945
+abalone,1,"one bin count, cbrt",mi,5,0.47449
+abalone,1,"one bin count, cbrt",mi,10,0.52945
+abalone,1,"one bin count, cbrt",mrmr,5,0.52332
+abalone,1,"one bin count, cbrt",mrmr,10,0.52945
+abalone,1,"one bin count, cbrt",cmim,5,0.52498
+abalone,1,"one bin count, cbrt",cmim,10,0.52945
+abalone,1,"one bin count, cbrt",jmi,5,0.53497
+abalone,1,"one bin count, cbrt",jmi,10,0.52945
+abalone,2,one bin count,mi,5,0.47398
+abalone,2,one bin count,mi,10,0.53403
+abalone,2,one bin count,mrmr,5,0.52658
+abalone,2,one bin count,mrmr,10,0.53403
+abalone,2,one bin count,cmim,5,0.50286
+abalone,2,one bin count,cmim,10,0.53403
+abalone,2,one bin count,jmi,5,0.51059
+abalone,2,one bin count,jmi,10,0.53403
+abalone,2,default,mi,5,0.47398
+abalone,2,default,mi,10,0.53403
+abalone,2,default,mrmr,5,0.52658
+abalone,2,default,mrmr,10,0.53403
+abalone,2,default,cmim,5,0.50286
+abalone,2,default,cmim,10,0.53403
+abalone,2,default,jmi,5,0.51059
+abalone,2,default,jmi,10,0.53403
+abalone,2,"one bin count, cbrt",mi,5,0.47398
+abalone,2,"one bin count, cbrt",mi,10,0.53403
+abalone,2,"one bin count, cbrt",mrmr,5,0.52658
+abalone,2,"one bin count, cbrt",mrmr,10,0.53403
+abalone,2,"one bin count, cbrt",cmim,5,0.52724
+abalone,2,"one bin count, cbrt",cmim,10,0.53403
+abalone,2,"one bin count, cbrt",jmi,5,0.53118
+abalone,2,"one bin count, cbrt",jmi,10,0.53403
+abalone,3,one bin count,mi,5,0.47226
+abalone,3,one bin count,mi,10,0.56533
+abalone,3,one bin count,mrmr,5,0.52073
+abalone,3,one bin count,mrmr,10,0.56533
+abalone,3,one bin count,cmim,5,0.53515
+abalone,3,one bin count,cmim,10,0.56533
+abalone,3,one bin count,jmi,5,0.55469
+abalone,3,one bin count,jmi,10,0.56533
+abalone,3,default,mi,5,0.47226
+abalone,3,default,mi,10,0.56533
+abalone,3,default,mrmr,5,0.52073
+abalone,3,default,mrmr,10,0.56533
+abalone,3,default,cmim,5,0.53515
+abalone,3,default,cmim,10,0.56533
+abalone,3,default,jmi,5,0.55469
+abalone,3,default,jmi,10,0.56533
+abalone,3,"one bin count, cbrt",mi,5,0.47226
+abalone,3,"one bin count, cbrt",mi,10,0.56533
+abalone,3,"one bin count, cbrt",mrmr,5,0.52073
+abalone,3,"one bin count, cbrt",mrmr,10,0.56533
+abalone,3,"one bin count, cbrt",cmim,5,0.53184
+abalone,3,"one bin count, cbrt",cmim,10,0.56533
+abalone,3,"one bin count, cbrt",jmi,5,0.55469
+abalone,3,"one bin count, cbrt",jmi,10,0.56533
+abalone,4,one bin count,mi,5,0.43922
+abalone,4,one bin count,mi,10,0.50676
+abalone,4,one bin count,mrmr,5,0.47194
+abalone,4,one bin count,mrmr,10,0.50676
+abalone,4,one bin count,cmim,5,0.46878
+abalone,4,one bin count,cmim,10,0.50676
+abalone,4,one bin count,jmi,5,0.50829
+abalone,4,one bin count,jmi,10,0.50676
+abalone,4,default,mi,5,0.43922
+abalone,4,default,mi,10,0.50676
+abalone,4,default,mrmr,5,0.47194
+abalone,4,default,mrmr,10,0.50676
+abalone,4,default,cmim,5,0.46878
+abalone,4,default,cmim,10,0.50676
+abalone,4,default,jmi,5,0.43922
+abalone,4,default,jmi,10,0.50676
+abalone,4,"one bin count, cbrt",mi,5,0.43922
+abalone,4,"one bin count, cbrt",mi,10,0.50676
+abalone,4,"one bin count, cbrt",mrmr,5,0.47194
+abalone,4,"one bin count, cbrt",mrmr,10,0.50676
+abalone,4,"one bin count, cbrt",cmim,5,0.48082
+abalone,4,"one bin count, cbrt",cmim,10,0.50676
+abalone,4,"one bin count, cbrt",jmi,5,0.5124
+abalone,4,"one bin count, cbrt",jmi,10,0.50676
+cpu_act,0,one bin count,mi,5,0.16074
+cpu_act,0,one bin count,mi,10,0.28234
+cpu_act,0,one bin count,mrmr,5,0.17733
+cpu_act,0,one bin count,mrmr,10,0.97921
+cpu_act,0,one bin count,cmim,5,0.97493
+cpu_act,0,one bin count,cmim,10,0.98148
+cpu_act,0,one bin count,jmi,5,0.16074
+cpu_act,0,one bin count,jmi,10,0.97605
+cpu_act,0,default,mi,5,0.16074
+cpu_act,0,default,mi,10,0.97605
+cpu_act,0,default,mrmr,5,0.96451
+cpu_act,0,default,mrmr,10,0.97852
+cpu_act,0,default,cmim,5,0.97493
+cpu_act,0,default,cmim,10,0.98148
+cpu_act,0,default,jmi,5,0.16074
+cpu_act,0,default,jmi,10,0.97605
+cpu_act,0,"one bin count, cbrt",mi,5,0.16074
+cpu_act,0,"one bin count, cbrt",mi,10,0.97605
+cpu_act,0,"one bin count, cbrt",mrmr,5,0.97422
+cpu_act,0,"one bin count, cbrt",mrmr,10,0.97928
+cpu_act,0,"one bin count, cbrt",cmim,5,0.97923
+cpu_act,0,"one bin count, cbrt",cmim,10,0.9819
+cpu_act,0,"one bin count, cbrt",jmi,5,0.16074
+cpu_act,0,"one bin count, cbrt",jmi,10,0.98229
+cpu_act,1,one bin count,mi,5,0.23859
+cpu_act,1,one bin count,mi,10,0.27861
+cpu_act,1,one bin count,mrmr,5,0.26438
+cpu_act,1,one bin count,mrmr,10,0.96678
+cpu_act,1,one bin count,cmim,5,0.96052
+cpu_act,1,one bin count,cmim,10,0.96869
+cpu_act,1,one bin count,jmi,5,0.23859
+cpu_act,1,one bin count,jmi,10,0.9797
+cpu_act,1,default,mi,5,0.23859
+cpu_act,1,default,mi,10,0.97956
+cpu_act,1,default,mrmr,5,0.97201
+cpu_act,1,default,mrmr,10,0.96679
+cpu_act,1,default,cmim,5,0.96052
+cpu_act,1,default,cmim,10,0.96869
+cpu_act,1,default,jmi,5,0.23859
+cpu_act,1,default,jmi,10,0.9797
+cpu_act,1,"one bin count, cbrt",mi,5,0.23859
+cpu_act,1,"one bin count, cbrt",mi,10,0.9797
+cpu_act,1,"one bin count, cbrt",mrmr,5,0.96156
+cpu_act,1,"one bin count, cbrt",mrmr,10,0.96678
+cpu_act,1,"one bin count, cbrt",cmim,5,0.96282
+cpu_act,1,"one bin count, cbrt",cmim,10,0.96957
+cpu_act,1,"one bin count, cbrt",jmi,5,0.23859
+cpu_act,1,"one bin count, cbrt",jmi,10,0.96737
+cpu_act,2,one bin count,mi,5,0.20295
+cpu_act,2,one bin count,mi,10,0.22837
+cpu_act,2,one bin count,mrmr,5,0.19935
+cpu_act,2,one bin count,mrmr,10,0.98081
+cpu_act,2,one bin count,cmim,5,0.97377
+cpu_act,2,one bin count,cmim,10,0.98239
+cpu_act,2,one bin count,jmi,5,0.20295
+cpu_act,2,one bin count,jmi,10,0.97508
+cpu_act,2,default,mi,5,0.20295
+cpu_act,2,default,mi,10,0.97706
+cpu_act,2,default,mrmr,5,0.9688
+cpu_act,2,default,mrmr,10,0.98029
+cpu_act,2,default,cmim,5,0.97377
+cpu_act,2,default,cmim,10,0.98239
+cpu_act,2,default,jmi,5,0.20295
+cpu_act,2,default,jmi,10,0.97706
+cpu_act,2,"one bin count, cbrt",mi,5,0.20295
+cpu_act,2,"one bin count, cbrt",mi,10,0.97508
+cpu_act,2,"one bin count, cbrt",mrmr,5,0.97484
+cpu_act,2,"one bin count, cbrt",mrmr,10,0.98115
+cpu_act,2,"one bin count, cbrt",cmim,5,0.97906
+cpu_act,2,"one bin count, cbrt",cmim,10,0.98251
+cpu_act,2,"one bin count, cbrt",jmi,5,0.20295
+cpu_act,2,"one bin count, cbrt",jmi,10,0.97786
+cpu_act,3,one bin count,mi,5,0.18215
+cpu_act,3,one bin count,mi,10,0.19886
+cpu_act,3,one bin count,mrmr,5,0.18422
+cpu_act,3,one bin count,mrmr,10,0.96863
+cpu_act,3,one bin count,cmim,5,0.98073
+cpu_act,3,one bin count,cmim,10,0.98405
+cpu_act,3,one bin count,jmi,5,0.18215
+cpu_act,3,one bin count,jmi,10,0.9827
+cpu_act,3,default,mi,5,0.18215
+cpu_act,3,default,mi,10,0.98249
+cpu_act,3,default,mrmr,5,0.95997
+cpu_act,3,default,mrmr,10,0.98096
+cpu_act,3,default,cmim,5,0.98073
+cpu_act,3,default,cmim,10,0.98405
+cpu_act,3,default,jmi,5,0.18215
+cpu_act,3,default,jmi,10,0.9827
+cpu_act,3,"one bin count, cbrt",mi,5,0.18215
+cpu_act,3,"one bin count, cbrt",mi,10,0.9827
+cpu_act,3,"one bin count, cbrt",mrmr,5,0.97825
+cpu_act,3,"one bin count, cbrt",mrmr,10,0.98155
+cpu_act,3,"one bin count, cbrt",cmim,5,0.98079
+cpu_act,3,"one bin count, cbrt",cmim,10,0.98455
+cpu_act,3,"one bin count, cbrt",jmi,5,0.18215
+cpu_act,3,"one bin count, cbrt",jmi,10,0.9833
+cpu_act,4,one bin count,mi,5,0.2432
+cpu_act,4,one bin count,mi,10,0.22426
+cpu_act,4,one bin count,mrmr,5,0.19276
+cpu_act,4,one bin count,mrmr,10,0.9815
+cpu_act,4,one bin count,cmim,5,0.97561
+cpu_act,4,one bin count,cmim,10,0.98273
+cpu_act,4,one bin count,jmi,5,0.2432
+cpu_act,4,one bin count,jmi,10,0.98074
+cpu_act,4,default,mi,5,0.2432
+cpu_act,4,default,mi,10,0.98074
+cpu_act,4,default,mrmr,5,0.96387
+cpu_act,4,default,mrmr,10,0.9815
+cpu_act,4,default,cmim,5,0.97561
+cpu_act,4,default,cmim,10,0.98273
+cpu_act,4,default,jmi,5,0.2432
+cpu_act,4,default,jmi,10,0.98074
+cpu_act,4,"one bin count, cbrt",mi,5,0.2432
+cpu_act,4,"one bin count, cbrt",mi,10,0.98074
+cpu_act,4,"one bin count, cbrt",mrmr,5,0.97485
+cpu_act,4,"one bin count, cbrt",mrmr,10,0.9815
+cpu_act,4,"one bin count, cbrt",cmim,5,0.97914
+cpu_act,4,"one bin count, cbrt",cmim,10,0.98345
+cpu_act,4,"one bin count, cbrt",jmi,5,0.2432
+cpu_act,4,"one bin count, cbrt",jmi,10,0.98311
+madeline,0,one bin count,mi,5,0.85206
+madeline,0,one bin count,mi,10,0.9091
+madeline,0,one bin count,mrmr,5,0.68545
+madeline,0,one bin count,mrmr,10,0.68425
+madeline,0,one bin count,cmim,5,0.87078
+madeline,0,one bin count,cmim,10,0.93257
+madeline,0,one bin count,jmi,5,0.87907
+madeline,0,one bin count,jmi,10,0.94872
+madeline,0,default,mi,5,0.8094
+madeline,0,default,mi,10,0.9091
+madeline,0,default,mrmr,5,0.68362
+madeline,0,default,mrmr,10,0.68348
+madeline,0,default,cmim,5,0.86117
+madeline,0,default,cmim,10,0.94542
+madeline,0,default,jmi,5,0.87907
+madeline,0,default,jmi,10,0.9084
+madeline,0,"one bin count, cbrt",mi,5,0.8094
+madeline,0,"one bin count, cbrt",mi,10,0.9091
+madeline,0,"one bin count, cbrt",mrmr,5,0.68427
+madeline,0,"one bin count, cbrt",mrmr,10,0.72713
+madeline,0,"one bin count, cbrt",cmim,5,0.93905
+madeline,0,"one bin count, cbrt",cmim,10,0.92918
+madeline,0,"one bin count, cbrt",jmi,5,0.87907
+madeline,0,"one bin count, cbrt",jmi,10,0.94655
+madeline,1,one bin count,mi,5,0.86027
+madeline,1,one bin count,mi,10,0.90491
+madeline,1,one bin count,mrmr,5,0.62982
+madeline,1,one bin count,mrmr,10,0.74806
+madeline,1,one bin count,cmim,5,0.71299
+madeline,1,one bin count,cmim,10,0.85026
+madeline,1,one bin count,jmi,5,0.86523
+madeline,1,one bin count,jmi,10,0.90491
+madeline,1,default,mi,5,0.86523
+madeline,1,default,mi,10,0.90491
+madeline,1,default,mrmr,5,0.59522
+madeline,1,default,mrmr,10,0.72954
+madeline,1,default,cmim,5,0.71299
+madeline,1,default,cmim,10,0.85026
+madeline,1,default,jmi,5,0.86523
+madeline,1,default,jmi,10,0.90491
+madeline,1,"one bin count, cbrt",mi,5,0.86675
+madeline,1,"one bin count, cbrt",mi,10,0.89405
+madeline,1,"one bin count, cbrt",mrmr,5,0.68361
+madeline,1,"one bin count, cbrt",mrmr,10,0.69975
+madeline,1,"one bin count, cbrt",cmim,5,0.88965
+madeline,1,"one bin count, cbrt",cmim,10,0.94375
+madeline,1,"one bin count, cbrt",jmi,5,0.87567
+madeline,1,"one bin count, cbrt",jmi,10,0.90491
+madeline,2,one bin count,mi,5,0.85054
+madeline,2,one bin count,mi,10,0.89532
+madeline,2,one bin count,mrmr,5,0.68104
+madeline,2,one bin count,mrmr,10,0.66279
+madeline,2,one bin count,cmim,5,0.93808
+madeline,2,one bin count,cmim,10,0.94368
+madeline,2,one bin count,jmi,5,0.86501
+madeline,2,one bin count,jmi,10,0.89532
+madeline,2,default,mi,5,0.8051
+madeline,2,default,mi,10,0.89532
+madeline,2,default,mrmr,5,0.68795
+madeline,2,default,mrmr,10,0.6937
+madeline,2,default,cmim,5,0.93808
+madeline,2,default,cmim,10,0.94368
+madeline,2,default,jmi,5,0.86493
+madeline,2,default,jmi,10,0.89532
+madeline,2,"one bin count, cbrt",mi,5,0.72381
+madeline,2,"one bin count, cbrt",mi,10,0.89532
+madeline,2,"one bin count, cbrt",mrmr,5,0.5916
+madeline,2,"one bin count, cbrt",mrmr,10,0.60569
+madeline,2,"one bin count, cbrt",cmim,5,0.87572
+madeline,2,"one bin count, cbrt",cmim,10,0.95347
+madeline,2,"one bin count, cbrt",jmi,5,0.86501
+madeline,2,"one bin count, cbrt",jmi,10,0.89532
+madeline,3,one bin count,mi,5,0.86069
+madeline,3,one bin count,mi,10,0.89821
+madeline,3,one bin count,mrmr,5,0.67095
+madeline,3,one bin count,mrmr,10,0.66704
+madeline,3,one bin count,cmim,5,0.89017
+madeline,3,one bin count,cmim,10,0.95757
+madeline,3,one bin count,jmi,5,0.87908
+madeline,3,one bin count,jmi,10,0.91122
+madeline,3,default,mi,5,0.80467
+madeline,3,default,mi,10,0.89821
+madeline,3,default,mrmr,5,0.69279
+madeline,3,default,mrmr,10,0.67441
+madeline,3,default,cmim,5,0.88112
+madeline,3,default,cmim,10,0.96002
+madeline,3,default,jmi,5,0.883
+madeline,3,default,jmi,10,0.91122
+madeline,3,"one bin count, cbrt",mi,5,0.80467
+madeline,3,"one bin count, cbrt",mi,10,0.91122
+madeline,3,"one bin count, cbrt",mrmr,5,0.66665
+madeline,3,"one bin count, cbrt",mrmr,10,0.67479
+madeline,3,"one bin count, cbrt",cmim,5,0.90558
+madeline,3,"one bin count, cbrt",cmim,10,0.95407
+madeline,3,"one bin count, cbrt",jmi,5,0.80467
+madeline,3,"one bin count, cbrt",jmi,10,0.91122
+madeline,4,one bin count,mi,5,0.85285
+madeline,4,one bin count,mi,10,0.91532
+madeline,4,one bin count,mrmr,5,0.57587
+madeline,4,one bin count,mrmr,10,0.79457
+madeline,4,one bin count,cmim,5,0.87488
+madeline,4,one bin count,cmim,10,0.95707
+madeline,4,one bin count,jmi,5,0.85457
+madeline,4,one bin count,jmi,10,0.91532
+madeline,4,default,mi,5,0.78062
+madeline,4,default,mi,10,0.91532
+madeline,4,default,mrmr,5,0.5571
+madeline,4,default,mrmr,10,0.77357
+madeline,4,default,cmim,5,0.86615
+madeline,4,default,cmim,10,0.95637
+madeline,4,default,jmi,5,0.85457
+madeline,4,default,jmi,10,0.91532
+madeline,4,"one bin count, cbrt",mi,5,0.85258
+madeline,4,"one bin count, cbrt",mi,10,0.89089
+madeline,4,"one bin count, cbrt",mrmr,5,0.60113
+madeline,4,"one bin count, cbrt",mrmr,10,0.61279
+madeline,4,"one bin count, cbrt",cmim,5,0.87063
+madeline,4,"one bin count, cbrt",cmim,10,0.94047
+madeline,4,"one bin count, cbrt",jmi,5,0.85258
+madeline,4,"one bin count, cbrt",jmi,10,0.91532
+pol,0,one bin count,mi,5,0.80531
+pol,0,one bin count,mi,10,0.91062
+pol,0,one bin count,mrmr,5,0.76708
+pol,0,one bin count,mrmr,10,0.90043
+pol,0,one bin count,cmim,5,0.81277
+pol,0,one bin count,cmim,10,0.94737
+pol,0,one bin count,jmi,5,0.80531
+pol,0,one bin count,jmi,10,0.94127
+pol,0,default,mi,5,0.80362
+pol,0,default,mi,10,0.95974
+pol,0,default,mrmr,5,0.89196
+pol,0,default,mrmr,10,0.94868
+pol,0,default,cmim,5,0.81277
+pol,0,default,cmim,10,0.94737
+pol,0,default,jmi,5,0.80531
+pol,0,default,jmi,10,0.94127
+pol,0,"one bin count, cbrt",mi,5,0.80362
+pol,0,"one bin count, cbrt",mi,10,0.93707
+pol,0,"one bin count, cbrt",mrmr,5,0.89196
+pol,0,"one bin count, cbrt",mrmr,10,0.90067
+pol,0,"one bin count, cbrt",cmim,5,0.93268
+pol,0,"one bin count, cbrt",cmim,10,0.98141
+pol,0,"one bin count, cbrt",jmi,5,0.80531
+pol,0,"one bin count, cbrt",jmi,10,0.93707
+pol,1,one bin count,mi,5,0.82397
+pol,1,one bin count,mi,10,0.95381
+pol,1,one bin count,mrmr,5,0.90515
+pol,1,one bin count,mrmr,10,0.91072
+pol,1,one bin count,cmim,5,0.84351
+pol,1,one bin count,cmim,10,0.93359
+pol,1,one bin count,jmi,5,0.82397
+pol,1,one bin count,jmi,10,0.97427
+pol,1,default,mi,5,0.82191
+pol,1,default,mi,10,0.95381
+pol,1,default,mrmr,5,0.90515
+pol,1,default,mrmr,10,0.9474
+pol,1,default,cmim,5,0.84351
+pol,1,default,cmim,10,0.93345
+pol,1,default,jmi,5,0.82191
+pol,1,default,jmi,10,0.93545
+pol,1,"one bin count, cbrt",mi,5,0.82191
+pol,1,"one bin count, cbrt",mi,10,0.91697
+pol,1,"one bin count, cbrt",mrmr,5,0.90515
+pol,1,"one bin count, cbrt",mrmr,10,0.91451
+pol,1,"one bin count, cbrt",cmim,5,0.94629
+pol,1,"one bin count, cbrt",cmim,10,0.97952
+pol,1,"one bin count, cbrt",jmi,5,0.82191
+pol,1,"one bin count, cbrt",jmi,10,0.95842
+pol,2,one bin count,mi,5,0.83733
+pol,2,one bin count,mi,10,0.97272
+pol,2,one bin count,mrmr,5,0.78724
+pol,2,one bin count,mrmr,10,0.91321
+pol,2,one bin count,cmim,5,0.90792
+pol,2,one bin count,cmim,10,0.9387
+pol,2,one bin count,jmi,5,0.83733
+pol,2,one bin count,jmi,10,0.92935
+pol,2,default,mi,5,0.83733
+pol,2,default,mi,10,0.95296
+pol,2,default,mrmr,5,0.9056
+pol,2,default,mrmr,10,0.9396
+pol,2,default,cmim,5,0.90792
+pol,2,default,cmim,10,0.9387
+pol,2,default,jmi,5,0.83733
+pol,2,default,jmi,10,0.93383
+pol,2,"one bin count, cbrt",mi,5,0.83733
+pol,2,"one bin count, cbrt",mi,10,0.95296
+pol,2,"one bin count, cbrt",mrmr,5,0.9056
+pol,2,"one bin count, cbrt",mrmr,10,0.90984
+pol,2,"one bin count, cbrt",cmim,5,0.9472
+pol,2,"one bin count, cbrt",cmim,10,0.98237
+pol,2,"one bin count, cbrt",jmi,5,0.83733
+pol,2,"one bin count, cbrt",jmi,10,0.95638
+pol,3,one bin count,mi,5,0.82059
+pol,3,one bin count,mi,10,0.97413
+pol,3,one bin count,mrmr,5,0.89027
+pol,3,one bin count,mrmr,10,0.89342
+pol,3,one bin count,cmim,5,0.92453
+pol,3,one bin count,cmim,10,0.97046
+pol,3,one bin count,jmi,5,0.81343
+pol,3,one bin count,jmi,10,0.94451
+pol,3,default,mi,5,0.82059
+pol,3,default,mi,10,0.9464
+pol,3,default,mrmr,5,0.89027
+pol,3,default,mrmr,10,0.94092
+pol,3,default,cmim,5,0.92453
+pol,3,default,cmim,10,0.95422
+pol,3,default,jmi,5,0.82059
+pol,3,default,jmi,10,0.9459
+pol,3,"one bin count, cbrt",mi,5,0.82059
+pol,3,"one bin count, cbrt",mi,10,0.9464
+pol,3,"one bin count, cbrt",mrmr,5,0.89027
+pol,3,"one bin count, cbrt",mrmr,10,0.89713
+pol,3,"one bin count, cbrt",cmim,5,0.94021
+pol,3,"one bin count, cbrt",cmim,10,0.98428
+pol,3,"one bin count, cbrt",jmi,5,0.82059
+pol,3,"one bin count, cbrt",jmi,10,0.95465
+pol,4,one bin count,mi,5,0.85635
+pol,4,one bin count,mi,10,0.95351
+pol,4,one bin count,mrmr,5,0.8291
+pol,4,one bin count,mrmr,10,0.92715
+pol,4,one bin count,cmim,5,0.94032
+pol,4,one bin count,cmim,10,0.95444
+pol,4,one bin count,jmi,5,0.85635
+pol,4,one bin count,jmi,10,0.97209
+pol,4,default,mi,5,0.91901
+pol,4,default,mi,10,0.95351
+pol,4,default,mrmr,5,0.91212
+pol,4,default,mrmr,10,0.95146
+pol,4,default,cmim,5,0.94032
+pol,4,default,cmim,10,0.95444
+pol,4,default,jmi,5,0.93072
+pol,4,default,jmi,10,0.95031
+pol,4,"one bin count, cbrt",mi,5,0.85446
+pol,4,"one bin count, cbrt",mi,10,0.95351
+pol,4,"one bin count, cbrt",mrmr,5,0.91212
+pol,4,"one bin count, cbrt",mrmr,10,0.91901
+pol,4,"one bin count, cbrt",cmim,5,0.94625
+pol,4,"one bin count, cbrt",cmim,10,0.98084
+pol,4,"one bin count, cbrt",jmi,5,0.85635
+pol,4,"one bin count, cbrt",jmi,10,0.95918

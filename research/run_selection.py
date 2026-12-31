@@ -39,6 +39,7 @@ RESULTS = Path(__file__).parent / "results"
 
 CONFIGS = {
     "default": {},
+    "default, one bin count": dict(refine_factors=()),
     "fd/shuffle (0.1)": dict(binning="fd", bias_correction="shuffle"),
     "hybrid[cbrt]/shuffle": dict(binning="hybrid", n_bins="cbrt", bias_correction="shuffle"),
     "hybrid[cbrt]/miller_madow": dict(binning="hybrid", n_bins="cbrt", bias_correction="miller_madow"),
@@ -59,7 +60,7 @@ RANKERS = {
 PRESETS = {
     "ci": dict(scenarios=["mixed_linear"], targets=["continuous", "binary"], ns=[1000], seeds=range(2)),
     "full": dict(
-        scenarios=["gauss_linear", "mixed_linear", "mixed_nonlinear"],
+        scenarios=["gauss_linear", "mixed_linear", "mixed_nonlinear", "fine"],
         targets=["continuous", "binary"],
         ns=[500, 2000, 10000],
         seeds=range(8),

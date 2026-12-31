@@ -184,18 +184,30 @@ def _mixed_table(n, seed=0):
     return X, y
 
 
+def _reference_codes(X, y_codes, bin_kwargs):
+    """Codes for the relevance (finer bins where they help) and for the pair terms."""
+    views = mi._column_views(
+        X, X, None, None, bin_kwargs, y_codes, factors=mi._resolve_factors(None, bin_kwargs, None)
+    )
+
+    def codes(view, j):
+        labels = mi.discretize_with_missing(X[:, j], **view)
+        return np.unique(labels, return_inverse=True)[1].reshape(-1)
+
+    first = [{key: v for key, v in view.items() if key != "refine"} for view in views]
+    return [codes(v, j) for j, v in enumerate(views)], [codes(v, j) for j, v in enumerate(first)]
+
+
 def _pairwise_reference(X, y_codes, bin_kwargs, correction):
     """Relevance and redundancy from one `_mi_discrete` call per pair, as before the kernel."""
     n, p = X.shape
-    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
-    codes = [
-        np.unique(mi.discretize_with_missing(X[:, j], **views[j]), return_inverse=True)[1].reshape(-1)
-        for j in range(p)
-    ] + [y_codes.astype(np.int64)]
-    matrix = np.zeros((p + 1, p + 1))
-    for i, j in itertools.combinations(range(p + 1), 2):
-        matrix[i, j] = matrix[j, i] = mi._mi_discrete(codes[i], codes[j], correction=correction) / n
-    return matrix[:p, p], matrix[:p, :p]
+    fine, first = _reference_codes(X, y_codes, bin_kwargs)
+    target = y_codes.astype(np.int64)
+    relevance = np.array([mi._mi_discrete(c, target, correction=correction) / n for c in fine])
+    matrix = np.zeros((p, p))
+    for i, j in itertools.combinations(range(p), 2):
+        matrix[i, j] = matrix[j, i] = mi._mi_discrete(first[i], first[j], correction=correction) / n
+    return relevance, matrix
 
 
 @pytest.mark.parametrize("correction", mi.BIAS_CORRECTIONS)
@@ -235,8 +247,7 @@ def _cmim_reference(X, y_codes, bin_kwargs, correction):
     """CMIM ranking from single `_mi_discrete` calls."""
     n, p = X.shape
     relevance, redundancy = _pairwise_reference(X, y_codes, bin_kwargs, correction)
-    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
-    disc = [mi.discretize_with_missing(X[:, j], **views[j]) for j in range(p)]
+    disc = _reference_codes(X, y_codes, bin_kwargs)[1]
     selected, remaining, score = [], list(range(p)), relevance.copy()
     while remaining:
         if selected:
@@ -255,8 +266,7 @@ def _jmi_reference(X, y_codes, bin_kwargs, correction):
     """JMI ranking and scores from single `_mi_discrete` calls."""
     n, p = X.shape
     relevance, _ = _pairwise_reference(X, y_codes, bin_kwargs, correction)
-    views = mi._column_views(X, X, None, None, bin_kwargs, y_codes)
-    disc = [mi.discretize_with_missing(X[:, j], **views[j]) for j in range(p)]
+    disc = _reference_codes(X, y_codes, bin_kwargs)[1]
     selected, remaining, score = [], list(range(p)), relevance.copy()
     while remaining:
         best = remaining[mi._first_best(score[remaining])]
