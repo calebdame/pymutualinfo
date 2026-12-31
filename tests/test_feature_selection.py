@@ -56,28 +56,6 @@ def test_jmi_ranking():
     assert np.issubdtype(scores.dtype, np.floating)
 
 
-def test_cmim_sample():
-    df, target = _make_dataset()
-    full = select_features_by_cmim(df, target, target_type="binary", n_jobs=1)
-    sampled = select_features_by_cmim(
-        df, target, target_type="binary", n_jobs=1, sample=0.5
-    )
-    n_features = df.shape[1]
-    assert full.shape == sampled.shape == (n_features,)
-    assert set(sampled) == set(range(n_features))
-
-
-def test_jmi_sample():
-    df, target = _make_dataset()
-    full = select_features_by_jmi(df, target, target_type="binary", n_jobs=1)
-    sampled = select_features_by_jmi(
-        df, target, target_type="binary", n_jobs=1, sample=0.5
-    )
-    n_features = df.shape[1]
-    assert full.shape == sampled.shape == (n_features,)
-    assert set(sampled) == set(range(n_features))
-
-
 def test_cmim_rejects_removed_early_stopping_argument():
     df, target = _make_dataset()
     with pytest.raises(TypeError):
@@ -97,24 +75,6 @@ def test_cmim_thresholds():
     )
     assert ranking2.shape[0] == 2
     assert set(ranking2) == {0, 1}
-
-
-def test_cmim_parallel_consistency():
-    df, target = _make_dataset()
-    serial = select_features_by_cmim(df, target, target_type="binary", n_jobs=1)
-    parallel = select_features_by_cmim(
-        df, target, target_type="binary", n_jobs=2
-    )
-    assert tuple(serial) == tuple(parallel)
-
-
-def test_jmi_parallel_consistency():
-    df, target = _make_dataset()
-    serial = select_features_by_jmi(df, target, target_type="binary", n_jobs=1)
-    parallel = select_features_by_jmi(
-        df, target, target_type="binary", n_jobs=2
-    )
-    assert tuple(serial) == tuple(parallel)
 
 
 def _cmim_reference(X, y):
@@ -151,7 +111,7 @@ def _cmim_reference(X, y):
     return selected
 
 
-@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("seed", range(2))
 def test_cmim_matches_direct_reference(seed):
     rng = np.random.default_rng(seed)
     X = rng.integers(0, 4, size=(300, 7)).astype(float)

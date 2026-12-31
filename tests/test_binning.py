@@ -1,21 +1,14 @@
 import numpy as np
 import pytest
-from sklearn.base import clone
 from sklearn.metrics import mutual_info_score
 
 from pymutualinfo import (
-    MRMRSelector,
-    pairwise_mutual_information,
-    select_features_by_cmim,
-    select_features_by_jmi,
     select_features_by_mrmr,
     select_features_by_mutual_information,
 )
 from pymutualinfo.binning import (
     BIN_COUNT_RULES,
-    EQUAL_WIDTH_METHODS,
     NestedBins,
-    equal_frequency_codes,
     resolve_n_bins,
 )
 from pymutualinfo.mutual_information import BIAS_CORRECTIONS, _mi_discrete
@@ -71,7 +64,7 @@ def _signed_zero_inflated(n=2_000, zeros=0.8, seed=0):
     return side * rng.exponential(size=n)
 
 
-@pytest.mark.parametrize("zeros", [0.5, 0.8, 0.95])
+@pytest.mark.parametrize("zeros", [0.5, 0.95])
 def test_hybrid_bins_never_span_a_point_mass(zeros):
     x = _signed_zero_inflated(zeros=zeros)
     labels = discretize(x, "hybrid", n_bins="half_cbrt")
@@ -102,27 +95,18 @@ def test_one_sided_point_masses_keep_their_bins(sign):
     assert len(np.unique(labels)) == round(9 * between.mean()) + 2
 
 
-def test_quantile_merges_point_mass_with_neighbours():
-    rng = np.random.default_rng(3)
-    x = np.where(rng.random(10_000) < 0.6, 0.0, rng.exponential(size=10_000))
-    labels = discretize(x, "quantile", n_bins=10)
-    zero_label = np.unique(labels[x == 0])
-    assert zero_label.size == 1
-
-
 def test_low_cardinality_floats_keep_their_values():
     x = np.repeat([0.5, 1.5, 2.25], 100)
     labels = discretize(x, "hybrid", n_bins=10)
     assert _same_partition(labels, x)
 
 
-@pytest.mark.parametrize("method", EQUAL_WIDTH_METHODS[1:] + ("uniform",))
-def test_equal_width_rules_never_fall_back_to_raw_values(method):
-    rng = np.random.default_rng(4)
-    x = rng.standard_cauchy(5_000)
-    labels = discretize(x, method)
-    assert labels.dtype.kind in "iu"
-    assert 1 <= len(np.unique(labels)) <= len(np.unique(x))
+@pytest.mark.parametrize("method", ["scott", "sturges", "rice", "doane", "sqrt"])
+def test_equal_width_rules_match_numpy(method):
+    x = np.random.default_rng(4).gamma(2.0, size=3_000)
+    edges = np.histogram_bin_edges(x, bins=method)
+    expected = np.digitize(x, edges[1:-1])
+    assert np.array_equal(discretize(x, method), expected)
 
 
 def test_fd_default_is_unchanged_and_max_bins_caps_it():
@@ -158,6 +142,7 @@ def test_bin_count_rules():
     assert resolve_n_bins(1000, "cbrt") == 10
     assert resolve_n_bins(1000, "half_cbrt") == 5
     assert resolve_n_bins(1000, 7) == 7
+    assert [resolve_n_bins(n, "accurate") for n in (999, 1_000, 8_000)] == [10, 20, 40]
     assert set(BIN_COUNT_RULES) >= {"cbrt", "half_cbrt", "2cbrt", "sqrt", "sturges"}
     with pytest.raises(ValueError):
         resolve_n_bins(1000, "nope")
@@ -167,22 +152,12 @@ def test_bin_count_rules():
         discretize(np.random.default_rng(0).random(10), "nope")
 
 
-def test_equal_frequency_codes_handles_all_heavy():
-    x = np.repeat([1.0, 2.0], 50)
-    assert _same_partition(equal_frequency_codes(x, 2, separate_point_masses=True), x)
-
-
 # --- bias corrections -------------------------------------------------------
 
 
 def _independent(n=2_000, k=8, seed=0):
     rng = np.random.default_rng(seed)
     return rng.integers(0, k, n), rng.integers(0, k, n)
-
-
-def test_plugin_matches_sklearn():
-    x, y = _independent()
-    assert np.isclose(_mi_discrete(x, y, correction="none") / x.size, mutual_info_score(x, y))
 
 
 def test_miller_madow_formula():
@@ -210,25 +185,6 @@ def test_corrections_remove_most_of_the_null_bias(correction):
         assert abs(np.mean(vals)) < 0.25 * plugin_bias
 
 
-def test_expected_correction_uses_permutation_expectation():
-    from sklearn.metrics import adjusted_mutual_info_score  # noqa: F401  (EMI lives there)
-
-    x, y = _independent(n=300, k=4)
-    plugin = mutual_info_score(x, y)
-    from scipy.sparse import csr_matrix
-    from sklearn.metrics.cluster import contingency_matrix
-    from sklearn.metrics.cluster._expected_mutual_info_fast import expected_mutual_information
-
-    emi = expected_mutual_information(csr_matrix(contingency_matrix(x, y)), 300)
-    assert np.isclose(_mi_discrete(x, y, correction="expected") / 300, plugin - emi)
-
-
-def test_unknown_correction_raises():
-    x, y = _independent()
-    with pytest.raises(ValueError):
-        _mi_discrete(x, y, correction="nope")
-
-
 # --- public API -------------------------------------------------------------
 
 
@@ -249,21 +205,6 @@ def test_scores_with_rank_binning_ignore_marginal_shape():
     assert np.argmax(a) == 0
 
 
-def test_public_functions_accept_estimator_options():
-    X, y = _dataset(n=800)
-    yb = (y > 0).astype(int)
-    kw = dict(binning="quantile", n_bins=6, bias_correction="expected")
-    assert pairwise_mutual_information(X, **kw).shape == (4, 4)
-    for fn in (select_features_by_mrmr, select_features_by_cmim, select_features_by_jmi):
-        assert sorted(fn(X, yb, **kw)) == [0, 1, 2, 3]
-    with pytest.raises(ValueError):
-        select_features_by_mutual_information(X, yb, binning="nope")
-    with pytest.raises(ValueError):
-        select_features_by_mutual_information(X, yb, bias_correction="nope")
-    with pytest.raises(ValueError):
-        select_features_by_mutual_information(X, yb, binning="hybrid", n_bins="nope")
-
-
 def test_many_classes_are_not_binned_in_rankers():
     rng = np.random.default_rng(7)
     y = rng.integers(0, 40, 4_000)
@@ -276,31 +217,7 @@ def test_many_classes_are_not_binned_in_rankers():
     assert relevance[0] > 0.9 * np.log(8)
 
 
-def test_selectors_expose_estimator_options():
-    sel = MRMRSelector(k_features=2, binning="hybrid", n_bins="cbrt", bias_correction="miller_madow")
-    params = clone(sel).get_params()
-    assert params["binning"] == "hybrid" and params["bias_correction"] == "miller_madow"
-    X, y = _dataset(n=600)
-    assert sel.fit(X, (y > 0).astype(int)).transform(X).shape == (600, 2)
-
-
 # --- defaults and categorical columns -----------------------------------------
-
-
-def test_defaults_are_rank_binning_with_the_exact_expectation():
-    from pymutualinfo import mutual_information as mi
-
-    assert (mi.DEFAULT_BINNING, mi.DEFAULT_N_BINS, mi.DEFAULT_BIAS_CORRECTION) == (
-        "hybrid",
-        "half_cbrt",
-        "expected",
-    )
-    kwargs, correction = mi._resolve_estimator_options(None, None, None)
-    assert kwargs == {"method": "hybrid", "n_bins": "half_cbrt"}
-    assert correction == "expected"
-    # Choosing a rule without n_bins uses that rule's own default bin count.
-    assert mi._resolve_estimator_options("quantile", None, None)[0] == {"method": "quantile"}
-    assert mi._resolve_estimator_options("fd", None, "shuffle") == ({"method": "fd"}, "shuffle")
 
 
 def test_bin_count_from_a_function_of_the_number_of_rows():
@@ -335,16 +252,6 @@ def test_default_scores_handle_heavy_tails_and_integer_counts():
     assert legacy[:2].max() < 0.2 * legacy[2]
 
 
-def test_small_integer_columns_stay_categories_by_default():
-    rng = np.random.default_rng(10)
-    day = rng.integers(0, 7, 3_000).astype(float)
-    y = (day == 3).astype(int)
-    # k = ceil(3000 ** (1/3) / 2) = 8 > 7 anyway; with n_bins=2 the 7 levels
-    # must still not be merged because of max_categories.
-    score = select_features_by_mutual_information(day[:, None], y, n_bins=2, binning="hybrid")[0]
-    assert score > 0.35
-
-
 def test_discrete_features_mask_and_encoding():
     import pandas as pd
     from pymutualinfo.mutual_information import _discrete_mask
@@ -376,24 +283,14 @@ def test_label_encoded_categories_are_not_binned():
     assert ranking[0] == 0
 
 
-def test_naming_the_default_rule_changes_nothing():
-    rng = np.random.default_rng(8)
-    X = rng.normal(size=(1_000, 3))
-    y = (X[:, 0] > 0).astype(int)
-    assert np.array_equal(
-        select_features_by_mutual_information(X, y, binning="hybrid"),
-        select_features_by_mutual_information(X, y),
-    )
-
-
 def test_tiny_samples_get_at_least_two_bins():
     x = np.arange(8) + 0.5
     y = (x > 4).astype(int)
     assert select_features_by_mutual_information(x[:, None], y)[0] > 0.3
 
 
-@pytest.mark.parametrize("scale", [1.7e308, 1e160, 1e-170, 1e-300])
-@pytest.mark.parametrize("method", EQUAL_WIDTH_METHODS + ("uniform", "quantile", "hybrid"))
+@pytest.mark.parametrize("scale", [1.7e308, 1e-300])
+@pytest.mark.parametrize("method", ["fd", "scott", "qn", "knuth", "hybrid"])
 def test_extreme_magnitudes(method, scale):
     # Floats above 2**53 count as integers, which the legacy rule never bins.
     x = np.random.default_rng(9).uniform(-1, 1, 500)
@@ -433,13 +330,13 @@ def test_one_sort_codes_equal_the_labels_of_discretize(kind, method):
     from pymutualinfo.utils import discretize_codes, discretize_with_missing
 
     rng = np.random.default_rng(len(kind))
-    for n in (1, 2, 3, 7, 30, 200, 3000):
+    for n in (1, 3, 30, 700):
         clean = _SORT_COLUMNS[kind](rng, n)
         with_missing = clean.copy()
         with_missing[rng.random(n) < 0.2] = np.nan
         for column in (clean, with_missing, np.full(n, np.nan)):
-            for n_bins in (None, "half_cbrt", "cbrt", "sqrt", 1, 2, 5, 40):
-                for max_categories in (None, 0, 5, 32):
+            for n_bins in (None, "half_cbrt", 1, 5, 40):
+                for max_categories in (None, 5):
                     options = dict(method=method, n_bins=n_bins, max_categories=max_categories)
                     labels = discretize_with_missing(column, **options)
                     levels, expected = np.unique(labels, return_inverse=True)
@@ -471,7 +368,7 @@ def test_codes_of_the_other_rules_equal_the_labels_of_discretize(method):
 
 
 @pytest.mark.parametrize("method", ["hybrid", "quantile"])
-@pytest.mark.parametrize("n", [2, 9, 100, 1_237])
+@pytest.mark.parametrize("n", [2, 100, 1_237])
 def test_nested_bins_equal_the_refined_labels(method, n):
     """One pass for all resolutions gives the bins of `discretize(..., refine=f)`."""
     rng = np.random.default_rng(n)

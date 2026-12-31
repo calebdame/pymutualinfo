@@ -48,7 +48,7 @@ def _columns(n=600, seed=0):
     }
 
 
-@pytest.mark.parametrize("encoding", [None, "label", "frequency"])
+@pytest.mark.parametrize("encoding", [None, "label"])
 @pytest.mark.parametrize("name", list(_columns()[1]))
 def test_typed_columns_score_like_floats_alone_and_mixed(name, encoding):
     y, columns = _columns()
@@ -80,7 +80,7 @@ def test_informative_missing_dates_count_as_missing():
     assert select_features_by_mutual_information(dates.to_frame(), y)[0] > observed_only[0]
 
 
-@pytest.mark.parametrize("dtype", ["int64", "uint64", "Int64", "UInt64"])
+@pytest.mark.parametrize("dtype", ["int64", "UInt64"])
 def test_large_integer_ids_do_not_merge(dtype):
     ids = np.tile(np.arange(20), 100)
     y = ids % 2

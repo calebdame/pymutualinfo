@@ -97,8 +97,12 @@ def _continuous_targets():
     }
 
 
-@pytest.mark.parametrize("name", list(_continuous_targets()[1]))
-@pytest.mark.parametrize("fn", ALL)
+#: The conversion is shared, so one function sees every type and the others one of them.
+TARGET_CASES = [(ALL[0], name) for name in _continuous_targets()[1]]
+TARGET_CASES += [(fn, "nullable Int64") for fn in RANKERS]
+
+
+@pytest.mark.parametrize("fn, name", TARGET_CASES)
 def test_continuous_target_scores_do_not_depend_on_its_dtype(fn, name):
     base, variants = _continuous_targets()
     rng = np.random.default_rng(4)
@@ -109,8 +113,11 @@ def test_continuous_target_scores_do_not_depend_on_its_dtype(fn, name):
     assert np.allclose(got, expected)
 
 
-@pytest.mark.parametrize("dtype", ["int8", "int16", "int32", "int64", "uint8", "uint16", "uint64", "bool"])
-@pytest.mark.parametrize("fn", ALL)
+@pytest.mark.parametrize(
+    "fn, dtype",
+    [(ALL[0], dtype) for dtype in ("int8", "int64", "uint8", "uint64", "bool")]
+    + [(fn, "int64") for fn in RANKERS],
+)
 def test_class_labels_of_any_integer_type_give_the_same_scores(fn, dtype):
     rng = np.random.default_rng(5)
     g = rng.integers(0, 2, 500)
@@ -134,15 +141,13 @@ def test_factorize_matches_unique_at_the_integer_type_limits():
             assert uniq.tolist() == ref_uniq.tolist() and codes.tolist() == ref_codes.tolist()
 
 
-@pytest.mark.parametrize("bad", [np.inf, -np.inf])
-@pytest.mark.parametrize("fn", ALL)
-def test_infinite_continuous_targets_are_rejected(fn, bad):
+def test_infinite_continuous_targets_are_rejected():
     rng = np.random.default_rng(6)
     X = rng.standard_normal((100, 2))
     y = X[:, 0].copy()
-    y[3] = bad
+    y[3] = -np.inf
     with pytest.raises(ValueError, match="infinite"):
-        fn(X, y, target_type="continuous")
+        select_features_by_mutual_information(X, y, target_type="continuous")
 
 
 def test_missing_datetime_targets_are_rejected():

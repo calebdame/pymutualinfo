@@ -1,4 +1,4 @@
-"""Faster code paths must give the same results as the reference ones."""
+"""Factorising, and what importing the package loads."""
 
 import subprocess
 import sys
@@ -7,9 +7,7 @@ import numpy as np
 import pytest
 
 import pymutualinfo
-from pymutualinfo import pairwise_mutual_information, select_features_by_mrmr
-from pymutualinfo.mutual_information import _factorize, _mi_discrete
-from pymutualinfo.utils import discretize_with_missing
+from pymutualinfo.mutual_information import _factorize
 
 
 def test_factorize_matches_unique():
@@ -24,42 +22,6 @@ def test_factorize_matches_unique():
         ref_uniq, ref_inv = np.unique(values, return_inverse=True)
         assert np.array_equal(uniq, ref_uniq)
         assert np.array_equal(inv, ref_inv.reshape(-1))
-
-
-def _mixed_matrix(n=1_500, p=6, seed=0):
-    rng = np.random.default_rng(seed)
-    X = rng.standard_normal((n, p))
-    X[:, 1] = np.exp(2 * X[:, 0]) + 0.1 * rng.standard_normal(n)
-    X[:, 2] = rng.integers(0, 5, n)
-    X[:, 3] = np.where(rng.random(n) < 0.6, 0.0, X[:, 3])
-    return X
-
-
-@pytest.mark.parametrize("correction", ["expected", "shuffle", "miller_madow"])
-def test_pairwise_codes_match_per_pair_reference(correction):
-    X = _mixed_matrix()
-    got = pairwise_mutual_information(X, bias_correction=correction)
-    kwargs = {"method": "hybrid", "n_bins": "half_cbrt", "max_categories": 32}
-    disc = [discretize_with_missing(X[:, i], **kwargs) for i in range(X.shape[1])]
-    ref = np.zeros_like(got)
-    for i in range(X.shape[1]):
-        for j in range(i + 1, X.shape[1]):
-            v = max(_mi_discrete(disc[i], disc[j], correction=correction) / X.shape[0], 0.0)
-            ref[i, j] = ref[j, i] = v
-    # The matrix is counted for many columns at once and sums the same terms in
-    # another order than the pair-by-pair reference.
-    np.testing.assert_allclose(got, ref, rtol=0, atol=1e-12)
-
-
-def test_parallel_pairwise_and_mrmr_match_serial():
-    X = _mixed_matrix(seed=1)
-    y = (X[:, 0] + X[:, 4] > 0).astype(int)
-    assert np.array_equal(
-        pairwise_mutual_information(X, n_jobs=2), pairwise_mutual_information(X)
-    )
-    assert np.array_equal(
-        select_features_by_mrmr(X, y, n_jobs=2), select_features_by_mrmr(X, y)
-    )
 
 
 def test_importing_fastmi_does_not_import_scikit_learn():

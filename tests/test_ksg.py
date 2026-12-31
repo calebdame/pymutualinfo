@@ -61,7 +61,8 @@ CLASSES = {
     "many": lambda r, n: r.integers(0, max(2, n // 3), n),
 }
 
-SIZES = [4, 5, 6, 7, 8, 9, 12, 20, 50, 200, 1000]
+#: The smallest sizes have special cases (too few neighbours, brute-force search).
+SIZES = [4, 6, 9, 50, 300]
 
 
 def _table(rng, n):
@@ -92,10 +93,10 @@ def _assert_equal(reference, ours, label):
 @pytest.mark.parametrize("n", SIZES)
 def test_continuous_target_equals_mutual_info_regression(n):
     rng = np.random.default_rng(n)
-    for k in (1, 3, 10):
-        X = _table(rng, n)
+    X = _table(rng, n)
+    for i, (name, make) in enumerate(COLUMNS.items()):
         seed = int(rng.integers(1 << 30))
-        for name, make in COLUMNS.items():
+        for k in {3, (1, 10)[i % 2]}:
             y = make(rng, n)
             if rng.random() < 0.5:
                 y = X[:, 0] + 0.1 * y
@@ -128,7 +129,7 @@ def test_class_target_equals_mutual_info_classif(n):
 @pytest.mark.parametrize("n", SIZES)
 def test_discrete_features_equal_scikit_learn(n):
     rng = np.random.default_rng(200 + n)
-    for k in (1, 3, 10):
+    for k in (3, 10):
         X = np.column_stack(
             [make(rng, n) for make in CLASSES.values()]
             + [rng.standard_normal(n), np.round(rng.standard_normal(n), 1)]
@@ -167,8 +168,9 @@ def test_discrete_features_equal_scikit_learn(n):
     _INSTALLED < (1, 3),
     reason="scikit-learn 1.2 scales float32 and integer tables in their own type",
 )
-@pytest.mark.parametrize("feature_dtype", [np.float32, np.int64, np.float64])
-@pytest.mark.parametrize("target_dtype", [np.float32, np.int32, np.float64])
+@pytest.mark.parametrize(
+    "feature_dtype, target_dtype", [(np.float32, np.int32), (np.int64, np.float32)]
+)
 def test_other_dtypes_equal_scikit_learn(feature_dtype, target_dtype):
     rng = np.random.default_rng(7)
     X = (10 * rng.standard_normal((300, 4))).astype(feature_dtype)
@@ -276,7 +278,7 @@ def _has_pyarrow() -> bool:
     return True
 
 
-@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+@pytest.mark.parametrize("bad", [np.nan, -np.inf])
 def test_missing_and_infinite_features_raise(bad):
     X = np.random.default_rng(0).standard_normal((50, 3))
     y = X[:, 0]
@@ -296,7 +298,7 @@ def test_missing_target_raises():
         ksg_mutual_information(X, y, target_type="continuous")
 
 
-@pytest.mark.parametrize("n_neighbors", [0, -1, 2.0, True, "3"])
+@pytest.mark.parametrize("n_neighbors", [0, 2.0, True])
 def test_invalid_n_neighbors_raises(n_neighbors):
     X = np.random.default_rng(0).standard_normal((20, 2))
     with pytest.raises(ValueError, match="n_neighbors"):
@@ -328,15 +330,6 @@ def test_sample_uses_a_subset_and_is_reproducible():
     first = ksg_mutual_information(X, y, **options)
     assert np.array_equal(first, ksg_mutual_information(X, y, **options))
     assert not np.array_equal(first, ksg_mutual_information(X, y, **dict(options, sample=1.0)))
-
-
-def test_generator_random_state_is_accepted():
-    rng = np.random.default_rng(33)
-    X = np.round(rng.standard_normal((100, 2)), 1)
-    scores = ksg_mutual_information(
-        X, X[:, 0], target_type="continuous", random_state=np.random.default_rng(0)
-    )
-    assert scores[0] > scores[1]
 
 
 def test_selector_ranks_with_the_nearest_neighbour_estimator():

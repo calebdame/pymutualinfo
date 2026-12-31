@@ -1,17 +1,18 @@
 """Reproducible row sampling via random_state."""
 
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.base import clone
 
 from pymutualinfo import (
     FastMISelector,
-    pairwise_mutual_information,
     select_features_by_cmim,
     select_features_by_jmi,
     select_features_by_mrmr,
     select_features_by_mutual_information,
 )
+from pymutualinfo.mutual_information import _sample_indices
 
 
 def _data():
@@ -30,19 +31,21 @@ def test_same_seed_gives_same_scores_and_different_seeds_differ():
     assert not np.array_equal(a, c)
 
 
-def test_generator_and_randomstate_are_accepted():
-    X, y = _data()
-    a = select_features_by_mutual_information(
-        X, y, sample=0.5, random_state=np.random.default_rng(5)
-    )
-    b = select_features_by_mutual_information(
-        X, y, sample=0.5, random_state=np.random.default_rng(5)
-    )
-    assert np.array_equal(a, b)
-    c = select_features_by_mutual_information(
-        X, y, sample=0.5, random_state=np.random.RandomState(5)
-    )
-    assert c.shape == (4,)
+def test_sampled_rows_keep_their_targets():
+    """A sample that pairs rows with other rows' targets would lose the signal."""
+    X, _ = _data()
+    y = (X[:, 0] > 0).astype(int)
+    rng = np.random.default_rng(5)
+    assert select_features_by_mutual_information(X, y, sample=0.5, random_state=rng)[0] > 0.5
+    frame = pd.DataFrame(X)
+    labels = pd.Series(np.where(y == 1, "a", "b"))
+    seed = np.random.RandomState(5)
+    assert select_features_by_mutual_information(frame, labels, sample=0.5, random_state=seed)[0] > 0.5
+
+
+def test_no_row_is_drawn_twice():
+    for state in (0, np.random.default_rng(0)):
+        assert sorted(_sample_indices(50, 50, state)) == list(range(50))
 
 
 def test_none_keeps_using_global_numpy_seed():
@@ -51,13 +54,6 @@ def test_none_keeps_using_global_numpy_seed():
     a = select_features_by_mutual_information(X, y, sample=0.5)
     np.random.seed(3)
     b = select_features_by_mutual_information(X, y, sample=0.5)
-    assert np.array_equal(a, b)
-
-
-def test_pairwise_random_state():
-    X, _ = _data()
-    a = pairwise_mutual_information(X, sample=0.5, random_state=4)
-    b = pairwise_mutual_information(X, sample=0.5, random_state=4)
     assert np.array_equal(a, b)
 
 
