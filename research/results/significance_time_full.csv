@@ -1,0 +1,13 @@
+n,p,kind,target,scores,test
+1000,1000,float,balanced,1.54,1.44
+1000,1000,float,rare,0.7,19.86
+1000,1000,lognormal integers,balanced,1.18,2.61
+1000,1000,lognormal integers,rare,1.37,22.49
+10000,1000,float,balanced,1.43,2.87
+10000,1000,float,rare,1.28,3.01
+10000,1000,lognormal integers,balanced,2.19,5.08
+10000,1000,lognormal integers,rare,3.02,47.89
+100000,100,float,balanced,1.42,3.59
+100000,100,float,rare,1.36,3.5
+100000,100,lognormal integers,balanced,1.85,5.35
+100000,100,lognormal integers,rare,2.09,17.78

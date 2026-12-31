@@ -1,0 +1,226 @@
+n,target,kind,columns,tables,p<=0.05,p<=0.01,p<=0.001,p<=0.0001,tables with adjusted p<=0.05
+50,balanced,float,7500,30,211,48,3,1,1
+50,balanced,missing,7500,30,234,53,7,0,2
+50,balanced,flag,7500,30,135,19,3,1,1
+50,balanced,uniform integers,7500,30,231,34,1,1,1
+50,balanced,Zipf integers,7500,30,217,38,5,0,0
+50,balanced,lognormal integers,7500,30,214,32,2,0,0
+50,balanced,bell-shaped integers,7500,30,239,54,2,0,2
+50,balanced,even strings,7500,30,347,64,2,1,1
+50,balanced,Zipf strings,7500,30,364,69,3,0,0
+50,rare,float,7500,30,76,9,0,0,0
+50,rare,missing,7500,30,101,11,0,0,0
+50,rare,flag,7500,30,95,13,0,0,0
+50,rare,uniform integers,7500,30,90,15,1,0,0
+50,rare,Zipf integers,7500,30,123,25,0,0,0
+50,rare,lognormal integers,7500,30,119,16,1,0,0
+50,rare,bell-shaped integers,7500,30,134,10,0,0,0
+50,rare,even strings,7500,30,180,26,1,0,0
+50,rare,Zipf strings,7500,30,44,1,0,0,0
+50,six classes,float,7500,30,282,69,8,2,3
+50,six classes,missing,7500,30,284,58,9,0,1
+50,six classes,flag,7500,30,286,42,7,0,0
+50,six classes,uniform integers,7500,30,286,58,4,0,0
+50,six classes,Zipf integers,7500,30,285,55,6,0,2
+50,six classes,lognormal integers,7500,30,303,67,9,2,3
+50,six classes,bell-shaped integers,7500,30,285,53,3,0,0
+50,six classes,even strings,7500,30,377,66,4,1,2
+50,six classes,Zipf strings,7500,30,388,69,3,0,1
+50,normal,float,7500,30,232,42,4,0,1
+50,normal,missing,7500,30,245,40,2,0,1
+50,normal,flag,7500,30,88,15,2,0,1
+50,normal,uniform integers,7500,30,218,47,4,0,0
+50,normal,Zipf integers,7500,30,163,23,6,2,1
+50,normal,lognormal integers,7500,30,213,34,7,2,2
+50,normal,bell-shaped integers,7500,30,224,38,1,0,1
+50,normal,even strings,7500,30,368,74,1,1,1
+50,normal,Zipf strings,7500,30,377,53,6,0,2
+50,skewed with zeros,float,7500,30,230,47,1,0,0
+50,skewed with zeros,missing,7500,30,270,50,7,0,3
+50,skewed with zeros,flag,7500,30,107,18,2,0,0
+50,skewed with zeros,uniform integers,7500,30,225,47,4,0,1
+50,skewed with zeros,Zipf integers,7500,30,180,40,1,0,0
+50,skewed with zeros,lognormal integers,7500,30,239,43,4,0,0
+50,skewed with zeros,bell-shaped integers,7500,30,216,43,3,0,1
+50,skewed with zeros,even strings,7500,30,397,76,5,0,0
+50,skewed with zeros,Zipf strings,7500,30,360,72,10,2,2
+200,balanced,float,7500,30,300,66,7,2,2
+200,balanced,missing,7500,30,293,48,12,2,2
+200,balanced,flag,7500,30,220,40,3,0,0
+200,balanced,uniform integers,7500,30,243,40,6,1,2
+200,balanced,Zipf integers,7500,30,231,53,4,0,1
+200,balanced,lognormal integers,7500,30,270,47,8,2,3
+200,balanced,bell-shaped integers,7500,30,274,62,10,0,2
+200,balanced,even strings,7500,30,381,66,5,1,1
+200,balanced,Zipf strings,7500,30,403,89,8,1,2
+200,rare,float,7500,30,214,35,5,1,1
+200,rare,missing,7500,30,217,44,4,1,1
+200,rare,flag,7500,30,171,33,1,0,0
+200,rare,uniform integers,7500,30,245,53,2,1,1
+200,rare,Zipf integers,7500,30,228,44,1,0,0
+200,rare,lognormal integers,7500,30,302,48,10,1,2
+200,rare,bell-shaped integers,7500,30,286,61,2,0,0
+200,rare,even strings,7500,30,389,82,10,2,2
+200,rare,Zipf strings,7500,30,338,66,2,0,0
+200,six classes,float,7500,30,283,62,5,1,1
+200,six classes,missing,7500,30,239,51,4,0,1
+200,six classes,flag,7500,30,366,62,3,0,0
+200,six classes,uniform integers,7500,30,270,61,7,0,0
+200,six classes,Zipf integers,7500,30,256,42,4,0,0
+200,six classes,lognormal integers,7500,30,322,73,8,0,2
+200,six classes,bell-shaped integers,7500,30,325,71,6,0,0
+200,six classes,even strings,7500,30,382,78,6,0,2
+200,six classes,Zipf strings,7500,30,368,52,6,1,1
+200,normal,float,7500,30,283,71,11,3,4
+200,normal,missing,7500,30,282,58,7,0,0
+200,normal,flag,7500,30,341,57,4,1,1
+200,normal,uniform integers,7500,30,294,68,9,2,3
+200,normal,Zipf integers,7500,30,248,65,2,0,0
+200,normal,lognormal integers,7500,30,307,56,4,1,1
+200,normal,bell-shaped integers,7500,30,287,53,1,0,1
+200,normal,even strings,7500,30,375,77,6,1,2
+200,normal,Zipf strings,7500,30,355,70,5,1,1
+200,skewed with zeros,float,7500,30,274,56,7,0,0
+200,skewed with zeros,missing,7500,30,296,57,3,0,1
+200,skewed with zeros,flag,7500,30,296,57,2,0,0
+200,skewed with zeros,uniform integers,7500,30,292,67,7,1,1
+200,skewed with zeros,Zipf integers,7500,30,245,57,10,0,1
+200,skewed with zeros,lognormal integers,7500,30,279,67,8,0,0
+200,skewed with zeros,bell-shaped integers,7500,30,278,41,5,1,1
+200,skewed with zeros,even strings,7500,30,362,67,6,1,1
+200,skewed with zeros,Zipf strings,7500,30,387,75,9,0,2
+1000,balanced,float,6000,30,221,37,9,1,2
+1000,balanced,missing,6000,30,218,44,3,0,0
+1000,balanced,flag,6000,30,232,45,9,0,1
+1000,balanced,uniform integers,6000,30,210,44,4,1,1
+1000,balanced,Zipf integers,6000,30,196,39,4,0,1
+1000,balanced,lognormal integers,6000,30,227,54,9,0,2
+1000,balanced,bell-shaped integers,6000,30,232,50,8,0,3
+1000,balanced,even strings,6000,30,315,57,5,0,2
+1000,balanced,Zipf strings,6000,30,279,50,7,1,3
+1000,rare,float,6000,30,175,36,4,0,0
+1000,rare,missing,6000,30,225,48,4,0,1
+1000,rare,flag,6000,30,167,27,3,0,0
+1000,rare,uniform integers,6000,30,237,40,6,1,1
+1000,rare,Zipf integers,6000,30,215,45,5,1,3
+1000,rare,lognormal integers,6000,30,218,47,3,2,2
+1000,rare,bell-shaped integers,6000,30,229,55,4,0,1
+1000,rare,even strings,6000,30,262,49,1,0,0
+1000,rare,Zipf strings,6000,30,291,55,2,0,0
+1000,six classes,float,6000,30,233,49,6,0,1
+1000,six classes,missing,6000,30,217,44,5,0,0
+1000,six classes,flag,6000,30,294,59,8,0,2
+1000,six classes,uniform integers,6000,30,246,61,8,0,4
+1000,six classes,Zipf integers,6000,30,226,58,3,0,0
+1000,six classes,lognormal integers,6000,30,258,49,4,0,0
+1000,six classes,bell-shaped integers,6000,30,237,46,2,0,0
+1000,six classes,even strings,6000,30,299,72,6,0,0
+1000,six classes,Zipf strings,6000,30,340,48,4,0,0
+1000,normal,float,6000,30,207,32,3,0,1
+1000,normal,missing,6000,30,220,67,8,0,1
+1000,normal,flag,6000,30,305,60,6,0,1
+1000,normal,uniform integers,6000,30,229,41,5,1,1
+1000,normal,Zipf integers,6000,30,221,53,7,1,1
+1000,normal,lognormal integers,6000,30,221,54,8,2,2
+1000,normal,bell-shaped integers,6000,30,228,55,3,0,0
+1000,normal,even strings,6000,30,289,61,4,0,1
+1000,normal,Zipf strings,6000,30,288,46,5,0,2
+1000,skewed with zeros,float,6000,30,228,47,6,0,1
+1000,skewed with zeros,missing,6000,30,214,42,8,0,0
+1000,skewed with zeros,flag,6000,30,266,46,4,0,0
+1000,skewed with zeros,uniform integers,6000,30,243,52,7,2,2
+1000,skewed with zeros,Zipf integers,6000,30,210,44,6,3,3
+1000,skewed with zeros,lognormal integers,6000,30,240,57,7,0,1
+1000,skewed with zeros,bell-shaped integers,6000,30,226,48,6,1,2
+1000,skewed with zeros,even strings,6000,30,309,68,11,0,4
+1000,skewed with zeros,Zipf strings,6000,30,318,64,5,0,1
+5000,balanced,float,3000,30,102,23,3,0,3
+5000,balanced,missing,3000,30,114,22,2,0,1
+5000,balanced,flag,3000,30,120,20,2,0,1
+5000,balanced,uniform integers,3000,30,98,24,2,0,1
+5000,balanced,Zipf integers,3000,30,95,18,0,0,0
+5000,balanced,lognormal integers,3000,30,122,26,5,1,1
+5000,balanced,bell-shaped integers,3000,30,102,28,2,0,2
+5000,balanced,even strings,3000,30,138,26,1,0,0
+5000,balanced,Zipf strings,3000,30,155,31,7,0,1
+5000,rare,float,3000,30,110,23,3,1,2
+5000,rare,missing,3000,30,100,14,3,0,1
+5000,rare,flag,3000,30,115,21,2,2,2
+5000,rare,uniform integers,3000,30,128,30,3,0,1
+5000,rare,Zipf integers,3000,30,113,19,4,0,1
+5000,rare,lognormal integers,3000,30,101,24,1,0,0
+5000,rare,bell-shaped integers,3000,30,100,22,3,1,1
+5000,rare,even strings,3000,30,180,35,3,0,1
+5000,rare,Zipf strings,3000,30,151,27,0,0,0
+5000,six classes,float,3000,30,114,23,2,0,1
+5000,six classes,missing,3000,30,99,21,1,0,1
+5000,six classes,flag,3000,30,156,31,3,0,1
+5000,six classes,uniform integers,3000,30,127,21,1,0,0
+5000,six classes,Zipf integers,3000,30,93,19,4,1,3
+5000,six classes,lognormal integers,3000,30,103,22,1,0,0
+5000,six classes,bell-shaped integers,3000,30,132,29,6,1,3
+5000,six classes,even strings,3000,30,156,35,3,1,2
+5000,six classes,Zipf strings,3000,30,146,19,2,1,2
+5000,normal,float,3000,30,93,20,2,0,0
+5000,normal,missing,3000,30,108,27,4,0,1
+5000,normal,flag,3000,30,132,27,2,0,0
+5000,normal,uniform integers,3000,30,107,21,2,0,2
+5000,normal,Zipf integers,3000,30,126,21,6,0,1
+5000,normal,lognormal integers,3000,30,122,23,1,1,1
+5000,normal,bell-shaped integers,3000,30,112,29,2,0,0
+5000,normal,even strings,3000,30,163,33,3,0,1
+5000,normal,Zipf strings,3000,30,165,32,6,0,1
+5000,skewed with zeros,float,3000,30,120,32,5,0,2
+5000,skewed with zeros,missing,3000,30,114,17,0,0,0
+5000,skewed with zeros,flag,3000,30,146,41,5,1,3
+5000,skewed with zeros,uniform integers,3000,30,98,24,2,0,2
+5000,skewed with zeros,Zipf integers,3000,30,124,28,4,0,1
+5000,skewed with zeros,lognormal integers,3000,30,128,27,3,0,0
+5000,skewed with zeros,bell-shaped integers,3000,30,101,26,5,2,3
+5000,skewed with zeros,even strings,3000,30,185,35,1,1,1
+5000,skewed with zeros,Zipf strings,3000,30,193,36,5,1,3
+50000,balanced,float,400,16,10,1,0,0,0
+50000,balanced,missing,400,16,10,3,1,1,1
+50000,balanced,flag,400,16,21,5,0,0,0
+50000,balanced,uniform integers,400,16,20,4,0,0,0
+50000,balanced,Zipf integers,400,16,10,3,0,0,1
+50000,balanced,lognormal integers,400,16,15,4,1,0,1
+50000,balanced,bell-shaped integers,400,16,12,4,0,0,1
+50000,balanced,even strings,400,16,26,8,1,0,2
+50000,balanced,Zipf strings,400,16,20,4,2,0,2
+50000,rare,float,400,16,11,0,0,0,0
+50000,rare,missing,400,16,10,3,1,0,1
+50000,rare,flag,400,16,19,3,0,0,0
+50000,rare,uniform integers,400,16,17,4,0,0,0
+50000,rare,Zipf integers,400,16,13,1,0,0,0
+50000,rare,lognormal integers,400,16,14,2,0,0,0
+50000,rare,bell-shaped integers,400,16,11,2,0,0,0
+50000,rare,even strings,400,16,20,6,0,0,0
+50000,rare,Zipf strings,400,16,31,4,0,0,1
+50000,six classes,float,400,16,18,2,0,0,0
+50000,six classes,missing,400,16,12,3,0,0,1
+50000,six classes,flag,400,16,21,2,0,0,0
+50000,six classes,uniform integers,400,16,12,5,0,0,0
+50000,six classes,Zipf integers,400,16,18,3,0,0,0
+50000,six classes,lognormal integers,400,16,23,4,1,0,1
+50000,six classes,bell-shaped integers,400,16,14,2,0,0,0
+50000,six classes,even strings,400,16,16,1,0,0,0
+50000,six classes,Zipf strings,400,16,7,0,0,0,0
+50000,normal,float,400,16,16,2,0,0,0
+50000,normal,missing,400,16,12,4,1,0,1
+50000,normal,flag,400,16,19,7,0,0,1
+50000,normal,uniform integers,400,16,16,2,0,0,0
+50000,normal,Zipf integers,400,16,15,1,0,0,0
+50000,normal,lognormal integers,400,16,9,0,0,0,0
+50000,normal,bell-shaped integers,400,16,11,2,0,0,0
+50000,normal,even strings,400,16,19,1,0,0,0
+50000,normal,Zipf strings,400,16,25,3,0,0,1
+50000,skewed with zeros,float,400,16,19,3,0,0,0
+50000,skewed with zeros,missing,400,16,11,4,0,0,1
+50000,skewed with zeros,flag,400,16,24,3,1,0,1
+50000,skewed with zeros,uniform integers,400,16,14,3,0,0,0
+50000,skewed with zeros,Zipf integers,400,16,8,2,1,0,1
+50000,skewed with zeros,lognormal integers,400,16,20,4,0,0,1
+50000,skewed with zeros,bell-shaped integers,400,16,15,4,0,0,0
+50000,skewed with zeros,even strings,400,16,21,4,0,0,1
+50000,skewed with zeros,Zipf strings,400,16,20,2,0,0,0
